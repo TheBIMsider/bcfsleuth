@@ -897,7 +897,7 @@ class AnalyticsDashboard {
         <div class="chart-error">
           <div class="chart-error-icon">⚠️</div>
           <div class="chart-error-text">Chart Unavailable</div>
-          <div class="chart-error-details">${message}</div>
+          <div class="chart-error-details">${HtmlUtils.escape(message)}</div>
         </div>
       `;
     }
@@ -933,7 +933,7 @@ class AnalyticsDashboard {
         <div class="chart-error" style="grid-column: 1 / -1;">
           <div class="chart-error-icon">❌</div>
           <div class="chart-error-text">Analytics Error</div>
-          <div class="chart-error-details">${message}</div>
+          <div class="chart-error-details">${HtmlUtils.escape(message)}</div>
         </div>
       `;
       chartsGrid.style.display = 'grid';
@@ -2414,13 +2414,13 @@ class AnalyticsDashboard {
     const headers = clone.querySelectorAll('h6');
     headers.forEach((header) => {
       const text = header.textContent;
-      header.outerHTML = `\n${text}\n${'-'.repeat(text.length)}\n`;
+      header.outerHTML = `\n${HtmlUtils.escape(text)}\n${'-'.repeat(text.length)}\n`;
     });
 
     // Format paragraphs with line breaks
     const paragraphs = clone.querySelectorAll('p');
     paragraphs.forEach((p) => {
-      p.outerHTML = p.textContent + '\n';
+      p.outerHTML = HtmlUtils.escape(p.textContent) + '\n';
     });
 
     // Format lists with bullet points
@@ -2431,14 +2431,14 @@ class AnalyticsDashboard {
       items.forEach((item) => {
         listText += `  • ${item.textContent}\n`;
       });
-      list.outerHTML = listText + '\n';
+      list.outerHTML = HtmlUtils.escape(listText) + '\n';
     });
 
     // Format divs with section breaks
     const sections = clone.querySelectorAll('div');
     sections.forEach((div) => {
       if (div.className.includes('analysis-section')) {
-        div.outerHTML = `\n${div.textContent}\n`;
+        div.outerHTML = `\n${HtmlUtils.escape(div.textContent)}\n`;
       }
     });
 
@@ -2997,8 +2997,8 @@ class AnalyticsDashboard {
       document.body.removeChild(link);
 
 
-      // Show feedback
-      this.showExportFeedback(`Chart exported: ${filename}`);
+      // Show feedback through the shared toast (textContent, so the name is never parsed as HTML)
+      this.app.showUserFeedback(`Chart exported: ${filename}`, 'success');
     } catch (error) {
       console.error('Error exporting chart:', error);
       this.app.showUserFeedback('Error exporting chart: ' + error.message, 'error');
@@ -3115,34 +3115,5 @@ class AnalyticsDashboard {
     } else {
       return 'Mixed_Projects';
     }
-  }
-
-  /**
-   * Show export feedback message
-   * @param {string} message - Feedback message
-   */
-  showExportFeedback(message) {
-    // Remove existing feedback
-    const existing = document.getElementById('chart-export-feedback');
-    if (existing) {
-      existing.remove();
-    }
-
-    const feedbackHTML = `
-      <div id="chart-export-feedback" class="download-feedback">
-        ${message}
-      </div>
-    `;
-
-    document.body.insertAdjacentHTML('beforeend', feedbackHTML);
-
-    // Auto-remove after 3 seconds
-    setTimeout(() => {
-      const feedback = document.getElementById('chart-export-feedback');
-      if (feedback) {
-        feedback.style.opacity = '0';
-        setTimeout(() => feedback.remove(), 300);
-      }
-    }, 3000);
   }
 }
