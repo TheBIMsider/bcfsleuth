@@ -98,22 +98,15 @@ class CoordinateUtils {
       return primaryViewpoint;
     }
 
-    // Priority 2: First viewpoint with camera coordinate data
-    primaryViewpoint = topic.viewpoints.find((vp) => {
-      const hasCoordinates =
+    // Priority 2: First viewpoint with camera coordinate data. Every viewpoint
+    // has cameraPosition/cameraTarget objects, so test their values.
+    primaryViewpoint = topic.viewpoints.find(
+      (vp) =>
         vp.cameraType ||
         vp.CameraViewPoint ||
-        vp.cameraPosition ||
-        (vp.cameraPosition &&
-          (vp.cameraPosition.x !== null ||
-            vp.cameraPosition.y !== null ||
-            vp.cameraPosition.z !== null)) ||
-        (vp.cameraTarget &&
-          (vp.cameraTarget.x !== null ||
-            vp.cameraTarget.y !== null ||
-            vp.cameraTarget.z !== null));
-      return hasCoordinates;
-    });
+        this.hasAnyComponent(vp.cameraPosition, ['x', 'y', 'z']) ||
+        this.hasAnyComponent(vp.cameraTarget, ['x', 'y', 'z'])
+    );
 
     if (primaryViewpoint) {
       return primaryViewpoint;

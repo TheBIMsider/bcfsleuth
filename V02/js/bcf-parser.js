@@ -661,18 +661,14 @@ class BCFParser {
 
         // Method 3: Try filename pattern matching (Snapshot_*, snapshot_*, etc.)
         if (!imageFile && snapshotName) {
-          const baseSnapshotName = snapshotName.replace(/\.[^/.]+$/, ''); // Remove extension
-          const patternMatches = topicImageFiles.filter((f) => {
-            const fileBase = f.filename.replace(/\.[^/.]+$/, '');
-            return (
-              fileBase.toLowerCase().includes(baseSnapshotName.toLowerCase()) ||
-              baseSnapshotName.toLowerCase().includes(fileBase.toLowerCase())
-            );
-          });
-
-          if (patternMatches.length > 0) {
-            imageFile = patternMatches[0].file;
-            matchedFilename = patternMatches[0].filename;
+          const match = this.findImageBySnapshotPattern(
+            topic,
+            snapshotName,
+            topicImageFiles
+          );
+          if (match) {
+            imageFile = match.file;
+            matchedFilename = match.filename;
           }
         }
 
@@ -691,6 +687,26 @@ class BCFParser {
         );
       }
     }
+  }
+
+  /**
+   * Find an image whose name overlaps a missing snapshot's name. Images that
+   * another viewpoint names exactly are skipped, so none is shown twice.
+   * @param {Object} topic - Topic whose viewpoints claim snapshots
+   * @param {string} snapshotName - Snapshot name that was not found
+   * @param {Array} topicImageFiles - Array of discovered image files
+   * @returns {Object|undefined} Matching image file entry, if any
+   */
+  static findImageBySnapshotPattern(topic, snapshotName, topicImageFiles) {
+    const stem = (name) => name.replace(/\.[^/.]+$/, '').toLowerCase();
+    const claimed = new Set(topic.viewpoints.map((vp) => vp.snapshot));
+    const wanted = stem(snapshotName);
+
+    return topicImageFiles.find(
+      (f) =>
+        !claimed.has(f.filename) &&
+        (stem(f.filename).includes(wanted) || wanted.includes(stem(f.filename)))
+    );
   }
 
   /**
@@ -755,13 +771,39 @@ class BCFParser {
    */
   static collectComments(doc, topic, existingGuids, trackNewGuids) {
     doc.querySelectorAll('Comment, Note, Remark').forEach((commentEl) => {
+      // A Comment inside a comment is its text field, not a comment of its own
+      if (commentEl.parentElement?.matches('Comment, Note, Remark')) return;
+
       const commentGuid =
         commentEl.getAttribute('Guid') || commentEl.getAttribute('Id');
-      if (existingGuids.has(commentGuid)) return;
+      if (commentGuid && existingGuids.has(commentGuid)) return;
 
-      topic.comments.push(this.buildComment(commentEl, commentGuid));
-      if (trackNewGuids) existingGuids.add(commentGuid);
+      const comment = this.buildComment(commentEl, commentGuid);
+      // Without a GUID, only the second file (comments.bcf) can repeat one
+      const isSecondCopy =
+        !commentGuid && !trackNewGuids && this.hasSameComment(topic, comment);
+      if (isSecondCopy) return;
+
+      topic.comments.push(comment);
+      if (commentGuid && trackNewGuids) existingGuids.add(commentGuid);
     });
+  }
+
+  /**
+   * Check for an already collected comment without a GUID that has the same
+   * date, author and text.
+   * @param {Object} topic - Topic holding the collected comments
+   * @param {Object} comment - Comment without a GUID
+   * @returns {boolean} True when the topic already has this comment
+   */
+  static hasSameComment(topic, comment) {
+    return topic.comments.some(
+      (other) =>
+        !other.guid &&
+        other.date === comment.date &&
+        other.author === comment.author &&
+        other.comment === comment.comment
+    );
   }
 
   /**
@@ -810,65 +852,119 @@ class BCFParser {
     return comment;
   }
 
+  /**
+   * Build the topic's viewpoint list from the markup document.
+   * Selects viewpoints by structure, not by tag name at any depth: BCF reuses the
+   * Viewpoint name inside Comment elements, which would add false viewpoints.
+   * @param {Document} doc - Markup document
+   * @param {Object} topic - Topic receiving topic.viewpoints
+   */
   static parseViewpoints(doc, topic) {
-    const viewpoints = doc.querySelectorAll('Viewpoint');
-    topic.viewpoints = [];
+    topic.viewpoints = this.findViewpointElements(doc).map(
+      (viewpointElement, index) =>
+        this.buildViewpoint(viewpointElement, index, topic)
+    );
+  }
 
-    viewpoints.forEach((viewpointElement, index) => {
-      // Try different ways to get the GUID
-      let guid =
-        viewpointElement.getAttribute('Guid') ||
-        viewpointElement.getAttribute('guid') ||
-        viewpointElement.getAttribute('ViewPointGuid');
+  /**
+   * Find the viewpoint elements in a markup document.
+   * BCF 3.0 puts several ViewPoint children in one Viewpoints container. BCF 2.0
+   * and 2.1 use one Viewpoints element per viewpoint, and that element is the viewpoint.
+   * An empty Viewpoints element (no file or snapshot) is not a viewpoint; 3.0 files
+   * often contain one when a topic has none.
+   * @param {Document} doc - Markup document
+   * @returns {Element[]} Viewpoint elements in document order
+   */
+  static findViewpointElements(doc) {
+    const viewpointElements = [];
 
-      // If still no GUID, try to extract from child elements
-      if (!guid) {
-        // Some BCF files store the viewpoint reference as text content
-        const viewpointText = viewpointElement.textContent.trim();
-        if (viewpointText && viewpointText.includes('.bcfv')) {
-          // Extract GUID from filename like "8d12438d-da94-4dce-a976-1b375cdd0b60.bcfv"
-          guid = viewpointText.replace('.bcfv', '').replace(/^.*\//, '');
-        }
+    doc.querySelectorAll('Viewpoints').forEach((container) => {
+      const children = container.querySelectorAll(':scope > ViewPoint');
+      if (children.length > 0) {
+        viewpointElements.push(...children);
+      } else if (
+        container.querySelector(':scope > Viewpoint, :scope > Snapshot')
+      ) {
+        viewpointElements.push(container);
       }
-
-      // If still no GUID, generate one based on content
-      if (!guid) {
-        guid = `viewpoint-${topic.guid}-${index}`;
-        console.warn(
-          `⚠️ No GUID found for viewpoint ${index}, generated: ${guid}`
-        );
-      }
-
-      const viewpoint = {
-        guid: guid,
-        viewpointFile: null,
-        snapshot: null,
-        index: index,
-      };
-
-      // Extract viewpoint file reference
-      const viewpointFileElement = viewpointElement.querySelector('Viewpoint');
-      if (viewpointFileElement) {
-        viewpoint.viewpointFile = viewpointFileElement.textContent;
-      } else {
-        // Some BCF files store the viewpoint reference as direct text content
-        const textContent = viewpointElement.textContent.trim();
-        if (textContent && textContent.includes('.bcfv')) {
-          viewpoint.viewpointFile = textContent;
-        }
-      }
-
-      // Extract snapshot reference
-      const snapshotElement = viewpointElement.querySelector('Snapshot');
-      if (snapshotElement) {
-        viewpoint.snapshot = snapshotElement.textContent;
-      }
-
-      // Initialize coordinate structures (will be populated later from .bcfv files)
-      this.extractViewpointCoordinates(doc, viewpoint);
-
-      topic.viewpoints.push(viewpoint);
     });
+
+    return viewpointElements;
+  }
+
+  /**
+   * Build one viewpoint object from its markup element. The file and snapshot
+   * names come from the element's own children only.
+   * @param {Element} viewpointElement - Viewpoints (2.x) or ViewPoint (3.0) element
+   * @param {number} index - Position of the viewpoint within the topic
+   * @param {Object} topic - Topic, used to generate a GUID when none is present
+   * @returns {Object} Viewpoint with guid, viewpointFile, snapshot and coordinate placeholders
+   */
+  static buildViewpoint(viewpointElement, index, topic) {
+    const viewpoint = {
+      guid: this.getViewpointGuid(viewpointElement, index, topic),
+      viewpointFile: this.getViewpointFileName(viewpointElement),
+      snapshot:
+        this.getElementText(viewpointElement, ':scope > Snapshot') || null,
+      index: index,
+    };
+
+    // Initialize coordinate structures (will be populated later from .bcfv files)
+    this.extractViewpointCoordinates(viewpointElement.ownerDocument, viewpoint);
+    return viewpoint;
+  }
+
+  /**
+   * Resolve a viewpoint's GUID from its element, falling back to the .bcfv
+   * file name and then a generated value when the attribute is missing.
+   * @param {Element} viewpointElement - Viewpoint element
+   * @param {number} index - Position of the viewpoint within the topic
+   * @param {Object} topic - Topic, used in the generated GUID
+   * @returns {string} Viewpoint GUID
+   */
+  static getViewpointGuid(viewpointElement, index, topic) {
+    const guid =
+      viewpointElement.getAttribute('Guid') ||
+      viewpointElement.getAttribute('guid') ||
+      viewpointElement.getAttribute('ViewPointGuid');
+    if (guid) return guid;
+
+    // Files are often named after the GUID, e.g.
+    // "8d12438d-da94-4dce-a976-1b375cdd0b60.bcfv". The generic "viewpoint.bcfv"
+    // identifies nothing.
+    const stem = this.getViewpointFileName(viewpointElement)
+      ?.split('/')
+      .pop()
+      .replace(/\.bcfv$/i, '');
+    if (stem && stem.toLowerCase() !== 'viewpoint') return stem;
+
+    const generated = `viewpoint-${topic.guid}-${index}`;
+    console.warn(
+      `⚠️ No GUID found for viewpoint ${index}, generated: ${generated}`
+    );
+    return generated;
+  }
+
+  /**
+   * Read the .bcfv file name a viewpoint element refers to.
+   * @param {Element} viewpointElement - Viewpoint element
+   * @returns {string|null} File name, or null when none is referenced
+   */
+  static getViewpointFileName(viewpointElement) {
+    const fileName = this.getElementText(
+      viewpointElement,
+      ':scope > Viewpoint'
+    );
+    if (fileName) return fileName;
+
+    // Some BCF files store the viewpoint reference as direct text content.
+    // Read the element's own text only, not the text of its children.
+    const ownText = Array.from(viewpointElement.childNodes)
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent)
+      .join('')
+      .trim();
+    return ownText.includes('.bcfv') ? ownText : null;
   }
 
   /**
@@ -933,6 +1029,31 @@ class BCFParser {
   }
 
   /**
+   * Find the markup viewpoint that a .bcfv file belongs to. The file name is
+   * checked first because most files are not named after the viewpoint GUID
+   * (for example viewpoint.bcfv). The GUID is the fallback, for viewpoints
+   * whose own file is not named or not in the folder.
+   * @param {Object} topic - Topic whose viewpoints came from markup
+   * @param {Object} bcfvFile - Discovered file with name and guid
+   * @param {Array} allBcfvFiles - All .bcfv files in the topic folder
+   * @returns {Object|undefined} Matching viewpoint, if any
+   */
+  static findViewpointForFile(topic, bcfvFile, allBcfvFiles) {
+    const referenced = (vp) =>
+      vp.viewpointFile?.split('/').pop().trim().toLowerCase();
+    const fileName = bcfvFile.name.toLowerCase();
+    const byFileName = topic.viewpoints.find(
+      (vp) => referenced(vp) === fileName
+    );
+    if (byFileName) return byFileName;
+
+    const present = new Set(allBcfvFiles.map((f) => f.name.toLowerCase()));
+    return topic.viewpoints.find(
+      (vp) => vp.guid === bcfvFile.guid && !present.has(referenced(vp))
+    );
+  }
+
+  /**
    * Process all viewpoint files and extract coordinate data
    * @param {JSZip} zip - The BCF ZIP file
    * @param {Object} topic - The topic object
@@ -942,11 +1063,18 @@ class BCFParser {
     for (const bcfvFile of allBcfvFiles) {
       try {
         // Find or create viewpoint object
-        let viewpoint = topic.viewpoints.find(
-          (vp) => vp.guid === bcfvFile.guid
+        let viewpoint = this.findViewpointForFile(
+          topic,
+          bcfvFile,
+          allBcfvFiles
         );
 
         if (!viewpoint) {
+          // A leftover file for a viewpoint that uses another one: ignore it
+          if (topic.viewpoints.some((vp) => vp.guid === bcfvFile.guid)) {
+            continue;
+          }
+
           // Create new viewpoint if not found in markup
           viewpoint = {
             guid: bcfvFile.guid,
