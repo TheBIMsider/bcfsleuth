@@ -1,5 +1,15 @@
 /* BCFSleuth Landing Page Styles */
 
+/* Inter is served from this repo, not Google Fonts, so visitors' requests
+   do not go to a third party. One variable file covers every weight. */
+@font-face {
+  font-family: 'Inter';
+  src: url('fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* CSS Reset and Base Styles */
 * {
   margin: 0;
