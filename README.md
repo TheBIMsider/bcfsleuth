@@ -142,6 +142,7 @@ python -m http.server 8000
 - **Dependencies**: Chart.js, JSZip, SheetJS, jsPDF, docx
 - **Browser Support**: Chrome 90+, Firefox 85+, Safari 14+, Edge 90+
 - **Performance**: Handles 1000+ topics with 300+ images and complete coordinate data efficiently
+- **File Size Limits**: Asks before loading a file over 500 MB, or one that unpacks to more than 1 GB
 - **BCF Compliance**: Full support for BCF coordinate specifications across all versions
 - **Code Quality**: 8,000+ lines of production-quality JavaScript
 

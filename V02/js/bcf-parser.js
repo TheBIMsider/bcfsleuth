@@ -1,4 +1,14 @@
 // BCF Parser - Handles BCF file extraction and parsing
+
+// Per-file size limits. Basis: published size bands for real BCF exports
+// (typical under 50 MB, heavy BCF 2.1 about 300 MB). Above these the whole
+// file and its snapshots are held in browser memory, so the user is asked
+// before we load it.
+const BCF_SIZE_LIMITS = {
+  fileBytes: 500 * 1024 * 1024,
+  unpackedBytes: 1024 * 1024 * 1024,
+};
+
 class BCFParser {
   /**
    * Debug logging that respects the app's debug mode (silent unless enabled)
@@ -9,7 +19,121 @@ class BCFParser {
     window.bcfApp?.debugLog(message, data);
   }
 
-  static async parse(file) {
+  /**
+   * Formats a byte count for user-facing messages. Rounds up, so a size just
+   * over a limit never prints the same as the limit.
+   * @param {number} bytes - Size in bytes
+   * @returns {string} e.g. "612 MB" or "1.2 GB"
+   */
+  static formatSize(bytes) {
+    const gb = 1024 ** 3;
+    return bytes >= gb
+      ? `${(Math.ceil((bytes / gb) * 10) / 10).toFixed(1)} GB`
+      : `${Math.ceil(bytes / 1024 ** 2)} MB`;
+  }
+
+  /**
+   * Sums the unpacked size every entry declares in the ZIP header, without
+   * inflating anything. The values can be forged, so this guards against
+   * ordinary oversize files, not a deliberately crafted header.
+   * @param {Object} zip - Loaded JSZip archive
+   * @returns {Promise<number>} Total unpacked size in bytes
+   * @throws {Error} When an entry's size cannot be read
+   */
+  static async getUnpackedSize(zip) {
+    let total = 0;
+    for (const entry of Object.values(zip.files)) {
+      if (!entry.dir) total += await this.getEntrySize(entry);
+    }
+    return total;
+  }
+
+  /**
+   * Reads one entry's declared size. JSZip 3.10.1 has no public API for this,
+   * so it fails closed if the private field moves.
+   * @param {Object} entry - Non-directory JSZip entry
+   * @returns {Promise<number>} Unpacked size in bytes
+   * @throws {Error} When the size cannot be read
+   */
+  static async getEntrySize(entry) {
+    const size = entry._data?.uncompressedSize;
+    if (typeof size === 'number') return size;
+
+    // JSZip swaps a zero-byte entry for an already-empty placeholder
+    // (a Promise), which has no size field
+    if (typeof entry._data?.then === 'function') {
+      const placeholder = await entry._data;
+      if (placeholder.length === 0) return 0;
+    }
+    throw new Error('Cannot read the unpacked size of this file.');
+  }
+
+  /**
+   * Stops an oversized file unless the user approves it. Declining (or having
+   * no callback) throws, so the caller stops before reading the file further.
+   * @param {Object} info - { name, actualBytes, limitBytes, measure }
+   * @param {Function|null} onOversize - Callback from parse(), may be null
+   * @returns {Promise<void>} Resolves when within the limit or approved
+   * @throws {Error} Plain message naming the size and limit
+   */
+  static async checkSizeLimit(info, onOversize) {
+    if (info.actualBytes <= info.limitBytes) return;
+
+    const approved = onOversize ? await onOversize(info) : false;
+    if (approved) return;
+
+    const actual = this.formatSize(info.actualBytes);
+    const limit = this.formatSize(info.limitBytes);
+    throw new Error(
+      `${info.measure} is ${actual}, over the ${limit} limit. Split the export into smaller files to process it.`
+    );
+  }
+
+  /**
+   * Opens the BCF file as a ZIP archive, applying both size limits
+   * @param {File} file - The selected .bcf or .bcfzip file
+   * @param {Function|null} onOversize - Callback from parse(), may be null
+   * @returns {Promise<Object>} Loaded JSZip archive
+   * @throws {Error} When the file is rejected or is not a readable ZIP
+   */
+  static async loadArchive(file, onOversize) {
+    // Checked before JSZip reads the file, so an oversized file costs nothing
+    await this.checkSizeLimit(
+      {
+        name: file.name,
+        actualBytes: file.size,
+        limitBytes: BCF_SIZE_LIMITS.fileBytes,
+        measure: 'File size',
+      },
+      onOversize
+    );
+
+    const zip = await JSZip.loadAsync(file);
+
+    // Checked before any entry is read, so nothing has been inflated yet
+    await this.checkSizeLimit(
+      {
+        name: file.name,
+        actualBytes: await this.getUnpackedSize(zip),
+        limitBytes: BCF_SIZE_LIMITS.unpackedBytes,
+        measure: 'Unpacked size',
+      },
+      onOversize
+    );
+
+    return zip;
+  }
+
+  /**
+   * Parses a BCF file into the shared bcfData structure
+   * @param {File} file - The selected .bcf or .bcfzip file
+   * @param {Function|null} onOversize - Async callback `(info) => boolean`, called
+   *   when a size limit is exceeded. Resolve true to load anyway, false to skip.
+   *   Without a callback an oversize file is rejected.
+   * @returns {Promise<Object>} Parsed BCF data
+   * @throws {Error} When the file is rejected, unreadable or not a valid BCF
+   */
+  static async parse(file, onOversize = null) {
     try {
       if (typeof JSZip === 'undefined') {
         throw new Error(
@@ -17,8 +141,7 @@ class BCFParser {
         );
       }
 
-      // Load the BCF file as a ZIP archive
-      const zip = await JSZip.loadAsync(file);
+      const zip = await this.loadArchive(file, onOversize);
 
       // Dump archive structure only when debug mode is on
       if (window.BCF_DEBUG_MODE) {

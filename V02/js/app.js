@@ -1227,32 +1227,76 @@ class BCFSleuthApp {
     this.showSection('status-section');
     this.showProcessingStatus('Processing BCF files...', true);
 
-    try {
-      this.parsedData = [];
+    this.parsedData = [];
 
-      for (let i = 0; i < this.selectedFiles.length; i++) {
-        const file = this.selectedFiles[i];
-        this.showProcessingStatus(
-          `Processing ${file.name} (${i + 1}/${this.selectedFiles.length})...`,
-          true
-        );
-
-        const bcfData = await BCFParser.parse(file);
-        this.parsedData.push(bcfData);
-
-        // Small delay to show progress
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      }
-
-      this.showProcessingStatus('Processing complete!', false);
-      this.displayResults();
-    } catch (error) {
-      console.error('Error processing files:', error);
-      this.showUserFeedback(
-        `Error processing files: ${error.message}`,
-        'error'
+    for (const [i, file] of this.selectedFiles.entries()) {
+      this.showProcessingStatus(
+        `Processing ${file.name} (${i + 1}/${this.selectedFiles.length})...`,
+        true
       );
+      await this.processFile(file);
     }
+
+    if (this.parsedData.length === 0) {
+      this.handleNothingParsed();
+      return;
+    }
+
+    this.showProcessingStatus('Processing complete!', false);
+    this.displayResults();
+  }
+
+  /**
+   * Parses one file into parsedData. A rejected or broken file is reported
+   * and skipped, so the rest of the batch still runs.
+   * @param {File} file - The selected BCF file
+   * @returns {Promise<void>}
+   */
+  async processFile(file) {
+    try {
+      const bcfData = await BCFParser.parse(file, (info) =>
+        this.confirmOversizeFile(info)
+      );
+      this.parsedData.push(bcfData);
+
+      // Small delay to show progress
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    } catch (error) {
+      // The parser has already logged the error to the console
+      this.showUserFeedback(`${file.name}: ${error.message}`, 'error');
+    }
+  }
+
+  /**
+   * Warns that a file is over a size limit and asks whether to load it anyway
+   * @param {Object} info - { name, actualBytes, limitBytes, measure }
+   * @returns {boolean} True to load the file, false to skip it
+   */
+  confirmOversizeFile({ name, actualBytes, limitBytes, measure }) {
+    const actual = BCFParser.formatSize(actualBytes);
+    const limit = BCFParser.formatSize(limitBytes);
+
+    return confirm(
+      `${name}\n\n${measure} is ${actual}, over the ${limit} limit.\n\n` +
+        'The whole file and its snapshots are held in browser memory, so processing may be slow, ' +
+        'or the tab may freeze or crash and lose any unsaved work in it.\n\n' +
+        'Select OK to load it anyway, or Cancel to skip this file.'
+    );
+  }
+
+  /**
+   * Returns to the upload screen when every file in the batch was rejected
+   */
+  handleNothingParsed() {
+    this.showSection('upload-section');
+
+    // Without this, choosing the same file again would not fire 'change'
+    document.getElementById('file-input').value = '';
+
+    this.showUserFeedback(
+      'No files were processed. Choose another file to continue.',
+      'warning'
+    );
   }
 
   showProcessingStatus(message, showSpinner) {
@@ -1307,7 +1351,7 @@ class BCFSleuthApp {
     }
 
     if (filesProcessedElement) {
-      filesProcessedElement.textContent = this.selectedFiles.length;
+      filesProcessedElement.textContent = this.parsedData.length;
     }
 
     // Update field selection UI with discovered custom data
