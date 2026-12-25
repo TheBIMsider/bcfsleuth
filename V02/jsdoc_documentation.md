@@ -731,6 +731,36 @@ static extractEnumerationValues(doc, keyword) {
 
 The other new helpers (`buildComment`, `rowMatchesFilters`, `matchesSearch`, `matchesTopicDropdowns`, `matchesDueDateFilter`, `isRowVisibleByExpansion`, `compareRows`, `compareDates`, `compareNumbers`, `compareStrings`, `collectFilterValues`, `sortByPreferredOrder`) have JSDoc in the source.
 
+## File size limits (bcf-parser.js, app.js)
+
+```javascript
+/**
+ * Parses a BCF file into the shared bcfData structure
+ * @param {File} file - The selected .bcf or .bcfzip file
+ * @param {Function|null} onOversize - Async callback `(info) => boolean`, called
+ *   when a size limit is exceeded. Resolve true to load anyway, false to skip.
+ *   Without a callback an oversize file is rejected.
+ * @returns {Promise<Object>} Parsed BCF data
+ * @throws {Error} When the file is rejected, unreadable or not a valid BCF
+ */
+static async parse(file, onOversize = null) {
+    // Implementation...
+}
+
+/**
+ * Sums the unpacked size every entry declares in the ZIP header, without
+ * inflating anything
+ * @param {Object} zip - Loaded JSZip archive
+ * @returns {Promise<number>} Total unpacked size in bytes
+ * @throws {Error} When an entry's size cannot be read
+ */
+static async getUnpackedSize(zip) {
+    // Implementation...
+}
+```
+
+The related helpers (`formatSize`, `getEntrySize`, `checkSizeLimit`, `loadArchive`, and in `app.js` `processFile`, `confirmOversizeFile`, `handleNothingParsed`) have JSDoc in the source.
+
 ## Usage Instructions
 
 ### Adding JSDoc Comments to Files

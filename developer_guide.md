@@ -258,6 +258,20 @@ No method in `V02/js` is over 100 lines. Each original method stays as a short o
 
 Old and new versions were compared in node harnesses (parser in jsdom) with identical results. Methods of 80-90 lines remain in `analytics-dashboard.js`, `image-viewer.js` and `app.js` for a later pass.
 
+## File Size Limits
+
+`BCF_SIZE_LIMITS` in `js/bcf-parser.js` sets two per-file limits: 500 MB file size and 1 GB unpacked size.
+
+`BCFParser.parse(file, onOversize)` checks `file.size` before `JSZip.loadAsync`, then the sum of the unpacked sizes the ZIP header declares (`getUnpackedSize`) before any entry is read. Over a limit it calls `await onOversize({ name, actualBytes, limitBytes, measure })`. `true` loads the file; `false`, or no callback, throws. The parser builds no UI: `BCFSleuthApp.confirmOversizeFile` supplies the `confirm()` prompt.
+
+`processFiles` handles one file at a time through `processFile`, so a rejected or broken file is reported in a toast and the rest of the batch continues. If nothing parses, `handleNothingParsed` returns to the upload screen.
+
+Things to know:
+
+- **Private JSZip field.** JSZip 3.10.1 has no public API for unpacked size, so `getEntrySize` reads `entry._data.uncompressedSize` and rejects the file if it cannot. JSZip replaces a zero-byte entry with an empty Promise placeholder that has no size field; that counts as 0 once confirmed empty. Retest both cases when upgrading JSZip.
+- **Declared sizes can be forged.** The check trusts the ZIP header, so it does not stop a deliberately crafted file. Doing so would mean streaming every entry through a byte counter.
+- **Limits are per file.** There is no limit on a batch's combined size.
+
 ## Error Handling Standards
 
 ### Unified Feedback System

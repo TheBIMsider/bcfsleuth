@@ -495,8 +495,13 @@ BCFSleuth operates with complete client-side processing:
 
 **File Upload Problems**
 - Ensure BCF files are valid ZIP archives with viewpoint data
-- Check file size limits (browser dependent)
 - Verify BCF version compatibility (2.0, 2.1, 3.0) for coordinate support
+
+**Large Files**
+- BCFSleuth asks before loading a file that is over 500 MB, or whose contents unpack to more than 1 GB. The whole file and its snapshots are held in browser memory, so it may be slow, or the tab may freeze or crash
+- Select OK to load it anyway, or Cancel to skip that file. Other selected files are still processed
+- For very large exports, split the BCF into smaller files
+- The limits apply to each file, so many large files selected together can still use a lot of memory
 
 **Coordinate Display Issues**
 - Verify coordinate fields are selected in Configuration tab
