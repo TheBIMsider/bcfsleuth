@@ -213,6 +213,21 @@ try {
 
 ## Testing
 
+### Automated Checks
+
+GitHub runs two checks on every pull request to `main`. You can run them locally with Node.js 20 or later; there is nothing to install:
+
+```bash
+node .github/scripts/check-syntax.mjs   # syntax errors in JavaScript files and inline scripts
+node .github/scripts/check-network.mjs  # unapproved hosts and network calls in app files
+```
+
+BCF data must never leave the browser, so the network check fails on `fetch`, XHR, WebSocket and similar calls, and on any host that is not in the list at the top of the script.
+
+A monthly workflow also checks the library versions in `V02/index.html` for security advisories (`node .github/scripts/check-advisories.mjs`). It sends only library names and versions to [osv.dev](https://osv.dev).
+
+The checks do not test behavior, so the manual checklist below still applies.
+
 ### Manual Testing Checklist
 
 Before submitting a pull request, test:
