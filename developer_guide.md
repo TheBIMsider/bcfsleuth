@@ -268,7 +268,7 @@ Old and new versions were compared in node harnesses (parser in jsdom) with iden
 
 Things to know:
 
-- **Private JSZip field.** JSZip 3.10.1 has no public API for unpacked size, so `getEntrySize` reads `entry._data.uncompressedSize` and rejects the file if it cannot. JSZip replaces a zero-byte entry with an empty Promise placeholder that has no size field; that counts as 0 once confirmed empty. Retest both cases when upgrading JSZip.
+- **Private JSZip field.** JSZip 3.10.2 has no public API for unpacked size, so `getEntrySize` reads `entry._data.uncompressedSize` and rejects the file if it cannot. JSZip replaces a zero-byte entry with an empty Promise placeholder that has no size field; that counts as 0 once confirmed empty. Retest both cases when upgrading JSZip.
 - **Declared sizes can be forged.** The check trusts the ZIP header, so it does not stop a deliberately crafted file. Doing so would mean streaming every entry through a byte counter.
 - **Limits are per file.** There is no limit on a batch's combined size.
 

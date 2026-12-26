@@ -37,6 +37,7 @@ const URL_PATTERN =
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const APP_DIRS = ['V02', 'Landing', 'Docs'];
 const APP_FILES = /\.(js|mjs|html|css|svg|json)$/i;
+const HASH_PINNED_DIR = 'V02/libs/';
 
 /**
  * Get the host a URL would connect to
@@ -61,13 +62,16 @@ for (const dir of APP_DIRS) {
 
     const path = join(ROOT, dir, entry);
     const name = relative(ROOT, path).replaceAll('\\', '/');
+    // Third-party files are pinned by hash (check-libs.mjs) and carry their own
+    // project links and XML namespaces; network calls are still checked
+    const checkHosts = !name.startsWith(HASH_PINNED_DIR);
 
     readFileSync(path, 'utf8')
       .split('\n')
       .forEach((line, index) => {
         const at = `${name}:${index + 1}`;
 
-        for (const [url] of line.matchAll(URL_PATTERN)) {
+        for (const [url] of checkHosts ? line.matchAll(URL_PATTERN) : []) {
           const host = hostOf(url);
           if (!APPROVED_HOSTS.has(host)) {
             problems.push(`${at}: host not on the approved list: ${host}`);

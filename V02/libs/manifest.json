@@ -1,0 +1,34 @@
+{
+  "libraries": [
+    {
+      "name": "jszip",
+      "version": "3.10.2",
+      "file": "jszip.min.js",
+      "source": "https://registry.npmjs.org/jszip/-/jszip-3.10.2.tgz",
+      "sha512": "/ICos1xr6gGjsbC2d7Z6D0hmKAnNbkCv5Pp803Q75xgHowbEcgI4CVOHMHUux/ZorCuod6dzuJOjfNoCKV0tRw==",
+      "license": "MIT",
+      "licenseFile": "jszip.LICENSE.markdown"
+    },
+    {
+      "name": "xlsx",
+      "version": "0.20.3",
+      "file": "xlsx.full.min.js",
+      "source": "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
+      "sha512": "AXreDm/maQt99+BKeuV5VUY8x0xBAZPX6OYenHRlRwG/C35PKcZ7GQXITTR8Zf3cLHeTfwVDLEMBBPf7laKtAA==",
+      "license": "Apache-2.0",
+      "licenseFile": "xlsx.LICENSE",
+      "acceptedAdvisories": [
+        {
+          "id": "GHSA-4r6h-8v6p-xvw6",
+          "version": "0.20.3",
+          "reason": "Prototype pollution (CVE-2023-30533), fixed in 0.19.3 per cdn.sheetjs.com/advisories. OSV records no fixed version."
+        },
+        {
+          "id": "GHSA-5pgg-2g8v-p4x9",
+          "version": "0.20.3",
+          "reason": "ReDoS (CVE-2024-22363), fixed in 0.20.2 per cdn.sheetjs.com/advisories. OSV records no fixed version."
+        }
+      ]
+    }
+  ]
+}

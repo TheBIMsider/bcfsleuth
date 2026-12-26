@@ -24,3 +24,7 @@ jobs:
       - name: Check for new hosts and network calls
         if: ${{ !cancelled() }}
         run: node .github/scripts/check-network.mjs
+
+      - name: Check self-hosted library files
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/check-libs.mjs

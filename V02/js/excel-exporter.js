@@ -14,7 +14,7 @@ class ExcelExporter {
 
     if (typeof XLSX === 'undefined') {
       throw new Error(
-        'The Excel library (SheetJS) failed to load. Check your internet connection and refresh the page.'
+        'The Excel library (SheetJS) failed to load. Refresh the page and try again.'
       );
     }
 

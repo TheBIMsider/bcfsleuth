@@ -1,10 +1,12 @@
-// Fails if a library that V02/index.html loads has a known security advisory.
+// Fails if a library the app uses has a known security advisory: those loaded
+// from a CDN by V02/index.html, and those self-hosted in V02/libs/manifest.json.
 // Asks the OSV database; only library names and versions are sent.
 // Usage: node .github/scripts/check-advisories.mjs
 import { readFileSync } from 'node:fs';
 
 const INDEX = new URL('../../V02/index.html', import.meta.url);
-const OSV_QUERY = 'https://api.osv.dev/v1/query';
+const MANIFEST = new URL('../../V02/libs/manifest.json', import.meta.url);
+const OSV_QUERY ='https://api.osv.dev/v1/query';
 
 // cdnjs names that differ from, or need confirming against, the npm package name.
 // A new cdnjs library must be added here, so that it is never skipped silently.
@@ -83,32 +85,52 @@ async function findAdvisories({ name, version }) {
   return advisories.filter((advisory) => !advisory.withdrawn);
 }
 
-const { libraries, unparsed } = findLibraries(readFileSync(INDEX, 'utf8'));
+/**
+ * Print one library's result. An advisory is accepted only if the manifest
+ * lists its ID for this exact version, so it does not carry over on upgrade.
+ * @param {{name: string, version: string, acceptedAdvisories?: Object[]}} library
+ * @param {Object[]} advisories - Advisories OSV returned for the library
+ * @returns {boolean} True if any advisory is not accepted
+ */
+function report({ name, version, acceptedAdvisories = [] }, advisories) {
+  const findAccepted = (id) =>
+    acceptedAdvisories.find((item) => item.id === id && item.version === version);
+  const open = advisories.filter(({ id }) => !findAccepted(id));
+
+  console.log(`${open.length > 0 ? 'FAIL' : 'OK  '}  ${name}@${version}`);
+  for (const { id, summary } of advisories) {
+    const accepted = findAccepted(id);
+    if (accepted) {
+      console.log(`      accepted ${id}: ${accepted.reason}`);
+      continue;
+    }
+    console.log(`      ${id}: ${summary ?? 'no summary'}`);
+    console.log(`      https://osv.dev/vulnerability/${id}`);
+  }
+  return open.length > 0;
+}
+
+const { libraries: cdnLibraries, unparsed } = findLibraries(readFileSync(INDEX, 'utf8'));
+const selfHosted = JSON.parse(readFileSync(MANIFEST, 'utf8')).libraries;
+const libraries = [...selfHosted, ...cdnLibraries];
 let failed = false;
 
 for (const url of unparsed) {
   console.error(`Cannot read a library and exact version from: ${url}`);
   failed = true;
 }
-if (libraries.length === 0) {
+// Checked separately, so that losing either source is noticed
+if (cdnLibraries.length === 0) {
   console.error('No libraries found in V02/index.html');
+  failed = true;
+}
+if (selfHosted.length === 0) {
+  console.error('No libraries found in V02/libs/manifest.json');
   failed = true;
 }
 
 for (const library of libraries) {
-  const advisories = await findAdvisories(library);
-  const label = `${library.name}@${library.version}`;
-
-  if (advisories.length === 0) {
-    console.log(`OK    ${label}`);
-    continue;
-  }
-  failed = true;
-  console.log(`FAIL  ${label}`);
-  for (const { id, summary } of advisories) {
-    console.log(`      ${id}: ${summary ?? 'no summary'}`);
-    console.log(`      https://osv.dev/vulnerability/${id}`);
-  }
+  if (report(library, await findAdvisories(library))) failed = true;
 }
 
 if (failed) process.exitCode = 1;

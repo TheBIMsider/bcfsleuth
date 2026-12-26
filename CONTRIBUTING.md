@@ -215,16 +215,19 @@ try {
 
 ### Automated Checks
 
-GitHub runs two checks on every pull request to `main`. You can run them locally with Node.js 20 or later; there is nothing to install:
+GitHub runs three checks on every pull request to `main`. You can run them locally with Node.js 20 or later; there is nothing to install:
 
 ```bash
 node .github/scripts/check-syntax.mjs   # syntax errors in JavaScript files and inline scripts
 node .github/scripts/check-network.mjs  # unapproved hosts and network calls in app files
+node .github/scripts/check-libs.mjs     # self-hosted library files against their recorded hashes
 ```
 
 BCF data must never leave the browser, so the network check fails on `fetch`, XHR, WebSocket and similar calls, and on any host that is not in the list at the top of the script.
 
-A monthly workflow also checks the library versions in `V02/index.html` for security advisories (`node .github/scripts/check-advisories.mjs`). It sends only library names and versions to [osv.dev](https://osv.dev).
+Libraries served from `V02/libs/` are recorded in `V02/libs/manifest.json` with their version, source, SHA-512 hash and license. To upgrade one, replace the file and its manifest entry together, taking the file from the recorded publisher. The check fails on a changed or unrecorded file. The network check does not apply its host list to this folder, but still fails on network calls there.
+
+A monthly workflow also checks every library, from a CDN or from `V02/libs/`, for security advisories (`node .github/scripts/check-advisories.mjs`). It sends only library names and versions to [osv.dev](https://osv.dev). An advisory that does not apply can be listed under `acceptedAdvisories` in the manifest, with a reason; it is accepted for that version only.
 
 The checks do not test behavior, so the manual checklist below still applies.
 
