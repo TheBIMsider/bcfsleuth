@@ -278,7 +278,7 @@ When making changes that affect users:
 
 - **GitHub Discussions** - Ask questions and share ideas
 - **Issues** - Report bugs or request features
-- **Email** - Contact maintainers for security issues
+- **Security issues** - Report them privately as described in [SECURITY.md](SECURITY.md), not in public issues
 
 ### Communication Guidelines
 
