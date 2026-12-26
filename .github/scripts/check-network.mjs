@@ -38,6 +38,8 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const APP_DIRS = ['V02', 'Landing', 'Docs'];
 const APP_FILES = /\.(js|mjs|html|css|svg|json)$/i;
 const HASH_PINNED_DIR = 'V02/libs/';
+// Data, not code: it has to name the APIs it allows
+const MANIFEST = `${HASH_PINNED_DIR}manifest.json`;
 
 /**
  * Get the host a URL would connect to
@@ -52,6 +54,27 @@ function hostOf(url) {
   }
 }
 
+/**
+ * Get the network APIs the manifest records as reviewed for each library file.
+ * An entry counts only for the version it was reviewed against; check-libs.mjs
+ * pins that file's bytes by hash.
+ * @returns {Map<string, Set<string>>} Allowed API names keyed by file path
+ */
+function allowedNetworkCalls() {
+  const { libraries } = JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8'));
+  return new Map(
+    libraries.map(({ file, version, allowedNetworkCalls: calls = [] }) => [
+      `${HASH_PINNED_DIR}${file}`,
+      new Set(
+        calls
+          .filter((call) => call.version === version && call.reason)
+          .map((call) => call.api)
+      ),
+    ])
+  );
+}
+
+const allowed = allowedNetworkCalls();
 const problems = [];
 let fileCount = 0;
 
@@ -77,8 +100,10 @@ for (const dir of APP_DIRS) {
             problems.push(`${at}: host not on the approved list: ${host}`);
           }
         }
-        for (const [api, pattern] of NETWORK_APIS) {
-          if (pattern.test(line)) problems.push(`${at}: network call: ${api}`);
+        for (const [api, pattern] of name === MANIFEST ? [] : NETWORK_APIS) {
+          if (pattern.test(line) && !allowed.get(name)?.has(api)) {
+            problems.push(`${at}: network call: ${api}`);
+          }
         }
       });
   }

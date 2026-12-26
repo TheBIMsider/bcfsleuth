@@ -415,7 +415,7 @@ BCFSleuth operates with complete client-side processing:
 - Chart.js 3.9.1 (Analytics)
 - JSZip 3.10.2 (File processing)
 - SheetJS 0.20.3 (Excel generation)
-- jsPDF 3.0.1 (PDF creation)
+- jsPDF 4.2.1 (PDF creation)
 - docx 7.8.2, with 9.5.1 as a fallback (Word documents)
 
 ### BCF Coordinate Support

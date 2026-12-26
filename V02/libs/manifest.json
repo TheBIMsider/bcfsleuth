@@ -29,6 +29,22 @@
           "reason": "ReDoS (CVE-2024-22363), fixed in 0.20.2 per cdn.sheetjs.com/advisories. OSV records no fixed version."
         }
       ]
+    },
+    {
+      "name": "jspdf",
+      "version": "4.2.1",
+      "file": "jspdf.umd.min.js",
+      "source": "https://registry.npmjs.org/jspdf/-/jspdf-4.2.1.tgz",
+      "sha512": "plOdviVmws4Y3JAvbnpfKb2hVxKM1lCwsi3vmElYRj+tiDLffZ4FVUj5a8vyKJ9pIgl8JCAHEJ4D1iUKBecswg==",
+      "license": "MIT",
+      "licenseFile": "jspdf.LICENSE",
+      "allowedNetworkCalls": [
+        {
+          "api": "XMLHttpRequest",
+          "version": "4.2.1",
+          "reason": "Used by loadFile (addImage with a string that is not base64, and addFont) and by saveAs for URL strings. The app passes only data: URLs to addImage and a Blob to save(), and does not call addFont."
+        }
+      ]
     }
   ]
 }
