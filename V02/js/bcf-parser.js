@@ -49,7 +49,7 @@ class BCFParser {
   }
 
   /**
-   * Reads one entry's declared size. JSZip 3.10.1 has no public API for this,
+   * Reads one entry's declared size. JSZip 3.10.2 has no public API for this,
    * so it fails closed if the private field moves.
    * @param {Object} entry - Non-directory JSZip entry
    * @returns {Promise<number>} Unpacked size in bytes
@@ -137,7 +137,7 @@ class BCFParser {
     try {
       if (typeof JSZip === 'undefined') {
         throw new Error(
-          'The ZIP library (JSZip) failed to load. Check your internet connection and refresh the page.'
+          'The ZIP library (JSZip) failed to load. Refresh the page and try again.'
         );
       }
 

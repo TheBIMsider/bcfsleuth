@@ -1,0 +1,2 @@
+# Third-party library files must stay byte-for-byte so their recorded hashes match
+V02/libs/** -text
