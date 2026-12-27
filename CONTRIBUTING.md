@@ -227,7 +227,7 @@ BCF data must never leave the browser, so the network check fails on `fetch`, XH
 
 Libraries served from `V02/libs/` are recorded in `V02/libs/manifest.json` with their version, source, SHA-512 hash and license. To upgrade one, replace the file and its manifest entry together, taking the file from the recorded publisher. The check fails on a changed or unrecorded file. The network check does not apply its host list to this folder, but still fails on network calls there. A library that contains network code can be given an exception with `allowedNetworkCalls` in its manifest entry, naming the API, the reviewed version and why the app cannot reach it. It covers that file and version only, so review the code again before recording a new version.
 
-A monthly workflow also checks every library, from a CDN or from `V02/libs/`, for security advisories (`node .github/scripts/check-advisories.mjs`). It sends only library names and versions to [osv.dev](https://osv.dev). An advisory that does not apply can be listed under `acceptedAdvisories` in the manifest, with a reason; it is accepted for that version only.
+A monthly workflow also checks every library in `V02/libs/` for security advisories, and fails if `V02/index.html` loads a script from another server (`node .github/scripts/check-advisories.mjs`). It sends only library names and versions to [osv.dev](https://osv.dev). An advisory that does not apply can be listed under `acceptedAdvisories` in the manifest, with a reason; it is accepted for that version only.
 
 The checks do not test behavior, so the manual checklist below still applies.
 

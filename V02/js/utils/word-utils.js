@@ -14,6 +14,15 @@
  * Requires the docx library (window.docx) to be loaded when a helper is called.
  */
 
+// Image formats docx can embed, keyed by MIME type. It names the file inside the
+// document after the type, and has no WebP support.
+const WORD_IMAGE_TYPES = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/gif': 'gif',
+  'image/bmp': 'bmp',
+};
+
 class WordUtils {
   /**
    * Create a paragraph holding a single text run
@@ -50,7 +59,7 @@ class WordUtils {
 
   /**
    * Create a centered paragraph for an image, or an "[Image not available]"
-   * paragraph if the image cannot be decoded
+   * paragraph if the image cannot be decoded or Word reports cannot hold its format
    * @param {Object} image - Image data ({imageData, imageType})
    * @param {{width: number, height: number}} size - Image size in the document
    * @param {Object|null} [spacing] - Paragraph spacing, omitted when null
@@ -67,6 +76,10 @@ class WordUtils {
     const spacingOptions = spacing ? { spacing } : {};
 
     try {
+      const type = WORD_IMAGE_TYPES[image.imageType];
+      if (!type) {
+        throw new Error(`Unsupported image type: ${image.imageType}`);
+      }
       const imageBuffer = WordUtils.base64ToBytes(image.imageData);
 
       return new Paragraph({
@@ -77,7 +90,7 @@ class WordUtils {
               width: size.width,
               height: size.height,
             },
-            type: image.imageType.includes('png') ? 'png' : 'jpg',
+            type,
           }),
         ],
         alignment: AlignmentType.CENTER,

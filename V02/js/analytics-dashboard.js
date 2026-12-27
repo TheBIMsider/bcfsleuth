@@ -1869,39 +1869,11 @@ class AnalyticsDashboard {
       return;
     }
 
-    // Enhanced DOCX library availability check (matching Image Viewer pattern)
-
-    // Wait up to 15 seconds for library to be ready
-    let attempts = 0;
-    const maxAttempts = 30; // 30 attempts × 500ms = 15 seconds
-
-    while (attempts < maxAttempts) {
-      if (window.docxReady === true && typeof window.docx !== 'undefined') {
-        break;
-      }
-
-      if (window.docxReady === false) {
-        this.app.showUserFeedback(
-          'Word functionality is not available because the DOCX library failed to load.\n\n' +
-            'This might be due to:\n' +
-            '• Network connectivity issues\n' +
-            '• Firewall/proxy blocking CDN access\n' +
-            '• Browser extensions blocking scripts\n\n' +
-            'Please check your internet connection and try refreshing the page.'
-        , 'error');
-        return;
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 500)); // Wait 500ms
-      attempts++;
-    }
-
-    if (attempts >= maxAttempts) {
+    if (!window.docx) {
       this.app.showUserFeedback(
-        'Word functionality timed out waiting for the DOCX library to load.\n\n' +
-          'Please refresh the page and try again. If the problem persists, ' +
-          'check your internet connection and browser console for errors.'
-      , 'error');
+        'Word functionality is not available because the DOCX library did not load. Please refresh the page and try again.',
+        'error'
+      );
       return;
     }
 
@@ -1927,7 +1899,7 @@ class AnalyticsDashboard {
       // Get report data for document generation
       const reportData = this.gatherReportData();
 
-      // Create Word document using DOCX 9.5.1 API
+      // Create Word document using docx 9 API
       const doc = await this.createAnalyticsWordDocument(reportData);
 
       // Generate filename and download
@@ -1946,7 +1918,7 @@ class AnalyticsDashboard {
 
   /**
    * Create comprehensive analytics Word document
-   * Uses the same DOCX 9.5.1 API pattern as Image Viewer for consistency
+   * Uses the same docx 9 API pattern as Image Viewer for consistency
    * @param {Object} reportData - Analytics report data
    * @returns {Object} - Word document instance
    */

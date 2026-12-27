@@ -54,6 +54,22 @@
       "sha512": "pnU17Y0qR5fo5oyWmlxHg/7wlUhRfnsjjuDmPzWm4e4xowQ/dj/soMhdcbaJLOWE068+EDY1wpMwtvU0dPZtdQ==",
       "license": "MIT",
       "licenseFile": "chartjs.LICENSE.md"
+    },
+    {
+      "name": "docx",
+      "version": "9.21.0",
+      "file": "docx.iife.js",
+      "source": "https://registry.npmjs.org/docx/-/docx-9.21.0.tgz",
+      "sha512": "V4UJa5qX3BPA/RhPzdA4MYqsRd7nlu5btaieQ1Cn1bE6bhP6uokjot3i8I6MO68FyCLEvJBU3EXBFlpBLlu/Hw==",
+      "license": "MIT",
+      "licenseFile": "docx.LICENSE",
+      "allowedNetworkCalls": [
+        {
+          "api": "dynamic import()",
+          "version": "9.21.0",
+          "reason": "Text match in a comment ('a package import (w:altChunk)'). The bundle contains no import() call."
+        }
+      ]
     }
   ]
 }

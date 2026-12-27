@@ -218,7 +218,7 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashboard.js` are thin orchestrators over small helpers. Public entry points and their names are unchanged (`generateWordReport` is called from an `onclick` in `index.html`), so add new steps as helpers rather than growing them.
 
 **`ImageViewer` Word reports**
-- `generateWordReport`: `waitForDocxLibrary` (waits up to 15 s for `window.docx`), `verifyDocxComponents`, then `generateWordDocumentForLayout(layout)` which dispatches to the grid, detailed or summary builder.
+- `generateWordReport`: `verifyDocxComponents` (checks that `window.docx` loaded with the needed components), then `generateWordDocumentForLayout(layout)` which dispatches to the grid, detailed or summary builder.
 - Grid (`createWordGridContent`): `buildGridWordHeader` + `buildWordGridTable`. Detailed (`createWordDetailedContent`): `buildDetailedWordHeader` + one `buildDetailedImageSection` per image (which uses `buildDetailedMetadataParagraphs`). Summary (`createWordSummaryContent`): `buildSummaryWordStatistics`, a page break, then one two-cell table per image pair.
 - Grid and summary share `createWordImagePairCells` and `createWordImageCell`; grid and detailed share `getWordGeneratedInfo`.
 
