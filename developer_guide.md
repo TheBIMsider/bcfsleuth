@@ -74,7 +74,7 @@ Note: `PDFUtils.addImageToPDF` currently has no callers; `ImageViewer.addImageTo
 
 ### WordUtils (`js/utils/word-utils.js`)
 
-**Purpose**: Shared building blocks for Word (docx) report content. Requires `window.docx` at call time.
+**Purpose**: Shared building blocks for Word (docx) report content, and the loader for the docx library. The content helpers require `window.docx` at call time.
 
 ```javascript
 // Single-run paragraph: text, TextRun options, Paragraph options
@@ -85,11 +85,16 @@ WordUtils.createImageParagraphWithFallback(image, { width: 400, height: 300 }, {
 ```
 
 **Key Methods**:
+- `loadDocxForExport(app)` - What export buttons await: shows a toast while docx loads or if it fails, returns `false` if the export should stop, and ignores clicks on either exporter during the load
+- `verifyDocxComponents(app)` - Checks that the loaded library has the components the reports need; called by `loadDocxForExport`
+- `loadDocx()` - Adds the `libs/docx.iife.js` script tag on first use and returns a shared promise; a failed load removes the tag so the next call retries
 - `createTextParagraph()` - Paragraph with one `TextRun`; extra options are spread after `text` / `children`
 - `base64ToBytes()` - Base64 string to `Uint8Array` for `ImageRun`
 - `createImageParagraphWithFallback()` - Centered image paragraph with the "[Image not available]" fallback; the last argument names where the image is going in the warning message
 
 Load order: `word-utils.js` is loaded with the other utilities in `V02/index.html`, before the feature scripts.
+
+On-demand docx: `libs/docx.iife.js` (about 1.1 MB) has no script tag in `index.html` and is fetched on the first Word export. Do not add `integrity` or `crossOrigin` to the injected tag, as they break loading when `index.html` is opened from disk; `check-libs.mjs` checks the file's hash against `libs/manifest.json`.
 
 ### ColorManager (`js/utils/color-manager.js`)
 
@@ -218,7 +223,7 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashboard.js` are thin orchestrators over small helpers. Public entry points and their names are unchanged (`generateWordReport` is called from an `onclick` in `index.html`), so add new steps as helpers rather than growing them.
 
 **`ImageViewer` Word reports**
-- `generateWordReport`: `verifyDocxComponents` (checks that `window.docx` loaded with the needed components), then `generateWordDocumentForLayout(layout)` which dispatches to the grid, detailed or summary builder.
+- `generateWordReport`: `WordUtils.loadDocxForExport` (loads docx if needed and checks its components), the layout dialog, then `generateWordDocumentForLayout(layout)` which dispatches to the grid, detailed or summary builder.
 - Grid (`createWordGridContent`): `buildGridWordHeader` + `buildWordGridTable`. Detailed (`createWordDetailedContent`): `buildDetailedWordHeader` + one `buildDetailedImageSection` per image (which uses `buildDetailedMetadataParagraphs`). Summary (`createWordSummaryContent`): `buildSummaryWordStatistics`, a page break, then one two-cell table per image pair.
 - Grid and summary share `createWordImagePairCells` and `createWordImageCell`; grid and detailed share `getWordGeneratedInfo`.
 

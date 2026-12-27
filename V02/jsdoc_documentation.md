@@ -610,6 +610,25 @@ The remaining helpers (`createTopicRow`, `createCommentRow`, `createViewpointRow
 
 ```javascript
 /**
+ * Load the docx library on first use, so the page does not fetch it at startup
+ * Resolves at once when window.docx already exists.
+ * @returns {Promise<void>} Resolves when window.docx is available; rejects if the file fails to load
+ */
+static loadDocx() {
+    // Implementation...
+}
+
+/**
+ * Make docx ready for an export button: load it, check its components, and tell
+ * the user while it loads or if it fails. Clicks during the load are ignored.
+ * @param {Object} app - BCFSleuthApp, used for user messages
+ * @returns {Promise<boolean>} True when the export should continue
+ */
+static async loadDocxForExport(app) {
+    // Implementation...
+}
+
+/**
  * Create a paragraph holding a single text run
  * @param {string} text - Run text
  * @param {Object} [runOptions] - Extra TextRun options (bold, size, color, ...)
@@ -634,7 +653,7 @@ static createImageParagraphWithFallback(image, size, spacing = null, context = '
 }
 ```
 
-`base64ToBytes` has JSDoc in the source.
+`base64ToBytes`, `injectDocxScript` and `verifyDocxComponents` have JSDoc in the source.
 
 ## Report builders (js/image-viewer.js, js/analytics-dashboard.js)
 
@@ -676,7 +695,7 @@ loadPDFImageDimensions(imageType, imageData, maxWidth, maxHeight) {
 }
 ```
 
-The other new helpers (`buildGridWordHeader`, `buildWordGridTable`, `createWordImagePairCells`, `buildDetailedWordHeader`, `buildDetailedImageSection`, `buildDetailedMetadataParagraphs`, `buildSummaryWordStatistics`, `verifyDocxComponents`, `generateWordDocumentForLayout`, `addPDFImagePlaceholder`, `addPDFImageMetadata`, `createSummaryTableRow`, `createSummaryTableCell`, `createResultLineParagraph`, `addChartsPDFTitle`, `addChartsPDFSummary`, `calculateChartPDFSize`, `addChartsPDFFooters`, `calculateLightboxSize`, `applyLightboxCanvasSize`, `buildLightboxChartConfig`) have JSDoc in the source.
+The other new helpers (`buildGridWordHeader`, `buildWordGridTable`, `createWordImagePairCells`, `buildDetailedWordHeader`, `buildDetailedImageSection`, `buildDetailedMetadataParagraphs`, `buildSummaryWordStatistics`, `generateWordDocumentForLayout`, `addPDFImagePlaceholder`, `addPDFImageMetadata`, `createSummaryTableRow`, `createSummaryTableCell`, `createResultLineParagraph`, `addChartsPDFTitle`, `addChartsPDFSummary`, `calculateChartPDFSize`, `addChartsPDFFooters`, `calculateLightboxSize`, `applyLightboxCanvasSize`, `buildLightboxChartConfig`) have JSDoc in the source.
 
 ## App helpers (js/app.js)
 
