@@ -352,6 +352,7 @@ Processing typically takes less than 2 seconds per file.
 - Professional formatting with styles and headers
 - Embedded images and charts
 - Template compatibility for organization standards
+- The first Word export loads the Word library, which takes a moment on a slow connection. A message shows while it loads, and you can export again if it fails
 
 ### Chart and Image Export
 
@@ -360,6 +361,7 @@ Processing typically takes less than 2 seconds per file.
 - Suitable for presentations and reports
 - Direct download from analytics dashboard
 - Lightbox export capability
+- **Export Charts (PNG)** button on the Analytics tab downloads each chart with its title and subtitle as a PNG, at twice the on-screen resolution. If no charts are shown, the app warns you instead
 
 **Bulk Image Operations**
 - Sequential downloads with progress tracking
@@ -492,6 +494,9 @@ BCFSleuth operates with complete client-side processing:
 ## Troubleshooting
 
 ### Common Issues
+
+**Messages**
+- Messages appear in the top-right corner. Errors stay on screen until you close them with the × button; other messages close on their own
 
 **File Upload Problems**
 - Ensure BCF files are valid ZIP archives with viewpoint data
