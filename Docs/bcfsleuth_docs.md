@@ -412,7 +412,7 @@ BCFSleuth operates with complete client-side processing:
 - **Coordinate Processing**: Minimal performance impact for coordinate extraction
 
 ### Dependencies
-- Chart.js 3.9.1 (Analytics)
+- Chart.js 4.6.4 (Analytics)
 - JSZip 3.10.2 (File processing)
 - SheetJS 0.20.3 (Excel generation)
 - jsPDF 4.2.1 (PDF creation)

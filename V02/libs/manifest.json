@@ -45,6 +45,15 @@
           "reason": "Used by loadFile (addImage with a string that is not base64, and addFont) and by saveAs for URL strings. The app passes only data: URLs to addImage and a Blob to save(), and does not call addFont."
         }
       ]
+    },
+    {
+      "name": "chart.js",
+      "version": "4.6.4",
+      "file": "chart.umd.min.js",
+      "source": "https://registry.npmjs.org/chart.js/-/chart.js-4.6.4.tgz",
+      "sha512": "pnU17Y0qR5fo5oyWmlxHg/7wlUhRfnsjjuDmPzWm4e4xowQ/dj/soMhdcbaJLOWE068+EDY1wpMwtvU0dPZtdQ==",
+      "license": "MIT",
+      "licenseFile": "chartjs.LICENSE.md"
     }
   ]
 }
