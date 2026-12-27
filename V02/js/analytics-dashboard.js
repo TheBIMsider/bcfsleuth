@@ -91,6 +91,12 @@ class AnalyticsDashboard {
     const exportChartsBtn = document.getElementById('export-charts-btn');
     const customReportBtn = document.getElementById('custom-report-btn');
 
+    if (exportChartsBtn) {
+      exportChartsBtn.addEventListener('click', () =>
+        this.exportChartsIndividually()
+      );
+    }
+
     // PDF Charts Export button
     const exportChartsPdfBtn = document.getElementById('export-charts-pdf-btn');
     if (exportChartsPdfBtn) {
@@ -941,10 +947,15 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Export charts individually (fallback method)
+   * Export each chart on screen as its own PNG file
    */
   exportChartsIndividually() {
     const charts = Object.entries(this.charts);
+    if (charts.length === 0) {
+      this.app.showUserFeedback('No charts available to export', 'warning');
+      return;
+    }
+
     const timestamp = new Date().toISOString().split('T')[0];
 
     charts.forEach(([chartKey, chart], index) => {
@@ -953,7 +964,7 @@ class AnalyticsDashboard {
           try {
             const link = document.createElement('a');
             link.download = `${chartKey}-chart-${timestamp}.png`;
-            link.href = chart.canvas.toDataURL('image/png');
+            link.href = this.toOpaquePNG(chart.canvas);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -965,6 +976,25 @@ class AnalyticsDashboard {
     });
 
     this.app.showUserFeedback(`Downloading ${charts.length} chart images individually...`, 'info');
+  }
+
+  /**
+   * Render a chart canvas as a PNG on a white background. Chart canvases are
+   * transparent, which leaves the labels hard to read in dark image viewers.
+   * @param {HTMLCanvasElement} source - Chart canvas to copy
+   * @returns {string} PNG data URL
+   */
+  toOpaquePNG(source) {
+    const canvas = document.createElement('canvas');
+    canvas.width = source.width;
+    canvas.height = source.height;
+
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(source, 0, 0);
+
+    return canvas.toDataURL('image/png');
   }
 
   /**
