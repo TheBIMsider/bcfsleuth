@@ -85,6 +85,8 @@ class ImageViewer {
       });
     }
 
+    this.bindGalleryActions();
+
     // Pagination controls
     const firstPage = document.getElementById('images-first-page');
     const prevPage = document.getElementById('images-prev-page');
@@ -104,6 +106,32 @@ class ImageViewer {
       lastPage.addEventListener('click', () =>
         this.goToPage(this.getTotalPages())
       );
+  }
+
+  /**
+   * Handle clicks on gallery cards with one listener on the container.
+   * Cards are re-rendered with innerHTML on every page or filter change, so
+   * per-card listeners would be lost; the index comes from the card's
+   * data-image-index, which is set from a number in createImageCard.
+   */
+  bindGalleryActions() {
+    const container = document.getElementById('image-cards-container');
+    if (!container) return;
+
+    container.addEventListener('click', (e) => {
+      const actionEl = e.target.closest('[data-action]');
+      if (!actionEl) return;
+
+      const card = actionEl.closest('[data-image-index]');
+      const index = Number(card?.dataset.imageIndex);
+      if (!Number.isInteger(index)) return;
+
+      if (actionEl.dataset.action === 'open') {
+        this.openLightbox(index);
+      } else if (actionEl.dataset.action === 'download') {
+        this.downloadImage(index);
+      }
+    });
   }
 
   /**
@@ -731,7 +759,7 @@ class ImageViewer {
         </div>
 
         <!-- Card Image -->
-        <div class="card-image-section" onclick="window.bcfApp.imageViewer.openLightbox(${globalIndex})">
+        <div class="card-image-section" data-action="open">
           <img 
             src="${imageUrl}" 
             alt="BCF Viewpoint: ${this.escapeHtml(image.title)}"
@@ -751,10 +779,10 @@ class ImageViewer {
             ${this.escapeHtml(image.description || 'No description available')}
           </div>
           <div class="card-actions">
-            <button class="card-button primary" onclick="window.bcfApp.imageViewer.openLightbox(${globalIndex})">
+            <button class="card-button primary" data-action="open">
               🔍 View Full Size
             </button>
-            <button class="card-button" onclick="window.bcfApp.imageViewer.downloadImage(${globalIndex})">
+            <button class="card-button" data-action="download">
               💾 Download
             </button>
           </div>
@@ -841,7 +869,7 @@ class ImageViewer {
     // Create lightbox HTML structure
     const lightboxHTML = `
       <div id="bcf-image-lightbox" class="image-lightbox">
-        <div class="lightbox-overlay" onclick="window.bcfApp.imageViewer.closeLightbox()"></div>
+        <div class="lightbox-overlay" data-action="close"></div>
         <div class="lightbox-content">
           <!-- Lightbox Header -->
           <div class="lightbox-header">
@@ -853,7 +881,7 @@ class ImageViewer {
                 <span class="lightbox-date" id="lightbox-date">Date</span>
               </div>
             </div>
-            <button class="lightbox-close" onclick="window.bcfApp.imageViewer.closeLightbox()" title="Close (Esc)">
+            <button class="lightbox-close" data-action="close" title="Close (Esc)">
               ✕
             </button>
           </div>
@@ -863,28 +891,28 @@ class ImageViewer {
             <img id="lightbox-image" class="lightbox-image" alt="BCF Image" />
             
             <!-- Navigation Arrows -->
-            <button class="lightbox-nav lightbox-prev" onclick="window.bcfApp.imageViewer.navigateLightbox(-1)" title="Previous (←)">
+            <button class="lightbox-nav lightbox-prev" data-action="prev" title="Previous (←)">
               ‹
             </button>
-            <button class="lightbox-nav lightbox-next" onclick="window.bcfApp.imageViewer.navigateLightbox(1)" title="Next (→)">
+            <button class="lightbox-nav lightbox-next" data-action="next" title="Next (→)">
               ›
             </button>
 
             <!-- Zoom Controls -->
             <div class="lightbox-zoom-controls">
-              <button onclick="window.bcfApp.imageViewer.zoomImage('in')" title="Zoom In (+)">🔍+</button>
-              <button onclick="window.bcfApp.imageViewer.zoomImage('out')" title="Zoom Out (-)">🔍-</button>
-              <button onclick="window.bcfApp.imageViewer.resetZoom()" title="Reset Zoom (0)">⌂</button>
-              <button onclick="window.bcfApp.imageViewer.fitToScreen()" title="Fit to Screen (F)">⊞</button>
+              <button data-action="zoom-in" title="Zoom In (+)">🔍+</button>
+              <button data-action="zoom-out" title="Zoom Out (-)">🔍-</button>
+              <button data-action="zoom-reset" title="Reset Zoom (0)">⌂</button>
+              <button data-action="fit" title="Fit to Screen (F)">⊞</button>
             </div>
           </div>
 
           <!-- Image Actions -->
           <div class="lightbox-actions">
-            <button class="lightbox-action-btn" onclick="window.bcfApp.imageViewer.downloadCurrentImage()" title="Download Image">
+            <button class="lightbox-action-btn" data-action="download" title="Download Image">
               💾 Download
             </button>
-            <button class="lightbox-action-btn" onclick="window.bcfApp.imageViewer.showImageInfo()" title="Show Image Details">
+            <button class="lightbox-action-btn" data-action="info" title="Show Image Details">
               ℹ️ Details
             </button>
             <div class="lightbox-counter" id="lightbox-counter">
@@ -897,6 +925,7 @@ class ImageViewer {
 
     // Insert lightbox into DOM
     document.body.insertAdjacentHTML('beforeend', lightboxHTML);
+    this.bindLightboxActions();
 
     // Setup keyboard navigation
     this.setupLightboxKeyboard();
@@ -906,6 +935,33 @@ class ImageViewer {
     this.minZoom = 0.1;
     this.maxZoom = 5;
     this.zoomStep = 0.2;
+  }
+
+  /**
+   * Handle lightbox control clicks with one listener on the lightbox element.
+   * Called only when the lightbox is created, so reopening it never stacks
+   * listeners.
+   */
+  bindLightboxActions() {
+    const lightbox = document.getElementById('bcf-image-lightbox');
+    if (!lightbox) return;
+
+    const actions = {
+      close: () => this.closeLightbox(),
+      prev: () => this.navigateLightbox(-1),
+      next: () => this.navigateLightbox(1),
+      'zoom-in': () => this.zoomImage('in'),
+      'zoom-out': () => this.zoomImage('out'),
+      'zoom-reset': () => this.resetZoom(),
+      fit: () => this.fitToScreen(),
+      download: () => this.downloadCurrentImage(),
+      info: () => this.showImageInfo(),
+    };
+
+    lightbox.addEventListener('click', (e) => {
+      const actionEl = e.target.closest('[data-action]');
+      if (actionEl) actions[actionEl.dataset.action]?.();
+    });
   }
 
   /**
@@ -966,7 +1022,7 @@ class ImageViewer {
 
         // Check if mouse is over the image container
         const imageContainer = document.querySelector(
-          '.lightbox-image-container'
+          '#bcf-image-lightbox .lightbox-image-container'
         );
         if (!imageContainer) return;
 
@@ -1100,8 +1156,8 @@ class ImageViewer {
    * Update navigation button states based on current image
    */
   updateNavigationButtons() {
-    const prevBtn = document.querySelector('.lightbox-prev');
-    const nextBtn = document.querySelector('.lightbox-next');
+    const prevBtn = document.querySelector('#bcf-image-lightbox .lightbox-prev');
+    const nextBtn = document.querySelector('#bcf-image-lightbox .lightbox-next');
 
     if (!prevBtn || !nextBtn) return;
 
@@ -1179,15 +1235,18 @@ class ImageViewer {
    */
   fitToScreen() {
     const lightboxImage = document.getElementById('lightbox-image');
-    const container = document.querySelector('.lightbox-image-container');
+    // Scoped by ID: the chart lightbox in index.html uses the same class names
+    const container = document.querySelector(
+      '#bcf-image-lightbox .lightbox-image-container'
+    );
     if (!lightboxImage || !container) return;
 
     // Calculate zoom to fit
     const containerRect = container.getBoundingClientRect();
-    const imageRect = lightboxImage.getBoundingClientRect();
 
-    const scaleX = (containerRect.width * 0.9) / imageRect.width;
-    const scaleY = (containerRect.height * 0.9) / imageRect.height;
+    // offsetWidth/Height ignore the current zoom transform
+    const scaleX = (containerRect.width * 0.9) / lightboxImage.offsetWidth;
+    const scaleY = (containerRect.height * 0.9) / lightboxImage.offsetHeight;
     const scale = Math.min(scaleX, scaleY, 1); // Don't zoom beyond 100%
 
     this.currentZoom = scale;
@@ -1581,7 +1640,7 @@ class ImageViewer {
           <div class="progress-text">
             ${this.escapeHtml(message)} (${current}/${total})
           </div>
-          <button onclick="window.bcfApp.imageViewer.cancelDownload()" class="btn btn-secondary">
+          <button class="btn btn-secondary" data-download-cancel>
             Cancel
           </button>
         </div>
@@ -1589,6 +1648,9 @@ class ImageViewer {
     `;
 
     document.body.insertAdjacentHTML('beforeend', progressHTML);
+    document
+      .querySelector('#download-progress [data-download-cancel]')
+      .addEventListener('click', () => this.cancelDownload());
   }
 
   /**
@@ -1809,21 +1871,21 @@ class ImageViewer {
           </div>
           
           <div class="pdf-layout-options">
-            <div class="pdf-layout-option" onclick="window.bcfApp.imageViewer.selectWordLayout('grid')">
+            <div class="pdf-layout-option" data-layout="grid">
               <div class="pdf-option-icon">📋</div>
               <h4>Image Grid Table</h4>
               <p>Images in a structured table format with metadata. Easy to edit and reformat.</p>
               <div class="pdf-option-details">Best for: Editable project documentation</div>
             </div>
             
-            <div class="pdf-layout-option" onclick="window.bcfApp.imageViewer.selectWordLayout('detailed')">
+            <div class="pdf-layout-option" data-layout="detailed">
               <div class="pdf-option-icon">📖</div>
               <h4>Detailed Report</h4>
               <p>Each image with comprehensive topic information in separate sections.</p>
               <div class="pdf-option-details">Best for: Detailed analysis and editing</div>
             </div>
             
-            <div class="pdf-layout-option" onclick="window.bcfApp.imageViewer.selectWordLayout('summary')">
+            <div class="pdf-layout-option" data-layout="summary">
               <div class="pdf-option-icon">📊</div>
               <h4>Executive Summary</h4>
               <p>Cover page with statistics plus streamlined image presentation.</p>
@@ -1844,6 +1906,9 @@ class ImageViewer {
       // Store resolve function for layout selection
       window.wordLayoutResolve = resolve;
       this.bindDialogCancel('word-layout-dialog', resolve, 'wordLayoutResolve');
+      this.bindLayoutOptions('word-layout-dialog', (layout) =>
+        this.selectWordLayout(layout)
+      );
     });
   }
 
@@ -1863,6 +1928,19 @@ class ImageViewer {
         delete window[resolveKey];
         resolve(null);
       });
+    });
+  }
+
+  /**
+   * Wire the layout tiles ([data-layout]) of a layout dialog
+   * @param {string} dialogId - Dialog element ID
+   * @param {Function} onSelect - Called with the chosen layout name
+   */
+  bindLayoutOptions(dialogId, onSelect) {
+    const dialog = document.getElementById(dialogId);
+    if (!dialog) return;
+    dialog.querySelectorAll('[data-layout]').forEach((el) => {
+      el.addEventListener('click', () => onSelect(el.dataset.layout));
     });
   }
 
@@ -2429,21 +2507,21 @@ class ImageViewer {
           </div>
           
           <div class="pdf-layout-options">
-            <div class="pdf-layout-option" onclick="window.bcfApp.imageViewer.selectSimplePDFLayout('grid')">
+            <div class="pdf-layout-option" data-layout="grid">
               <div class="pdf-option-icon">📋</div>
               <h4>Image Grid</h4>
               <p>4 images per page with basic metadata. Compact overview format.</p>
               <div class="pdf-option-details">Best for: Quick visual reference</div>
             </div>
             
-            <div class="pdf-layout-option" onclick="window.bcfApp.imageViewer.selectSimplePDFLayout('detailed')">
+            <div class="pdf-layout-option" data-layout="detailed">
               <div class="pdf-option-icon">📖</div>
               <h4>Detailed Report</h4>
               <p>1 image per page with complete topic information and metadata.</p>
               <div class="pdf-option-details">Best for: Professional documentation</div>
             </div>
             
-            <div class="pdf-layout-option" onclick="window.bcfApp.imageViewer.selectSimplePDFLayout('summary')">
+            <div class="pdf-layout-option" data-layout="summary">
               <div class="pdf-option-icon">📊</div>
               <h4>Executive Summary</h4>
               <p>Cover page with statistics plus 2 images per page with key details.</p>
@@ -2464,6 +2542,9 @@ class ImageViewer {
       // Store resolve function for layout selection
       window.pdfLayoutResolve = resolve;
       this.bindDialogCancel('pdf-layout-dialog', resolve, 'pdfLayoutResolve');
+      this.bindLayoutOptions('pdf-layout-dialog', (layout) =>
+        this.selectSimplePDFLayout(layout)
+      );
     });
   }
 
