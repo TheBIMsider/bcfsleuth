@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BCFSleuth - BCF File Analyzer</title>
+    <!-- Content Security Policy. Inline scripts and handlers are still allowed ('unsafe-inline'),
+         so injected markup is not blocked by this policy. frame-ancestors is left out because
+         browsers ignore it in a <meta> tag. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
