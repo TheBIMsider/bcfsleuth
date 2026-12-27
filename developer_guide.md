@@ -284,7 +284,7 @@ Things to know:
 | Directive | Value | Why |
 |---|---|---|
 | `default-src` | `'self'` | Covers anything not listed below, including frames and workers |
-| `script-src` | `'self' 'unsafe-inline'` | Local scripts and libraries, plus the inline help script and `on...` handlers |
+| `script-src` | `'self' 'unsafe-inline'` | Local scripts and libraries (including `js/help-system.js` and `js/logo-visibility.js`), plus `on...` handlers |
 | `style-src` | `'self' 'unsafe-inline'` | `style.css` and `style="..."` attributes |
 | `img-src` | `'self' data: blob:` | BCF snapshots and the SVG background are `data:` URLs |
 | `font-src` | `'self'` | No outside fonts |
