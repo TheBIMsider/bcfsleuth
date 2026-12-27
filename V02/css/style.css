@@ -160,6 +160,17 @@ header h1 {
   letter-spacing: 0.025em;
 }
 
+/* Version label next to the app name (header and help modal).
+   Inherits the surrounding colour, so it works in dark mode too. */
+.app-version {
+  font-size: 0.6em;
+  font-weight: 400;
+  opacity: 0.8;
+  margin-left: 0.4em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
 /* 
 ==================================================
   4. MAIN LAYOUT & CARDS

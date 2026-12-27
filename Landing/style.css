@@ -266,6 +266,19 @@ a:hover {
   flex-wrap: wrap;
 }
 
+/* Version pill beside the hero buttons */
+.version-badge {
+  align-self: center;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--primary-light);
+  border-radius: 999px;
+  background: var(--primary-lighter);
+  color: var(--secondary-light);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Hero Visual */
 .logo-card {
   display: flex;

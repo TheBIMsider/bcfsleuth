@@ -158,6 +158,16 @@ header h1 {
   letter-spacing: -0.025em;
 }
 
+/* Version label after the title in the page header */
+.header .app-version {
+  font-size: 0.5em;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.85);
+  margin-left: 0.4em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
 .header p {
   font-size: 1.125rem;
   color: rgba(255, 255, 255, 0.9);

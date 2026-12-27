@@ -1,4 +1,4 @@
-// BCFSleuth Image Viewer - Version 2.0
+// BCFSleuth Image Viewer - Version 2.1.0
 // Preferred dropdown ordering for the image filters
 const STATUS_ORDER = ['Open', 'In Progress', 'Under Review', 'Closed', 'Rejected'];
 const PRIORITY_ORDER = ['Low', 'Normal', 'Medium', 'High', 'Critical'];

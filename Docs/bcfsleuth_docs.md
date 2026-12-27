@@ -2,6 +2,8 @@
 
 *Complete BCF Analytics Platform for AECO Professionals*
 
+**Current version:** v2.1.0 | **Last updated:** December 27, 2026
+
 ## Overview
 
 BCFSleuth is a comprehensive web-based platform for analyzing Building Collaboration Format (BCF) files. Built specifically for AECO professionals, it provides universal BCF format support, advanced analytics, professional reporting, complete image management, and comprehensive viewpoint coordinate extraction - all running securely in your browser.
@@ -591,6 +593,6 @@ BCFSleuth is inspired by the original Sloth application by Simon Moreau (BIM42).
 
 ---
 
-*Version 2.0 | Complete BCF Analytics Platform with Coordinate Support*  
+*Version 2.1.0 | Complete BCF Analytics Platform with Coordinate Support*  
 *Built for AECO professionals by The BIMsider*  
 *AI-Assisted Development with Claude (Anthropic)*
