@@ -964,7 +964,7 @@ class AnalyticsDashboard {
           try {
             const link = document.createElement('a');
             link.download = `${chartKey}-chart-${timestamp}.png`;
-            link.href = this.toOpaquePNG(chart.canvas);
+            link.href = this.renderChartCardPNG(chart);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -979,22 +979,100 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Render a chart canvas as a PNG on a white background. Chart canvases are
-   * transparent, which leaves the labels hard to read in dark image viewers.
-   * @param {HTMLCanvasElement} source - Chart canvas to copy
+   * Render a chart's on-screen card (title, subtitle and chart) as a PNG.
+   * Positions, colors and fonts are read from the page so the image matches it.
+   * @param {Chart} chart - Chart shown inside a .chart-container card
    * @returns {string} PNG data URL
    */
-  toOpaquePNG(source) {
-    const canvas = document.createElement('canvas');
-    canvas.width = source.width;
-    canvas.height = source.height;
+  renderChartCardPNG(chart) {
+    const scale = 2; // keeps text sharp when the image is enlarged
+    const card = chart.canvas.closest('.chart-container');
+    const origin = card.getBoundingClientRect();
 
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(origin.width * scale);
+    canvas.height = Math.round(origin.height * scale);
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(source, 0, 0);
+    ctx.scale(scale, scale);
+
+    this.drawCardFrame(ctx, card, origin);
+    card
+      .querySelectorAll('.chart-header h5, .chart-header p')
+      .forEach((element) => this.drawCardText(ctx, element, origin));
+    this.drawCardChart(ctx, chart, origin, scale);
 
     return canvas.toDataURL('image/png');
+  }
+
+  /**
+   * Draw the card background, header band and borders
+   * @param {CanvasRenderingContext2D} ctx - Export canvas context
+   * @param {HTMLElement} card - Chart card element
+   * @param {DOMRect} origin - Card bounds on screen
+   */
+  drawCardFrame(ctx, card, origin) {
+    const cardStyle = getComputedStyle(card);
+    const header = card.querySelector('.chart-header');
+    const headerStyle = getComputedStyle(header);
+    const headerHeight = header.getBoundingClientRect().height;
+
+    ctx.fillStyle = cardStyle.backgroundColor;
+    ctx.fillRect(0, 0, origin.width, origin.height);
+    ctx.fillStyle = headerStyle.backgroundColor;
+    ctx.fillRect(0, 0, origin.width, headerHeight);
+
+    ctx.fillStyle = headerStyle.borderBottomColor;
+    ctx.fillRect(0, headerHeight, origin.width, 1);
+    ctx.strokeStyle = cardStyle.borderTopColor;
+    ctx.strokeRect(0.5, 0.5, origin.width - 1, origin.height - 1);
+  }
+
+  /**
+   * Draw one line of card text where it appears on screen
+   * @param {CanvasRenderingContext2D} ctx - Export canvas context
+   * @param {HTMLElement} element - Title or subtitle element
+   * @param {DOMRect} origin - Card bounds on screen
+   */
+  drawCardText(ctx, element, origin) {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+
+    ctx.fillStyle = style.color;
+    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(
+      element.textContent.trim(),
+      rect.left - origin.left,
+      rect.top - origin.top + rect.height / 2,
+      rect.width
+    );
+  }
+
+  /**
+   * Redraw the chart at export resolution, copy it, then restore it
+   * @param {CanvasRenderingContext2D} ctx - Export canvas context
+   * @param {Chart} chart - Chart to copy
+   * @param {DOMRect} origin - Card bounds on screen
+   * @param {number} scale - Export pixels per screen pixel
+   */
+  drawCardChart(ctx, chart, origin, scale) {
+    const rect = chart.canvas.getBoundingClientRect();
+    const screenRatio = chart.options.devicePixelRatio;
+
+    try {
+      chart.options.devicePixelRatio = scale;
+      chart.resize();
+      ctx.drawImage(
+        chart.canvas,
+        rect.left - origin.left,
+        rect.top - origin.top,
+        rect.width,
+        rect.height
+      );
+    } finally {
+      chart.options.devicePixelRatio = screenRatio;
+      chart.resize();
+    }
   }
 
   /**
