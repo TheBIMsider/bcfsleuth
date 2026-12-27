@@ -120,7 +120,7 @@ class ImageViewer {
 
     container.addEventListener('click', (e) => {
       const actionEl = e.target.closest('[data-action]');
-      if (!actionEl || !container.contains(actionEl)) return;
+      if (!actionEl) return;
 
       const card = actionEl.closest('[data-image-index]');
       const index = Number(card?.dataset.imageIndex);
