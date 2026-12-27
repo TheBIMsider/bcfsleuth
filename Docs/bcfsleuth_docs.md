@@ -591,6 +591,6 @@ BCFSleuth is inspired by the original Sloth application by Simon Moreau (BIM42).
 
 ---
 
-*Version 2.0 | Complete BCF Analytics Platform with Coordinate Support*  
+*Version 2.1.0 | Complete BCF Analytics Platform with Coordinate Support*  
 *Built for AECO professionals by The BIMsider*  
 *AI-Assisted Development with Claude (Anthropic)*
