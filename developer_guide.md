@@ -220,7 +220,7 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 
 ### Report Builder Structure
 
-The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashboard.js` are thin orchestrators over small helpers. Public entry points and their names are unchanged (`generateWordReport` is called from an `onclick` in `index.html`), so add new steps as helpers rather than growing them.
+The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashboard.js` are thin orchestrators over small helpers. Public entry points and their names are unchanged (`generateWordReport` is called by the Word Report button, bound in `ImageViewer.bindBulkActions`), so add new steps as helpers rather than growing them.
 
 **`ImageViewer` Word reports**
 - `generateWordReport`: `WordUtils.loadDocxForExport` (loads docx if needed and checks its components), the layout dialog, then `generateWordDocumentForLayout(layout)` which dispatches to the grid, detailed or summary builder.
@@ -279,12 +279,12 @@ Things to know:
 
 ## Content Security Policy
 
-`V02/index.html` sets a Content Security Policy in a `<meta>` tag so the browser refuses outside scripts and outside connections. It is a second line of defense. Escaping BCF-derived text is still the first.
+`V02/index.html` sets a Content Security Policy in a `<meta>` tag so the browser refuses inline scripts, outside scripts and outside connections. It is a second line of defense. Escaping BCF-derived text is still the first.
 
 | Directive | Value | Why |
 |---|---|---|
 | `default-src` | `'self'` | Covers anything not listed below, including frames and workers |
-| `script-src` | `'self' 'unsafe-inline'` | Local scripts and libraries (including `js/help-system.js` and `js/logo-visibility.js`), plus `on...` handlers |
+| `script-src` | `'self'` | Local script files and libraries only; inline scripts, `on...` handlers and `javascript:` URLs are blocked |
 | `style-src` | `'self' 'unsafe-inline'` | `style.css` and `style="..."` attributes |
 | `img-src` | `'self' data: blob:` | BCF snapshots and the SVG background are `data:` URLs |
 | `font-src` | `'self'` | No outside fonts |
@@ -295,7 +295,7 @@ Things to know:
 
 What it does not do:
 
-- **Inline code still runs.** Because of `'unsafe-inline'`, injected markup such as an `onerror` handler is not blocked. This stays until the inline scripts and handlers are removed.
+- **Inline styles are still allowed.** `style-src` keeps `'unsafe-inline'` because the app uses `style="..."` attributes.
 - **Links and navigation are not restricted.** Plain `<a href>` links to other sites still work.
 - **`frame-ancestors` is left out.** Browsers ignore it in a `<meta>` tag.
 - **Only the app has a policy.** The landing page and docs site handle no BCF data.
@@ -304,8 +304,10 @@ When changing the app:
 
 - The `<meta>` tag must stay above every stylesheet and script, since it only applies to what comes after it.
 - Keep libraries in `V02/libs/`. An outside script, font or request will be blocked, and the console will name the directive.
-- Do not add `'unsafe-eval'`. If something seems to need it, find out why first.
-- After a change that loads a new kind of resource, check the console for violations, both from a local server and with `index.html` opened from disk.
+- Do not add inline `<script>` blocks, `on...` attributes or `javascript:` URLs, in HTML or in markup built by JavaScript. They will not run. Bind events with `addEventListener` (`element.onclick = fn` in a script file also works). For repeated or grouped controls, use `data-action` with one listener on the container, as the lightboxes do.
+- Do not add `'unsafe-inline'` or `'unsafe-eval'` to `script-src`. If something seems to need it, find out why first.
+- `.github/scripts/check-inline.mjs` fails a pull request that breaks either rule above in `V02/` (`V02/libs/` excluded), or if the policy is missing. Run it with `node .github/scripts/check-inline.mjs`. It reads text, so it can miss markup built from pieces.
+- After a change that loads a new kind of resource, check the console for violations, both from a local server and with `index.html` opened from disk. VS Code Live Server injects an inline reload script, so under it one violation is expected and pages do not reload automatically.
 
 ## Error Handling Standards
 

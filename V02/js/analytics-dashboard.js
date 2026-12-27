@@ -137,6 +137,34 @@ class AnalyticsDashboard {
         this.hideCustomReportBuilder()
       );
     }
+
+    this.bindChartLightboxActions();
+  }
+
+  /**
+   * Handle the chart lightbox buttons and overlay with one listener on the
+   * lightbox. The markup is static, so each control only needs a data-action.
+   */
+  bindChartLightboxActions() {
+    const lightbox = document.getElementById('chart-lightbox');
+    if (!lightbox) return;
+
+    const actions = {
+      close: () => this.closeChartLightbox(),
+      prev: () => this.navigateChartLightbox(-1),
+      next: () => this.navigateChartLightbox(1),
+      'zoom-in': () => this.zoomChart('in'),
+      'zoom-out': () => this.zoomChart('out'),
+      'zoom-reset': () => this.resetChartZoom(),
+      fit: () => this.fitChartToScreen(),
+      export: () => this.exportCurrentChart(),
+      info: () => this.showChartDetails(),
+    };
+
+    lightbox.addEventListener('click', (e) => {
+      const actionEl = e.target.closest('[data-action]');
+      if (actionEl) actions[actionEl.dataset.action]?.();
+    });
   }
 
   /**

@@ -4,12 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BCFSleuth - BCF File Analyzer</title>
-    <!-- Content Security Policy. Inline scripts and handlers are still allowed ('unsafe-inline'),
-         so injected markup is not blocked by this policy. frame-ancestors is left out because
-         browsers ignore it in a <meta> tag. -->
+    <!-- Content Security Policy. Scripts load only from this folder's origin, so inline scripts
+         and handlers (including injected ones) are blocked; bind events in JS instead. Inline
+         styles are still allowed. frame-ancestors is left out because browsers ignore it in a
+         <meta> tag. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <link rel="stylesheet" href="css/style.css" />
   </head>
@@ -440,25 +441,25 @@
               <div class="bulk-actions-buttons">
                 <button
                   class="btn btn-primary"
-                  onclick="window.bcfApp.imageViewer.downloadAllImages()"
+                  id="bulk-download-all"
                 >
                   💾 Download All
                 </button>
                 <button
                   class="btn btn-secondary"
-                  onclick="window.bcfApp.imageViewer.downloadImagesAsZip()"
+                  id="bulk-download-zip"
                 >
                   📦 Download as ZIP
                 </button>
                 <button
                   class="btn btn-secondary"
-                  onclick="window.bcfApp.imageViewer.generatePDFReport()"
+                  id="bulk-pdf-report"
                 >
                   📄 Generate PDF Report
                 </button>
                 <button
                   class="btn btn-secondary"
-                  onclick="window.bcfApp.imageViewer.generateWordReport()"
+                  id="bulk-word-report"
                 >
                   📝 Generate Word Report
                 </button>
@@ -1432,7 +1433,7 @@
     <div id="chart-lightbox" class="image-lightbox">
       <div
         class="lightbox-overlay"
-        onclick="window.bcfApp.analyticsDashboard.closeChartLightbox()"
+        data-action="close"
       ></div>
       <div class="lightbox-content">
         <!-- Chart Lightbox Header -->
@@ -1455,7 +1456,7 @@
           </div>
           <button
             class="lightbox-close"
-            onclick="window.bcfApp.analyticsDashboard.closeChartLightbox()"
+            data-action="close"
             title="Close (Esc)"
           >
             ✕
@@ -1470,14 +1471,14 @@
           <!-- Navigation Arrows for Chart Types -->
           <button
             class="lightbox-nav lightbox-prev"
-            onclick="window.bcfApp.analyticsDashboard.navigateChartLightbox(-1)"
+            data-action="prev"
             title="Previous Chart (←)"
           >
             ‹
           </button>
           <button
             class="lightbox-nav lightbox-next"
-            onclick="window.bcfApp.analyticsDashboard.navigateChartLightbox(1)"
+            data-action="next"
             title="Next Chart (→)"
           >
             ›
@@ -1486,25 +1487,25 @@
           <!-- Zoom Controls (reusing image viewer styles) -->
           <div class="lightbox-zoom-controls">
             <button
-              onclick="window.bcfApp.analyticsDashboard.zoomChart('in')"
+              data-action="zoom-in"
               title="Zoom In (+)"
             >
               🔍+
             </button>
             <button
-              onclick="window.bcfApp.analyticsDashboard.zoomChart('out')"
+              data-action="zoom-out"
               title="Zoom Out (-)"
             >
               🔍-
             </button>
             <button
-              onclick="window.bcfApp.analyticsDashboard.resetChartZoom()"
+              data-action="zoom-reset"
               title="Reset Zoom (0)"
             >
               ⌂
             </button>
             <button
-              onclick="window.bcfApp.analyticsDashboard.fitChartToScreen()"
+              data-action="fit"
               title="Fit to Screen (F)"
             >
               ⊞
@@ -1516,14 +1517,14 @@
         <div class="lightbox-actions">
           <button
             class="lightbox-action-btn"
-            onclick="window.bcfApp.analyticsDashboard.exportCurrentChart()"
+            data-action="export"
             title="Export Current Chart"
           >
             💾 Export PNG
           </button>
           <button
             class="lightbox-action-btn"
-            onclick="window.bcfApp.analyticsDashboard.showChartDetails()"
+            data-action="info"
             title="Show Chart Data Details"
           >
             ℹ️ Chart Info

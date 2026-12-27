@@ -25,6 +25,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node .github/scripts/check-network.mjs
 
+      - name: Check for inline scripts and handlers
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/check-inline.mjs
+
       - name: Check self-hosted library files
         if: ${{ !cancelled() }}
         run: node .github/scripts/check-libs.mjs
