@@ -413,34 +413,16 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Wait for Chart.js library to be ready
+   * Check that the Chart.js library is available
    * @returns {Promise<boolean>} - True if Chart.js is ready
    */
   async waitForChartJS() {
-    // Check if Chart.js is already available
+    // Loaded by a script tag before the app scripts, so there is nothing to wait for
     if (typeof Chart !== 'undefined') {
       return true;
     }
 
-    // Wait up to 15 seconds for Chart.js to load
-    let attempts = 0;
-    const maxAttempts = 30; // 30 attempts × 500ms = 15 seconds
-
-    while (attempts < maxAttempts) {
-      if (window.chartJSReady === true && typeof Chart !== 'undefined') {
-        return true;
-      }
-
-      if (window.chartJSReady === false) {
-        console.error('❌ Chart.js failed to load');
-        return false;
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      attempts++;
-    }
-
-    console.error('❌ Timeout waiting for Chart.js to load');
+    console.error('❌ Chart.js failed to load');
     return false;
   }
 

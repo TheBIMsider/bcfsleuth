@@ -1427,6 +1427,7 @@
     <script src="libs/jszip.min.js"></script>
     <script src="libs/xlsx.full.min.js"></script>
     <script src="libs/jspdf.umd.min.js"></script>
+    <script src="libs/chart.umd.min.js"></script>
 
     <!-- Try multiple DOCX sources with fallback -->
     <script>
@@ -1497,74 +1498,6 @@
         } else {
           console.error('💥 DOCX library failed to load from all sources');
           window.docxReady = false;
-        }
-      });
-    </script>
-    <!-- Chart.js Library for Analytics (with fallback) -->
-    <script>
-      // Function to load Chart.js with fallback
-      async function loadChartJS() {
-        const sources = [
-          'https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js',
-          'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js',
-          'https://unpkg.com/chart.js@3.9.1/dist/chart.min.js',
-        ];
-        // Same bytes from every source, so one SRI hash covers them all
-        const integrity =
-          'sha512-ElRFoEQdI5Ht6kZvyzXhYG9NqjtkmlkfYk0wr6wHxU9JEHakS7UJZNeml5ALk+8IKlU6jDgMabC3vkumRokgJA==';
-
-        for (const src of sources) {
-          try {
-            console.log(`Trying to load Chart.js from: ${src}`);
-
-            const script = document.createElement('script');
-            script.src = src;
-            script.integrity = integrity;
-            script.crossOrigin = 'anonymous';
-
-            const loadPromise = new Promise((resolve, reject) => {
-              script.onload = () => {
-                setTimeout(() => {
-                  if (typeof Chart !== 'undefined') {
-                    console.log(`✅ Chart.js loaded successfully from: ${src}`);
-                    window.chartJSReady = true;
-                    resolve(true);
-                  } else {
-                    reject(new Error('Chart object not available'));
-                  }
-                }, 500);
-              };
-
-              script.onerror = () => {
-                reject(new Error(`Failed to load from ${src}`));
-              };
-
-              setTimeout(() => {
-                reject(new Error(`Timeout loading from ${src}`));
-              }, 10000);
-            });
-
-            document.head.appendChild(script);
-            await loadPromise;
-
-            return true;
-          } catch (error) {
-            console.warn(`Failed to load Chart.js from ${src}:`, error.message);
-            continue;
-          }
-        }
-
-        console.error('❌ Failed to load Chart.js from all sources');
-        window.chartJSReady = false;
-        return false;
-      }
-
-      // Load Chart.js when page is ready
-      document.addEventListener('DOMContentLoaded', async () => {
-        const success = await loadChartJS();
-
-        if (!success) {
-          console.error('💥 Chart.js library failed to load from all sources');
         }
       });
     </script>

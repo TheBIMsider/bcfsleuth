@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 // Adding a host here is a privacy decision: say why in the pull request
 const APPROVED_HOSTS = new Set([
   // Library CDNs (code is loaded from these)
-  'cdnjs.cloudflare.com',
   'unpkg.com',
   'cdn.jsdelivr.net',
   // Links and XML namespaces only
