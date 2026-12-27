@@ -224,7 +224,7 @@ The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashbo
 
 **`ImageViewer` Word reports**
 - `generateWordReport`: `WordUtils.loadDocxForExport` (loads docx if needed and checks its components), the layout dialog, then `generateWordDocumentForLayout(layout)` which dispatches to the grid, detailed or summary builder.
-- Grid (`createWordGridContent`): `buildGridWordHeader` + `buildWordGridTable`. Detailed (`createWordDetailedContent`): `buildDetailedWordHeader` + one `buildDetailedImageSection` per image (which uses `buildDetailedMetadataParagraphs`). Summary (`createWordSummaryContent`): `buildSummaryWordStatistics`, a page break, then one two-cell table per image pair.
+- Grid (`createWordGridContent`): `buildGridWordHeader` + `buildWordGridTable`. Detailed (`createWordDetailedContent`): `buildDetailedWordHeader` + one `buildDetailedImageSection` per image (which uses `buildDetailedMetadataParagraphs`). Summary (`createWordSummaryContent`): `buildSummaryWordStatistics`, a page break, an "Image Overview" heading, then `buildWordGridTable` (the same table as the grid layout).
 - Grid and summary share `createWordImagePairCells` and `createWordImageCell`; grid and detailed share `getWordGeneratedInfo`.
 
 **`ImageViewer` PDF images** (`addImageToPDF`): `loadPDFImageDimensions` sizes the image (via `PDFUtils.calculateImageDimensions`), `addPDFImagePlaceholder` is the failure fallback, and `addPDFImageMetadata` writes the caption below it. The caption area is 25 mm (compact) or 35 mm tall and is reserved out of the height passed in.
