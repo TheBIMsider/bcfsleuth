@@ -277,6 +277,36 @@ Things to know:
 - **Declared sizes can be forged.** The check trusts the ZIP header, so it does not stop a deliberately crafted file. Doing so would mean streaming every entry through a byte counter.
 - **Limits are per file.** There is no limit on a batch's combined size.
 
+## Content Security Policy
+
+`V02/index.html` sets a Content Security Policy in a `<meta>` tag so the browser refuses outside scripts and outside connections. It is a second line of defense. Escaping BCF-derived text is still the first.
+
+| Directive | Value | Why |
+|---|---|---|
+| `default-src` | `'self'` | Covers anything not listed below, including frames and workers |
+| `script-src` | `'self' 'unsafe-inline'` | Local scripts and libraries, plus the inline help script and `on...` handlers |
+| `style-src` | `'self' 'unsafe-inline'` | `style.css` and `style="..."` attributes |
+| `img-src` | `'self' data: blob:` | BCF snapshots and the SVG background are `data:` URLs |
+| `font-src` | `'self'` | No outside fonts |
+| `connect-src` | `'self'` | No `fetch`, XHR, WebSocket or beacon to other origins |
+| `object-src` | `'none'` | No plugins |
+| `base-uri` | `'none'` | No `<base>` tag can redirect relative paths |
+| `form-action` | `'none'` | Forms cannot submit anywhere |
+
+What it does not do:
+
+- **Inline code still runs.** Because of `'unsafe-inline'`, injected markup such as an `onerror` handler is not blocked. This stays until the inline scripts and handlers are removed.
+- **Links and navigation are not restricted.** Plain `<a href>` links to other sites still work.
+- **`frame-ancestors` is left out.** Browsers ignore it in a `<meta>` tag.
+- **Only the app has a policy.** The landing page and docs site handle no BCF data.
+
+When changing the app:
+
+- The `<meta>` tag must stay above every stylesheet and script, since it only applies to what comes after it.
+- Keep libraries in `V02/libs/`. An outside script, font or request will be blocked, and the console will name the directive.
+- Do not add `'unsafe-eval'`. If something seems to need it, find out why first.
+- After a change that loads a new kind of resource, check the console for violations, both from a local server and with `index.html` opened from disk.
+
 ## Error Handling Standards
 
 ### Unified Feedback System
