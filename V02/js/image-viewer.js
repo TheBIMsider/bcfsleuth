@@ -86,6 +86,7 @@ class ImageViewer {
     }
 
     this.bindGalleryActions();
+    this.bindBulkActions();
 
     // Pagination controls
     const firstPage = document.getElementById('images-first-page');
@@ -106,6 +107,24 @@ class ImageViewer {
       lastPage.addEventListener('click', () =>
         this.goToPage(this.getTotalPages())
       );
+  }
+
+  /**
+   * Bind the bulk download and report buttons. They are static markup, so
+   * each gets one listener here instead of an inline onclick.
+   */
+  bindBulkActions() {
+    const actions = {
+      'bulk-download-all': () => this.downloadAllImages(),
+      'bulk-download-zip': () => this.downloadImagesAsZip(),
+      'bulk-pdf-report': () => this.generatePDFReport(),
+      'bulk-word-report': () => this.generateWordReport(),
+    };
+
+    Object.entries(actions).forEach(([elementId, action]) => {
+      const button = document.getElementById(elementId);
+      if (button) button.addEventListener('click', action);
+    });
   }
 
   /**
