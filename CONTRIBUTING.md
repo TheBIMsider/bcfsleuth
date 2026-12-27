@@ -215,11 +215,12 @@ try {
 
 ### Automated Checks
 
-GitHub runs three checks on every pull request to `main`. You can run them locally with Node.js 20 or later; there is nothing to install:
+GitHub runs four checks on every pull request to `main`. You can run them locally with Node.js 20 or later; there is nothing to install:
 
 ```bash
 node .github/scripts/check-syntax.mjs   # syntax errors in JavaScript files and inline scripts
 node .github/scripts/check-network.mjs  # unapproved hosts and network calls in app files
+node .github/scripts/check-inline.mjs   # inline scripts, on... handlers and javascript: URLs blocked by the CSP
 node .github/scripts/check-libs.mjs     # self-hosted library files against their recorded hashes
 ```
 
