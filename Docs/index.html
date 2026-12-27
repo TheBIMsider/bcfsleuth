@@ -1154,6 +1154,29 @@
             </div>
 
             <div class="alert alert-warning">
+              <h4>Missing Topics</h4>
+              <ul>
+                <li>
+                  Each topic needs its own folder at the top level of the ZIP,
+                  containing a <code>markup.bcf</code> file. BCF expects the
+                  folder name to be a GUID, but BCFSleuth also loads folders with
+                  other names
+                </li>
+                <li>
+                  A warning that topics were skipped gives the file name and the
+                  number of topics left out, because <code>markup.bcf</code> is
+                  missing, is not valid XML or could not be read. Check the
+                  source file before relying on the report
+                </li>
+                <li>
+                  A "no topics found" warning means the file held no readable
+                  topics. A common cause is a ZIP with all the topic folders
+                  inside one parent folder: zip the folders themselves instead
+                </li>
+              </ul>
+            </div>
+
+            <div class="alert alert-warning">
               <h4>Large Files</h4>
               <ul>
                 <li>
