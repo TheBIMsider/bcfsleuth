@@ -446,24 +446,29 @@ class BCFParser {
     }
   }
 
+  /**
+   * Parses every topic folder in the ZIP. Folders that cannot be loaded are
+   * recorded on bcfData.skippedTopics so the app can warn the user.
+   * @param {JSZip} zip - The BCF ZIP file
+   * @param {Object} bcfData - Result object; receives topics and skippedTopics
+   * @returns {Promise<void>}
+   */
   static async parseTopics(zip, bcfData) {
     const topics = [];
+    const skippedTopics = [];
 
-    // Find all topic folders (GUIDs) - improved detection
-    const topicFolders = new Set();
-    zip.forEach((relativePath, file) => {
-      // Check if this is a file inside a GUID folder
-      const pathParts = relativePath.split('/');
-      if (pathParts.length >= 2) {
-        const potentialGuid = pathParts[0];
-        if (this.isGuid(potentialGuid)) {
-          topicFolders.add(potentialGuid);
-        }
+    const allFolders = this.listTopLevelFolders(zip);
+    const topicFolders = this.getTopicFolderNames(zip);
+    const topicSet = new Set(topicFolders);
+    this.debugLog('Found topic folders:', topicFolders);
+
+    // A GUID-named folder without markup.bcf is most likely a topic whose
+    // markup is missing. Other folders without markup are not topics.
+    for (const name of allFolders) {
+      if (this.isGuid(name) && !topicSet.has(name)) {
+        skippedTopics.push({ folder: name, reason: 'missing-markup' });
       }
-    });
-
-    const topicFoldersArray = Array.from(topicFolders);
-    this.debugLog('Found topic folders:', topicFoldersArray);
+    }
 
     // Parse each topic with BCF format information
     for (const topicGuid of topicFolders) {
@@ -471,13 +476,56 @@ class BCFParser {
         const topic = await this.parseTopic(zip, topicGuid, bcfData.bcfFormat);
         if (topic) {
           topics.push(topic);
+        } else {
+          skippedTopics.push({ folder: topicGuid, reason: 'parse-error' });
         }
       } catch (error) {
         console.warn(`Error parsing topic ${topicGuid}:`, error);
+        skippedTopics.push({ folder: topicGuid, reason: 'parse-error' });
       }
     }
 
     bcfData.topics = topics;
+    bcfData.skippedTopics = skippedTopics;
+  }
+
+  /**
+   * Lists the top-level folder names in the ZIP, in the order they first appear.
+   * Folder names are not checked against the GUID format, so non-standard
+   * topic IDs (such as zero-padded numbers) are still found.
+   * @param {JSZip} zip - The BCF ZIP file
+   * @returns {string[]} Top-level folder names
+   */
+  static listTopLevelFolders(zip) {
+    const folders = new Set();
+    zip.forEach((relativePath) => {
+      const pathParts = relativePath.split('/');
+      if (pathParts.length >= 2) {
+        folders.add(pathParts[0]);
+      }
+    });
+    return Array.from(folders);
+  }
+
+  /**
+   * Checks whether a top-level folder holds a markup.bcf file
+   * @param {JSZip} zip - The BCF ZIP file
+   * @param {string} folderName - Top-level folder name
+   * @returns {boolean} True when `<folderName>/markup.bcf` exists
+   */
+  static hasMarkupFile(zip, folderName) {
+    return Boolean(zip.file(`${folderName}/markup.bcf`));
+  }
+
+  /**
+   * Returns the topic folders: top-level folders that contain markup.bcf
+   * @param {JSZip} zip - The BCF ZIP file
+   * @returns {string[]} Topic folder names in ZIP order
+   */
+  static getTopicFolderNames(zip) {
+    return this.listTopLevelFolders(zip).filter((name) =>
+      this.hasMarkupFile(zip, name)
+    );
   }
 
   static async parseTopic(zip, topicGuid, bcfFormat = '2.1') {
@@ -491,6 +539,13 @@ class BCFParser {
       const markupXml = await markupFile.async('text');
       const parser = new DOMParser();
       const doc = parser.parseFromString(markupXml, 'text/xml');
+
+      // DOMParser does not throw on bad XML; it returns a document holding a
+      // parsererror element. Skip the topic rather than report partial data.
+      if (doc.querySelector('parsererror')) {
+        console.warn(`Malformed markup.bcf for topic ${topicGuid}`);
+        return null;
+      }
 
       // Get the Topic element to read attributes
       const topicElement = doc.querySelector('Topic');
@@ -1755,17 +1810,8 @@ class BCFParser {
    */
   static async checkForBCF30TopicFeatures(zip) {
     try {
-      // Find first topic folder to examine
-      let sampleTopicGuid = null;
-
-      zip.forEach((relativePath, file) => {
-        if (!sampleTopicGuid && relativePath.includes('/markup.bcf')) {
-          const pathParts = relativePath.split('/');
-          if (pathParts.length >= 2 && this.isGuid(pathParts[0])) {
-            sampleTopicGuid = pathParts[0];
-          }
-        }
-      });
+      // Examine the first topic folder, the same one parseTopics reads first
+      const [sampleTopicGuid] = this.getTopicFolderNames(zip);
 
       if (!sampleTopicGuid) {
         return false;
@@ -2229,6 +2275,7 @@ class BCFParser {
     });
 
     // Group files by type for easier reading
+    const topicFolderSet = new Set(this.getTopicFolderNames(zip));
     const structure = {
       rootFiles: [],
       topicFolders: {},
@@ -2243,7 +2290,7 @@ class BCFParser {
         const folderName = parts[0];
         const fileName = parts[1];
 
-        if (this.isGuid(folderName)) {
+        if (topicFolderSet.has(folderName)) {
           // This is a topic folder
           if (!structure.topicFolders[folderName]) {
             structure.topicFolders[folderName] = [];
