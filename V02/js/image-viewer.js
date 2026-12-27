@@ -2271,15 +2271,14 @@ class ImageViewer {
    * @returns {Array} - Array of Word document elements
    */
   async createWordSummaryContent() {
-    const { Paragraph, Table, TableRow, TableCell, HeadingLevel } =
-      window.docx;
+    const { Paragraph, HeadingLevel } = window.docx;
 
     const elements = this.buildSummaryWordStatistics();
 
     // Add page break
     elements.push(new Paragraph({ pageBreakBefore: true }));
 
-    // Add images in summary format (similar to grid but with more spacing)
+    // Add images in summary format (same table as the grid layout)
     elements.push(
       WordUtils.createTextParagraph(
         'Image Overview',
@@ -2287,36 +2286,8 @@ class ImageViewer {
         { heading: HeadingLevel.HEADING_1 }
       )
     );
+    elements.push(await this.buildWordGridTable());
 
-    // Add all images in pairs (remove the 10-image limit)
-    for (let i = 0; i < this.filteredImages.length; i += 2) {
-      // Create simplified image cells for summary
-      const [leftCell, rightCell] = await this.createWordImagePairCells(
-        this.filteredImages[i],
-        this.filteredImages[i + 1]
-      );
-
-      const row = new TableRow({
-        children: [
-          new TableCell({ children: leftCell }),
-          new TableCell({ children: rightCell }),
-        ],
-      });
-
-      const table = new Table({
-        rows: [row],
-      });
-
-      elements.push(table);
-      elements.push(new Paragraph({ text: '' })); // Add spacing
-
-      // Update progress
-      this.updateDownloadProgress(
-        i + 1,
-        this.filteredImages.length,
-        'Creating summary sections...'
-      );
-    }
     return elements;
   }
 
