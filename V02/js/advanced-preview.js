@@ -115,6 +115,51 @@ class AdvancedPreview {
       lastPage.addEventListener('click', () =>
         this.goToPage(this.getTotalPages())
       );
+
+    this.setupExpandCollapseListeners();
+    this.setupFilterRemoveListener();
+    this.setupTopicExpandListener();
+  }
+
+  /**
+   * Handles the expand/collapse arrow on topic rows. The listener sits on the
+   * table body because the rows are rebuilt on every sort, filter and page change.
+   */
+  setupTopicExpandListener() {
+    const tableBody = document.getElementById('advanced-table-body');
+    if (!tableBody) return;
+
+    tableBody.addEventListener('click', (e) => {
+      const button = e.target.closest('.expand-button');
+      if (button) this.toggleTopicComments(button.dataset.topicGuid);
+    });
+  }
+
+  /**
+   * Handles the remove button on every filter tag. The listener sits on the
+   * container because the tags are rebuilt each time the filters change.
+   */
+  setupFilterRemoveListener() {
+    const container = document.getElementById('active-filters');
+    if (!container) return;
+
+    container.addEventListener('click', (e) => {
+      const button = e.target.closest('.filter-remove');
+      if (button) this.removeFilter(button.dataset.filterType);
+    });
+  }
+
+  /**
+   * Binds the Expand All and Collapse All buttons above the preview table.
+   */
+  setupExpandCollapseListeners() {
+    const expandAll = document.getElementById('expand-all-btn');
+    const collapseAll = document.getElementById('collapse-all-btn');
+
+    if (expandAll)
+      expandAll.addEventListener('click', () => this.expandAllTopics());
+    if (collapseAll)
+      collapseAll.addEventListener('click', () => this.collapseAllTopics());
   }
 
   // Update data from BCF parser
@@ -728,7 +773,7 @@ class AdvancedPreview {
           (filter) => `
         <div class="filter-tag">
           ${this.escapeHtml(filter.label)}
-          <button class="filter-remove" onclick="window.bcfApp.advancedPreview.removeFilter('${filter.type}')">&times;</button>
+          <button class="filter-remove" data-filter-type="${filter.type}">&times;</button>
         </div>
       `
         )
@@ -1177,7 +1222,7 @@ class AdvancedPreview {
 
       const expandButton = `<button class="expand-button" data-topic-guid="${this.escapeHtml(
         row.topicGuid
-      )}" onclick="window.bcfApp.advancedPreview.toggleTopicComments(this.dataset.topicGuid)" title="${
+      )}" title="${
         isExpanded ? 'Collapse' : 'Expand'
       } ${expandableText}">${expandIcon}</button>`;
 

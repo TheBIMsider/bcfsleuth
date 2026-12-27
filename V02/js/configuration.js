@@ -104,6 +104,48 @@ class ConfigurationManager {
         }
       });
     });
+
+    this.setupTemplateListListener();
+    this.setupHistoryListListener();
+  }
+
+  /**
+   * Handles the Reprocess button on history entries. The listener sits on the
+   * list because its items are rebuilt whenever the history changes.
+   */
+  setupHistoryListListener() {
+    const list = document.getElementById('processing-history');
+    if (!list) return;
+
+    list.addEventListener('click', (e) => {
+      const button = e.target.closest('[data-action="reprocess"]');
+      if (!button) return;
+
+      this.reprocessFromHistory(
+        button.closest('.history-item').dataset.historyId
+      );
+    });
+  }
+
+  /**
+   * Handles the Apply, Edit and Delete buttons on saved templates. The listener
+   * sits on the list because its items are rebuilt whenever templates change.
+   */
+  setupTemplateListListener() {
+    const list = document.getElementById('templates-list');
+    if (!list) return;
+
+    list.addEventListener('click', (e) => {
+      const button = e.target.closest('[data-action]');
+      if (!button) return;
+
+      const { templateId } = button.closest('.template-item').dataset;
+      const { action } = button.dataset;
+
+      if (action === 'apply') this.applyTemplate(templateId);
+      else if (action === 'edit') this.editTemplate(templateId);
+      else if (action === 'delete') this.deleteTemplate(templateId);
+    });
   }
 
   // ==========================================
@@ -357,13 +399,13 @@ class ConfigurationManager {
             </div>
           </div>
           <div class="template-actions">
-            <button class="btn btn-primary btn-sm" onclick="window.bcfApp.configManager.applyTemplate(this.closest('.template-item').dataset.templateId)">
+            <button class="btn btn-primary btn-sm" data-action="apply">
               Apply
             </button>
-            <button class="btn btn-secondary btn-sm" onclick="window.bcfApp.configManager.editTemplate(this.closest('.template-item').dataset.templateId)">
+            <button class="btn btn-secondary btn-sm" data-action="edit">
               Edit
             </button>
-            <button class="btn btn-secondary btn-sm btn-danger" onclick="window.bcfApp.configManager.deleteTemplate(this.closest('.template-item').dataset.templateId)">
+            <button class="btn btn-secondary btn-sm btn-danger" data-action="delete">
               Delete
             </button>
           </div>
@@ -512,7 +554,7 @@ class ConfigurationManager {
             )}</div>
           </div>
           <div class="history-actions">
-            <button class="btn btn-secondary btn-sm" onclick="window.bcfApp.configManager.reprocessFromHistory(this.closest('.history-item').dataset.historyId)">
+            <button class="btn btn-secondary btn-sm" data-action="reprocess">
               Reprocess
             </button>
           </div>
