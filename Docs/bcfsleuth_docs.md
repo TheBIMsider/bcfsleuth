@@ -504,6 +504,11 @@ BCFSleuth operates with complete client-side processing:
 - Ensure BCF files are valid ZIP archives with viewpoint data
 - Verify BCF version compatibility (2.0, 2.1, 3.0) for coordinate support
 
+**Missing Topics**
+- Each topic needs its own folder at the top level of the ZIP, containing a `markup.bcf` file. BCF expects the folder name to be a GUID, but BCFSleuth also loads folders with other names
+- A warning that topics were skipped gives the file name and the number of topics left out, because `markup.bcf` is missing, is not valid XML or could not be read. Check the source file before relying on the report
+- A "no topics found" warning means the file held no readable topics. A common cause is a ZIP with all the topic folders inside one parent folder: zip the folders themselves instead
+
 **Large Files**
 - BCFSleuth asks before loading a file that is over 500 MB, or whose contents unpack to more than 1 GB. The whole file and its snapshots are held in browser memory, so it may be slow, or the tab may freeze or crash
 - Select OK to load it anyway, or Cancel to skip that file. Other selected files are still processed
