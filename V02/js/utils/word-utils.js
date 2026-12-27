@@ -3,6 +3,7 @@
  * Shared helpers for building Word (docx) report content
  *
  * This module provides:
+ * - Loading the docx library on the first Word export
  * - Single-run text paragraph construction
  * - Base64 image data to byte array conversion
  * - Centered image paragraphs with an "[Image not available]" fallback
@@ -23,7 +24,104 @@ const WORD_IMAGE_TYPES = {
   'image/bmp': 'bmp',
 };
 
+// Shared load in progress or completed; a second caller reuses it so that two
+// quick clicks add only one script tag. Cleared on failure so the next click retries.
+let docxLoadPromise = null;
+
 class WordUtils {
+  /**
+   * Load the docx library on first use, so the page does not fetch it at startup
+   * Resolves at once when window.docx already exists. The script tag has no
+   * integrity or crossOrigin attributes: they break loading from file://, and
+   * check-libs.mjs pins the file's hash instead.
+   * @returns {Promise<void>} - Resolves when window.docx is available; rejects if the file fails to load
+   */
+  static loadDocx() {
+    if (window.docx) {
+      return Promise.resolve();
+    }
+    if (!docxLoadPromise) {
+      docxLoadPromise = WordUtils.injectDocxScript().catch((error) => {
+        docxLoadPromise = null;
+        throw error;
+      });
+    }
+    return docxLoadPromise;
+  }
+
+  /**
+   * Make docx ready for an export button: load it on first use, check it has the
+   * components the reports need, and tell the user while it loads or if it fails
+   * Clicks on either exporter during the load are ignored, so the first click
+   * opens one dialog or produces one download
+   * @param {Object} app - BCFSleuthApp, used for user messages
+   * @returns {Promise<boolean>} - True when the export should continue
+   */
+  static async loadDocxForExport(app) {
+    if (!window.docx) {
+      if (docxLoadPromise) {
+        return false;
+      }
+      app.showUserFeedback('Loading the Word export library...', 'info');
+      try {
+        await WordUtils.loadDocx();
+      } catch (error) {
+        console.error('Error loading docx library:', error);
+        app.showUserFeedback(
+          'Could not load the Word export library. Check your connection and try again.',
+          'error'
+        );
+        return false;
+      }
+    }
+    return WordUtils.verifyDocxComponents(app);
+  }
+
+  /**
+   * Check that the loaded docx library exposes the components the reports need
+   * Shows an error message listing any that are missing
+   * @param {Object} app - BCFSleuthApp, used for user messages
+   * @returns {boolean} - True when all required components are present
+   */
+  static verifyDocxComponents(app) {
+    const requiredComponents = ['Document', 'Packer', 'Paragraph', 'TextRun'];
+    const missingComponents = requiredComponents.filter(
+      (comp) => !window.docx[comp]
+    );
+
+    if (missingComponents.length === 0) {
+      return true;
+    }
+
+    console.error('❌ Missing docx components:', missingComponents);
+    app.debugLog('Available components:', Object.keys(window.docx));
+    app.showUserFeedback(
+      `Word functionality is incomplete. Missing components: ${missingComponents.join(', ')}`,
+      'error'
+    );
+    return false;
+  }
+
+  /**
+   * Add the docx script tag and wait for it to run
+   * Removes the tag again on failure so a retry can add a fresh one
+   * @returns {Promise<void>} - Resolves once the script has executed and defined window.docx
+   */
+  static injectDocxScript() {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      const fail = (message) => {
+        script.remove();
+        reject(new Error(message));
+      };
+      script.src = 'libs/docx.iife.js';
+      script.onload = () =>
+        window.docx ? resolve() : fail('libs/docx.iife.js loaded but did not define window.docx');
+      script.onerror = () => fail('Could not load libs/docx.iife.js');
+      document.head.appendChild(script);
+    });
+  }
+
   /**
    * Create a paragraph holding a single text run
    * @param {string} text - Run text

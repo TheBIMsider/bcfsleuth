@@ -1729,7 +1729,7 @@ class ImageViewer {
 
   /**
    * Generate Word document report with images and metadata
-   * Enhanced with better library loading detection
+   * Loads the docx library first if this is the first Word export
    */
   async generateWordReport() {
 
@@ -1738,7 +1738,7 @@ class ImageViewer {
       return;
     }
 
-    if (!this.verifyDocxComponents()) {
+    if (!(await WordUtils.loadDocxForExport(this.app))) {
       return;
     }
 
@@ -1771,39 +1771,6 @@ class ImageViewer {
       this.hideDownloadProgress();
       this.app.showUserFeedback('Error generating Word document: ' + error.message, 'error');
     }
-  }
-
-  /**
-   * Check that the loaded docx library exposes the components the reports need
-   * Shows an error message listing any that are missing
-   * @returns {boolean} - True when all required components are present
-   */
-  verifyDocxComponents() {
-    if (!window.docx) {
-      this.app.showUserFeedback(
-        'Word functionality is not available because the DOCX library did not load. Please refresh the page and try again.',
-        'error'
-      );
-      return false;
-    }
-
-    const requiredComponents = ['Document', 'Packer', 'Paragraph', 'TextRun'];
-    const missingComponents = requiredComponents.filter(
-      (comp) => !window.docx[comp]
-    );
-
-    if (missingComponents.length > 0) {
-      console.error('❌ Missing docx components:', missingComponents);
-      this.app.debugLog('Available components:', Object.keys(window.docx));
-      this.app.showUserFeedback(
-        `Word functionality is incomplete. Missing components: ${missingComponents.join(
-          ', '
-        )}`
-      , 'error');
-      return false;
-    }
-
-    return true;
   }
 
   /**

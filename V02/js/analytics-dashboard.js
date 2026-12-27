@@ -1859,6 +1859,7 @@ class AnalyticsDashboard {
    * Export custom analytics report as Word document
    * Creates a professional Word document with comprehensive formatting
    * Follows the same pattern as Image Viewer Word export for consistency
+   * Loads the docx library first if this is the first Word export
    */
   async exportCustomReportAsWord() {
 
@@ -1869,31 +1870,9 @@ class AnalyticsDashboard {
       return;
     }
 
-    if (!window.docx) {
-      this.app.showUserFeedback(
-        'Word functionality is not available because the DOCX library did not load. Please refresh the page and try again.',
-        'error'
-      );
+    if (!(await WordUtils.loadDocxForExport(this.app))) {
       return;
     }
-
-    // Final verification (matching Image Viewer pattern)
-    const requiredComponents = ['Document', 'Packer', 'Paragraph', 'TextRun'];
-    const missingComponents = requiredComponents.filter(
-      (comp) => !window.docx[comp]
-    );
-
-    if (missingComponents.length > 0) {
-      console.error('❌ Missing docx components:', missingComponents);
-      this.app.debugLog('Available components:', Object.keys(window.docx));
-      this.app.showUserFeedback(
-        `Word functionality is incomplete. Missing components: ${missingComponents.join(
-          ', '
-        )}`
-      , 'error');
-      return;
-    }
-
 
     try {
       // Get report data for document generation
