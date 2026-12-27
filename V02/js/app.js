@@ -125,6 +125,19 @@ class BCFSleuthApp {
     this.setupExportButtonListeners();
     this.setupFieldSelectionControlListeners();
     this.setupTabListeners();
+    this.setupExportOptionsLinkListener();
+  }
+
+  /**
+   * Binds the "Export Options" link in the preview notice to the scroll helper.
+   * The link keeps its default '#' navigation; this matches the behavior of the
+   * former inline onclick, which did not cancel it.
+   */
+  setupExportOptionsLinkListener() {
+    const link = document.getElementById('export-options-link');
+    if (link) {
+      link.addEventListener('click', () => scrollToExportOptions());
+    }
   }
 
   /**

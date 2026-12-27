@@ -148,7 +148,7 @@
                     >Table columns match your export field selection.</strong
                   >
                   Change field selection in
-                  <a href="#" onclick="scrollToExportOptions()"
+                  <a href="#" id="export-options-link"
                     >Export Options</a
                   >
                   below to show different columns.
@@ -237,18 +237,10 @@
               </div>
               <div class="control-group">
                 <label>Comments:</label>
-                <button
-                  id="expand-all-btn"
-                  class="control-btn"
-                  onclick="window.bcfApp.advancedPreview.expandAllTopics()"
-                >
+                <button id="expand-all-btn" class="control-btn">
                   Expand All
                 </button>
-                <button
-                  id="collapse-all-btn"
-                  class="control-btn"
-                  onclick="window.bcfApp.advancedPreview.collapseAllTopics()"
-                >
+                <button id="collapse-all-btn" class="control-btn">
                   Collapse All
                 </button>
                 <span class="control-hint">
