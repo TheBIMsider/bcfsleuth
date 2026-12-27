@@ -1271,12 +1271,36 @@ class BCFSleuthApp {
         this.confirmOversizeFile(info)
       );
       this.parsedData.push(bcfData);
+      this.reportTopicIssues(bcfData);
 
       // Small delay to show progress
       await new Promise((resolve) => setTimeout(resolve, 500));
     } catch (error) {
       // The parser has already logged the error to the console
       this.showUserFeedback(`${file.name}: ${error.message}`, 'error');
+    }
+  }
+
+  /**
+   * Warns when topics were skipped, or when the file yielded no topics at all,
+   * so a report is never missing topics without the user knowing
+   * @param {Object} bcfData - Parsed file with topics and skippedTopics
+   */
+  reportTopicIssues(bcfData) {
+    const skippedCount = (bcfData.skippedTopics || []).length;
+
+    if (skippedCount > 0) {
+      this.showUserFeedback(
+        `${bcfData.filename}: ${skippedCount} topic(s) skipped because markup.bcf is missing or could not be read.`,
+        'warning'
+      );
+    }
+
+    if (bcfData.topics.length === 0) {
+      this.showUserFeedback(
+        `${bcfData.filename}: no topics found. Topic folders must sit at the top level of the BCF ZIP, each with a markup.bcf.`,
+        'warning'
+      );
     }
   }
 
