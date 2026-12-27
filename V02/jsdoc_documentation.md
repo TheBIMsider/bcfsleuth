@@ -676,7 +676,7 @@ loadPDFImageDimensions(imageType, imageData, maxWidth, maxHeight) {
 }
 ```
 
-The other new helpers (`buildGridWordHeader`, `buildWordGridTable`, `createWordImagePairCells`, `buildDetailedWordHeader`, `buildDetailedImageSection`, `buildDetailedMetadataParagraphs`, `buildSummaryWordStatistics`, `waitForDocxLibrary`, `verifyDocxComponents`, `generateWordDocumentForLayout`, `addPDFImagePlaceholder`, `addPDFImageMetadata`, `createSummaryTableRow`, `createSummaryTableCell`, `createResultLineParagraph`, `addChartsPDFTitle`, `addChartsPDFSummary`, `calculateChartPDFSize`, `addChartsPDFFooters`, `calculateLightboxSize`, `applyLightboxCanvasSize`, `buildLightboxChartConfig`) have JSDoc in the source.
+The other new helpers (`buildGridWordHeader`, `buildWordGridTable`, `createWordImagePairCells`, `buildDetailedWordHeader`, `buildDetailedImageSection`, `buildDetailedMetadataParagraphs`, `buildSummaryWordStatistics`, `verifyDocxComponents`, `generateWordDocumentForLayout`, `addPDFImagePlaceholder`, `addPDFImageMetadata`, `createSummaryTableRow`, `createSummaryTableCell`, `createResultLineParagraph`, `addChartsPDFTitle`, `addChartsPDFSummary`, `calculateChartPDFSize`, `addChartsPDFFooters`, `calculateLightboxSize`, `applyLightboxCanvasSize`, `buildLightboxChartConfig`) have JSDoc in the source.
 
 ## App helpers (js/app.js)
 

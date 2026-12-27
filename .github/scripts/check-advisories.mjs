@@ -1,5 +1,6 @@
-// Fails if a library the app uses has a known security advisory: those loaded
-// from a CDN by V02/index.html, and those self-hosted in V02/libs/manifest.json.
+// Fails if a self-hosted library in V02/libs/manifest.json has a known security
+// advisory, or if V02/index.html loads a script from another server, which this
+// check would not cover.
 // Asks the OSV database; only library names and versions are sent.
 // Usage: node .github/scripts/check-advisories.mjs
 import { readFileSync } from 'node:fs';
@@ -8,51 +9,19 @@ const INDEX = new URL('../../V02/index.html', import.meta.url);
 const MANIFEST = new URL('../../V02/libs/manifest.json', import.meta.url);
 const OSV_QUERY ='https://api.osv.dev/v1/query';
 
-// cdnjs names that differ from, or need confirming against, the npm package name.
-// A new cdnjs library must be added here, so that it is never skipped silently.
-const CDNJS_TO_NPM = {
-  jszip: 'jszip',
-  xlsx: 'xlsx',
-  jspdf: 'jspdf',
-  'Chart.js': 'chart.js',
-};
-
-const NPM_PATH = /^\/((?:@[^/@]+\/)?[^/@]+)@(\d+\.\d+\.\d+[^/]*)\//;
-
-// How each CDN puts the name and exact version in its path
-const CDN_PARSERS = {
-  'cdnjs.cloudflare.com': (path) => {
-    const match = /^\/ajax\/libs\/([^/]+)\/(\d+\.\d+\.\d+[^/]*)\//.exec(path);
-    const name = match && CDNJS_TO_NPM[match[1]];
-    return name ? { name, version: match[2] } : null;
-  },
-  'cdn.jsdelivr.net': (path) =>
-    path.startsWith('/npm/') ? CDN_PARSERS['unpkg.com'](path.slice(4)) : null,
-  'unpkg.com': (path) => {
-    const match = NPM_PATH.exec(path);
-    return match ? { name: match[1], version: match[2] } : null;
-  },
-};
+// Comments are matched too, so that a commented-out <script> is skipped
+const COMMENT_OR_SCRIPT_SRC =
+  /<!--[\s\S]*?-->|<script\b[^>]*?\ssrc\s*=\s*["']([^"']*)["']/gi;
 
 /**
- * Read the libraries from the CDN URLs in the app page
+ * Find the scripts the app page loads from another server
  * @param {string} html - Source of V02/index.html
- * @returns {{libraries: Array<{name: string, version: string}>, unparsed: string[]}}
+ * @returns {string[]} Their URLs
  */
-function findLibraries(html) {
-  const libraries = new Map();
-  const unparsed = [];
-
-  for (const [url] of html.matchAll(/https?:\/\/[^\s"'`<>()]+/g)) {
-    const { hostname, pathname } = new URL(url);
-    const isScript = html.includes(`src="${url}"`);
-    if (!CDN_PARSERS[hostname] && !isScript) continue; // an ordinary link
-
-    const library = CDN_PARSERS[hostname]?.(pathname);
-    if (library) libraries.set(`${library.name}@${library.version}`, library);
-    else unparsed.push(url);
-  }
-  return { libraries: [...libraries.values()], unparsed };
+function findExternalScripts(html) {
+  return [...html.matchAll(COMMENT_OR_SCRIPT_SRC)]
+    .map(([, src]) => src)
+    .filter((src) => src && /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(src));
 }
 
 /**
@@ -110,21 +79,15 @@ function report({ name, version, acceptedAdvisories = [] }, advisories) {
   return open.length > 0;
 }
 
-const { libraries: cdnLibraries, unparsed } = findLibraries(readFileSync(INDEX, 'utf8'));
-const selfHosted = JSON.parse(readFileSync(MANIFEST, 'utf8')).libraries;
-const libraries = [...selfHosted, ...cdnLibraries];
+const external = findExternalScripts(readFileSync(INDEX, 'utf8'));
+const { libraries } = JSON.parse(readFileSync(MANIFEST, 'utf8'));
 let failed = false;
 
-for (const url of unparsed) {
-  console.error(`Cannot read a library and exact version from: ${url}`);
+for (const src of external) {
+  console.error(`V02/index.html loads a script from another server: ${src}`);
   failed = true;
 }
-// Checked separately, so that losing either source is noticed
-if (cdnLibraries.length === 0) {
-  console.error('No libraries found in V02/index.html');
-  failed = true;
-}
-if (selfHosted.length === 0) {
+if (libraries.length === 0) {
   console.error('No libraries found in V02/libs/manifest.json');
   failed = true;
 }
