@@ -517,7 +517,7 @@ Follow the established pattern:
 // js/utils/new-utility.js
 /**
  * @fileoverview New utility module description
- * @version 2.1.0
+ * @version 2.1.1
  */
 
 const NewUtility = {
