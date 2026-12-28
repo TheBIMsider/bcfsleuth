@@ -405,7 +405,7 @@ BCFSleuth operates with complete client-side processing:
 ### Browser Compatibility
 - **Chrome 90+** (Recommended)
 - **Firefox 85+**
-- **Safari 14+**
+- **Safari 14.1+** (not tested)
 - **Edge 90+**
 
 ### Performance Metrics
@@ -534,7 +534,7 @@ BCFSleuth operates with complete client-side processing:
 
 **Chrome**: Best performance and coordinate feature support  
 **Firefox**: Excellent compatibility, may be slower for large coordinate datasets  
-**Safari**: Full coordinate functionality, some export dialogs differ  
+**Safari**: Not tested  
 **Edge**: Complete coordinate compatibility with Chrome-like performance
 
 ### Coordinate-Specific Troubleshooting

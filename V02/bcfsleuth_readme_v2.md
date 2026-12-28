@@ -133,7 +133,7 @@ python -m http.server 8000
 ## Technical Details
 
 - **Dependencies**: Chart.js, JSZip, SheetJS, jsPDF, docx
-- **Browser Support**: Chrome 90+, Firefox 85+, Safari 14+, Edge 90+
+- **Browser Support**: Chrome 90+, Firefox 85+, Edge 90+, Safari 14.1+ (not tested)
 - **Performance**: Handles 1000+ topics with 300+ images and complete coordinate data efficiently
 - **BCF Compliance**: Full support for BCF coordinate specifications across all versions
 - **Code Quality**: 8,000+ lines of production-quality JavaScript
