@@ -269,7 +269,7 @@ function initializeBCFCarousel() {
   // Slide data for lightbox
   const slideData = [
     {
-      src: 'BCFSleuth_V01_Phase3c_Advanced Preview.png',
+      src: 'BCFSleuth_Advanced_Preview.png',
       title: 'Advanced Preview',
       description:
         'Comprehensive data tables with filtering, sorting, and detailed BCF topic information',
