@@ -1292,14 +1292,16 @@ class BCFSleuthApp {
     if (skippedCount > 0) {
       this.showUserFeedback(
         `${bcfData.filename}: ${skippedCount} topic(s) skipped because markup.bcf is missing or could not be read.`,
-        'warning'
+        'warning',
+        0 // stays until closed: the report is missing data
       );
     }
 
     if (bcfData.topics.length === 0) {
       this.showUserFeedback(
         `${bcfData.filename}: no topics found. Topic folders must sit at the top level of the BCF ZIP, each with a markup.bcf.`,
-        'warning'
+        'warning',
+        0
       );
     }
   }

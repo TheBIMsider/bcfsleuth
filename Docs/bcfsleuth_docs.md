@@ -498,7 +498,7 @@ BCFSleuth operates with complete client-side processing:
 ### Common Issues
 
 **Messages**
-- Messages appear in the top-right corner. Errors stay on screen until you close them with the × button; other messages close on their own
+- Messages appear in the top-right corner. Errors, and warnings about missing topics, stay on screen until you close them with the × button; other messages close on their own
 
 **File Upload Problems**
 - Ensure BCF files are valid ZIP archives with viewpoint data
