@@ -2,7 +2,7 @@
 
 *Complete BCF Analytics Platform for AECO Professionals*
 
-**Current version:** v2.1.0 | **Last updated:** December 27, 2026
+**Current version:** v2.1.1 | **Last updated:** December 27, 2026
 
 ## Overview
 
@@ -598,6 +598,6 @@ BCFSleuth is inspired by the original Sloth application by Simon Moreau (BIM42).
 
 ---
 
-*Version 2.1.0 | Complete BCF Analytics Platform with Coordinate Support*  
+*Version 2.1.1 | Complete BCF Analytics Platform with Coordinate Support*  
 *Built for AECO professionals by The BIMsider*  
 *AI-Assisted Development with Claude (Anthropic)*

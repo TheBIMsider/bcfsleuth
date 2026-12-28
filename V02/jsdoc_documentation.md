@@ -9,7 +9,7 @@ This document provides comprehensive JSDoc comments for all utility modules and 
  * @fileoverview Centralized coordinate handling utilities for BCF files
  * Provides unified coordinate extraction, formatting, and processing across all BCF versions
  * @author BCFSleuth Development Team
- * @version 2.1.0
+ * @version 2.1.1
  */
 
 /**
@@ -97,7 +97,7 @@ CoordinateUtils.COORDINATE_FIELDS;
  * @fileoverview Centralized PDF generation utilities for BCFSleuth
  * Provides consistent PDF creation, formatting, and content management
  * @author BCFSleuth Development Team
- * @version 2.1.0
+ * @version 2.1.1
  */
 
 /**
@@ -187,7 +187,7 @@ const PDFUtils = {
  * @fileoverview Centralized color management system for BCFSleuth
  * Provides consistent, accessible colors across charts, analytics, and UI elements
  * @author BCFSleuth Development Team
- * @version 2.1.0
+ * @version 2.1.1
  */
 
 /**
