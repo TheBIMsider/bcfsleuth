@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Only the current live version of BCFSleuth (the 2.x app in `V02/`, served at https://thebimsider.github.io/bcfsleuth/V02/) receives security fixes. V01 is retired and redirects to V02.
+Only the current live version of BCFSleuth (the 2.x app in `V02/`, served at https://thebimsider.github.io/bcfsleuth/V02/) receives security fixes.
 
 ## Reporting a Vulnerability
 

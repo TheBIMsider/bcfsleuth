@@ -606,7 +606,7 @@ class ConfigurationManager {
     }
 
     const exportData = {
-      exportedFrom: 'BCFSleuth V01',
+      exportedFrom: 'BCFSleuth',
       exportDate: new Date().toISOString(),
       version: '3d.1',
       templateCount: this.templates.length,
