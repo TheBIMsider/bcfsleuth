@@ -228,7 +228,7 @@
 |---------|------------------|-------|
 | **Chrome 120+** | A+ | Optimal performance, all features working |
 | **Firefox 115+** | A+ | Excellent performance, feature parity |
-| **Safari 16+** | A | Good performance, minor PDF rendering differences |
+| **Safari** | -- | Not tested |
 | **Edge 120+** | A+ | Optimal performance, full compatibility |
 
 ### Mobile Performance
