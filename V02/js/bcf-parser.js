@@ -9,6 +9,20 @@ const BCF_SIZE_LIMITS = {
   unpackedBytes: 1024 * 1024 * 1024,
 };
 
+// Topic fields read as element text, each with the names tried in priority order
+const TOPIC_TEXT_FIELD_ALIASES = {
+  priority: ['Priority', 'Importance', 'Severity'],
+  description: ['Description', 'Details', 'Notes'],
+  creationDate: ['CreationDate', 'Created', 'DateCreated'],
+  creationAuthor: ['CreationAuthor', 'Author', 'CreatedBy', 'Creator'],
+  modifiedDate: ['ModifiedDate', 'Modified', 'LastModified', 'DateModified'],
+  modifiedAuthor: ['ModifiedAuthor', 'ModifiedBy', 'LastModifiedBy'],
+  dueDate: ['DueDate', 'Due', 'Deadline', 'TargetDate'],
+  assignedTo: ['AssignedTo', 'Assigned', 'Owner', 'Responsible'],
+  stage: ['Stage', 'Phase', 'Step', 'Milestone'],
+  topicIndex: ['Index', 'TopicIndex', 'Number'],
+};
+
 class BCFParser {
   /**
    * Debug logging that respects the app's debug mode (silent unless enabled)
@@ -616,32 +630,34 @@ class BCFParser {
       }
     });
 
-    // Method 2: Check for Labels as direct children with different structures
-    // Some BCF tools store labels differently
-    const labelsContainer = doc.querySelector('Labels, TopicLabels');
-    if (labelsContainer) {
-      // Check for direct text content (some tools use this format)
-      const directLabels = labelsContainer.textContent?.trim();
-      if (directLabels && !topic.labels.length) {
-        // Split by common delimiters and clean up
-        const labelArray = directLabels
-          .split(/[,;|]/)
-          .map((label) => label.trim())
-          .filter((label) => label.length > 0);
-
-        if (labelArray.length > 0) {
-          topic.labels.push(...labelArray);
-        }
-      }
-
-      // Method 3: Check for attribute-based labels (some BCF variants)
-      const labelValue =
-        labelsContainer.getAttribute('value') ||
-        labelsContainer.getAttribute('Label');
-      if (labelValue && !topic.labels.length) {
-        topic.labels.push(labelValue.trim());
-      }
+    // Method 2: BCF 2.0 and 2.1 repeat <Labels>text</Labels>, one per label, so
+    // every occurrence has to be read
+    if (!topic.labels.length) {
+      doc.querySelectorAll('Labels, TopicLabels').forEach((element) => {
+        topic.labels.push(...this.readLabelElement(element));
+      });
     }
+  }
+
+  /**
+   * Read the labels held by one Labels element that has no Label children
+   * @param {Element} element - A Labels or TopicLabels element
+   * @returns {string[]} - Labels from its text (some tools delimit several),
+   *   or else from its value/Label attribute
+   */
+  static readLabelElement(element) {
+    const fromText = (element.textContent || '')
+      .split(/[,;|]/)
+      .map((label) => label.trim())
+      .filter((label) => label.length > 0);
+    if (fromText.length > 0) return fromText;
+
+    const fromAttribute = (
+      element.getAttribute('value') ||
+      element.getAttribute('Label') ||
+      ''
+    ).trim();
+    return fromAttribute ? [fromAttribute] : [];
   }
 
   /**
@@ -741,64 +757,10 @@ class BCFParser {
   ) {
     const topic = {
       guid: topicGuid,
-      title: this.getElementTextWithAliases(doc, ['Title', 'Subject', 'Name']),
-      topicStatus: this.getTopicStatusWithAliases(topicElement, doc),
-      topicType: this.getTopicTypeWithAliases(topicElement, doc),
-      priority: this.getElementTextWithAliases(doc, [
-        'Priority',
-        'Importance',
-        'Severity',
-      ]),
-      description: this.getElementTextWithAliases(doc, [
-        'Description',
-        'Details',
-        'Notes',
-      ]),
-      creationDate: this.getElementTextWithAliases(doc, [
-        'CreationDate',
-        'Created',
-        'DateCreated',
-      ]),
-      creationAuthor: this.getElementTextWithAliases(doc, [
-        'CreationAuthor',
-        'Author',
-        'CreatedBy',
-        'Creator',
-      ]),
-      modifiedDate: this.getElementTextWithAliases(doc, [
-        'ModifiedDate',
-        'Modified',
-        'LastModified',
-        'DateModified',
-      ]),
-      modifiedAuthor: this.getElementTextWithAliases(doc, [
-        'ModifiedAuthor',
-        'ModifiedBy',
-        'LastModifiedBy',
-      ]),
-      dueDate: this.getElementTextWithAliases(doc, [
-        'DueDate',
-        'Due',
-        'Deadline',
-        'TargetDate',
-      ]),
-      assignedTo: this.getElementTextWithAliases(doc, [
-        'AssignedTo',
-        'Assigned',
-        'Owner',
-        'Responsible',
-      ]),
-      stage: this.getElementTextWithAliases(doc, [
-        'Stage',
-        'Phase',
-        'Step',
-        'Milestone',
-      ]),
-      topicIndex: this.getElementTextWithAliases(doc, [
-        'Index',
-        'TopicIndex',
-        'Number',
-      ]),
+      title: this.getTopicChildText(topicElement, ['Title', 'Subject', 'Name']),
+      topicStatus: this.getTopicStatusWithAliases(topicElement),
+      topicType: this.getTopicTypeWithAliases(topicElement),
+      ...this.readTopicTextFields(topicElement),
       labels: [],
       comments: [],
       viewpoints: [],
@@ -824,6 +786,20 @@ class BCFParser {
     }
 
     return topic;
+  }
+
+  /**
+   * Read the plain text fields of a topic
+   * @param {Element|null} topicElement - The Topic element from markup.bcf
+   * @returns {Object} - One string per TOPIC_TEXT_FIELD_ALIASES key
+   */
+  static readTopicTextFields(topicElement) {
+    return Object.fromEntries(
+      Object.entries(TOPIC_TEXT_FIELD_ALIASES).map(([field, names]) => [
+        field,
+        this.getTopicChildText(topicElement, names),
+      ])
+    );
   }
 
   /**
@@ -1618,7 +1594,26 @@ class BCFParser {
     return '';
   }
 
-  static getTopicStatusWithAliases(topicElement, doc) {
+  /**
+   * Read a topic field from the Topic element's direct children only.
+   * A document-wide search would let a comment's Author or ModifiedDate, or a
+   * header or document reference's Description, fill a topic that lacks its own.
+   * @param {Element|null} topicElement - The Topic element from markup.bcf
+   * @param {string[]} fieldNames - Element names to try, in priority order
+   * @returns {string} - Trimmed text of the first non-empty match, or ''
+   */
+  static getTopicChildText(topicElement, fieldNames) {
+    if (!topicElement) return '';
+    for (const fieldName of fieldNames) {
+      const text = topicElement
+        .querySelector(`:scope > ${fieldName}`)
+        ?.textContent?.trim();
+      if (text) return text;
+    }
+    return '';
+  }
+
+  static getTopicStatusWithAliases(topicElement) {
     // Try attribute first (most common)
     if (topicElement) {
       const statusAttr =
@@ -1629,7 +1624,7 @@ class BCFParser {
     }
 
     // Try as elements
-    return this.getElementTextWithAliases(doc, [
+    return this.getTopicChildText(topicElement, [
       'TopicStatus',
       'Status',
       'State',
@@ -1637,7 +1632,7 @@ class BCFParser {
     ]);
   }
 
-  static getTopicTypeWithAliases(topicElement, doc) {
+  static getTopicTypeWithAliases(topicElement) {
     // Try attribute first (most common)
     if (topicElement) {
       const typeAttr =
@@ -1649,7 +1644,7 @@ class BCFParser {
     }
 
     // Try as elements
-    return this.getElementTextWithAliases(doc, [
+    return this.getTopicChildText(topicElement, [
       'TopicType',
       'Type',
       'Category',

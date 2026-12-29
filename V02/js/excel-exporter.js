@@ -2,6 +2,12 @@
 // Note: Ensure coordinate-utils.js is loaded before this file
 // Excel Exporter - Handles Excel (.xlsx) generation from BCF data
 class ExcelExporter {
+  /** Most characters Excel allows in one cell; SheetJS refuses to write more. */
+  static MAX_CELL_LENGTH = 32767;
+
+  /** Ends a cell that was cut to fit, so the loss is visible in the sheet. */
+  static TRUNCATION_MARKER = ' [truncated: Excel cell limit]';
+
   static export(bcfDataArray, selectedFields = null) {
     if (!bcfDataArray || bcfDataArray.length === 0) {
       throw new Error('No BCF data to export');
@@ -22,7 +28,9 @@ class ExcelExporter {
     const workbook = XLSX.utils.book_new();
 
     // Build the professional Excel structure similar to RFI report
-    const worksheetData = this.buildWorksheetData(bcfDataArray, selectedFields);
+    const worksheetData = this.limitCellLengths(
+      this.buildWorksheetData(bcfDataArray, selectedFields)
+    );
 
     // Create worksheet from the structured data
     const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
@@ -40,6 +48,31 @@ class ExcelExporter {
     });
 
     return excelBuffer;
+  }
+
+  /**
+   * Cuts over-long text cells so one huge value cannot fail the whole export.
+   * @param {Array[]} rows - Worksheet rows
+   * @returns {Array[]} Rows with every text cell within Excel's limit
+   */
+  static limitCellLengths(rows) {
+    return rows.map((row) => row.map((cell) => this.limitCellText(cell)));
+  }
+
+  /**
+   * @param {*} value - Cell value
+   * @returns {*} The value, cut and marked if it is text over the cell limit
+   */
+  static limitCellText(value) {
+    if (typeof value !== 'string' || value.length <= this.MAX_CELL_LENGTH) {
+      return value;
+    }
+
+    const kept = value
+      .slice(0, this.MAX_CELL_LENGTH - this.TRUNCATION_MARKER.length)
+      // Don't leave half of a two-unit character (such as an emoji) behind
+      .replace(/[\uD800-\uDBFF]$/, '');
+    return kept + this.TRUNCATION_MARKER;
   }
 
   static getAllFieldNames() {
@@ -181,6 +214,28 @@ class ExcelExporter {
   }
 
   /**
+   * Builds a section sub-header whose labels sit above the columns the section's
+   * rows fill; other columns stay blank.
+   * @param {string} label - First column value
+   * @param {string} title - Section name, shown in column B when B is unused
+   * @param {string[]} filledFields - Fields the section's rows have values for
+   * @param {string[]} selectedFields - Selected field names, in column order
+   * @returns {Array} Row values
+   */
+  static buildSectionHeader(label, title, filledFields, selectedFields) {
+    const headers = this.getExcelHeaders(selectedFields);
+    const row = [label];
+    selectedFields.forEach((field, index) => {
+      row.push(filledFields.includes(field) ? headers[index + 1] : '');
+    });
+    if (row[1] === '') {
+      row[1] = title;
+    }
+
+    return row;
+  }
+
+  /**
    * Builds the viewpoint section of a topic: a header row and one row per
    * viewpoint with coordinate data (same filtering as the CSV export).
    * @param {Object} topic - Parsed topic
@@ -196,9 +251,11 @@ class ExcelExporter {
       return [];
     }
 
-    const headerRow = this.padRow(
-      ['Viewpoint #', 'Coordinates', 'Camera Position', 'Camera Target', 'GUID'],
-      selectedFields.length + 1
+    const headerRow = this.buildSectionHeader(
+      'Viewpoint #',
+      'Coordinates',
+      ['viewpointIndex', ...CoordinateUtils.COORDINATE_FIELDS],
+      selectedFields
     );
     return [
       headerRow,
@@ -226,9 +283,17 @@ class ExcelExporter {
       return [];
     }
 
-    const headerRow = this.padRow(
-      ['Comment #', 'Comments', 'Author', 'Date', 'Comment Text'],
-      selectedFields.length + 1
+    const headerRow = this.buildSectionHeader(
+      'Comment #',
+      'Comments',
+      [
+        'commentNumber',
+        'commentDate',
+        'commentAuthor',
+        'commentText',
+        'commentStatus',
+      ],
+      selectedFields
     );
     const sortedComments = topic.comments.sort(
       (a, b) =>
@@ -487,7 +552,8 @@ class ExcelExporter {
   static buildViewpointFieldMap(viewpoint) {
     const format = (value) => CoordinateUtils.formatCoordinate(value);
     const fieldMap = {
-      viewpointIndex: viewpoint.index || '',
+      // Position in the topic, counted from 1 like the image viewer
+      viewpointIndex: viewpoint.index + 1,
       cameraType: viewpoint.cameraType || '',
       FieldOfView: format(viewpoint.FieldOfView),
       ViewToWorldScale: format(viewpoint.ViewToWorldScale),
@@ -772,15 +838,10 @@ class ExcelExporter {
     fieldCount
   ) {
     for (let r = headerRowIndex + 1; r < rowCount; r++) {
-      const cellB = worksheet[XLSX.utils.encode_cell({ r, c: 1 })];
-      if (cellB && cellB.v === 'Comments') {
-        cellB.s = {
-          font: { bold: true, italic: true },
-          alignment: { horizontal: 'left' },
-        };
-
+      const cellA = worksheet[XLSX.utils.encode_cell({ r, c: 0 })];
+      if (cellA && cellA.v === 'Comment #') {
         // Style the other header cells in this row
-        for (let c = 2; c < Math.min(5, fieldCount + 1); c++) {
+        for (let c = 1; c < fieldCount + 1; c++) {
           const cell = worksheet[XLSX.utils.encode_cell({ r, c })];
           if (cell) {
             cell.s = {

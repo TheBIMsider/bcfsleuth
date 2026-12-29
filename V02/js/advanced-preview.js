@@ -230,7 +230,8 @@ class AdvancedPreview {
       modifiedAuthor: topic.modifiedAuthor || '',
       due: this.formatDate(topic.dueDate),
       comments: topic.comments ? topic.comments.length : 0,
-      isOverdue: this.isOverdue(topic.dueDate),
+      // Judged on the date shown, to agree with the cell and the filter
+      isOverdue: this.isOverdue(this.formatDate(topic.dueDate)),
       hasComments: topic.comments && topic.comments.length > 0,
       hasViewpoints:
         topic.viewpoints &&

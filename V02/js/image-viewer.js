@@ -1410,6 +1410,24 @@ class ImageViewer {
   }
 
   /**
+   * Number a filename that has already been used, so a ZIP entry never replaces
+   * another. Compared ignoring case, because Windows would overwrite on extract.
+   * @param {string} filename - Wanted name, with extension
+   * @param {Set<string>} usedNames - Lower-cased names taken so far; updated
+   * @returns {string} - The name, with _2, _3, ... before the extension if needed
+   */
+  makeUniqueFilename(filename, usedNames) {
+    const dot = filename.lastIndexOf('.');
+    let candidate = filename;
+    for (let copy = 2; usedNames.has(candidate.toLowerCase()); copy++) {
+      candidate = `${filename.slice(0, dot)}_${copy}${filename.slice(dot)}`;
+    }
+
+    usedNames.add(candidate.toLowerCase());
+    return candidate;
+  }
+
+  /**
    * Get file extension from MIME type
    * @param {string} mimeType - MIME type (e.g., 'image/png')
    * @returns {string} - File extension (e.g., 'png')
@@ -1541,6 +1559,7 @@ class ImageViewer {
     // Create new ZIP archive
     const zip = new JSZip();
     const imagesFolder = zip.folder('BCF_Images');
+    const usedNames = new Set();
 
     // Add each image to ZIP
     for (let i = 0; i < this.filteredImages.length; i++) {
@@ -1554,7 +1573,10 @@ class ImageViewer {
       );
 
       // Generate filename and add to ZIP
-      const filename = this.generateImageFilename(image);
+      const filename = this.makeUniqueFilename(
+        this.generateImageFilename(image),
+        usedNames
+      );
 
       // Convert base64 to binary for ZIP
       const binaryData = atob(image.imageData);
@@ -2886,29 +2908,45 @@ class ImageViewer {
   }
 
   /**
-   * Add metadata section to detailed PDF page
+   * Add metadata section to detailed PDF page, continuing on new pages as needed
    * @param {Object} pdf - jsPDF document object
    * @param {Object} image - Image data object
    * @param {number} startY - Starting Y position
    * @param {number} margin - Page margin
    * @param {number} maxLineWidth - Maximum line width for text
+   * @param {number} pageNumber - Image number, for the continuation header
    */
-  addDetailedPageMetadata(pdf, image, startY, margin, maxLineWidth) {
-    let currentY = startY;
-    const lineHeight = 6;
-    const pageHeight = pdf.internal.pageSize.getHeight();
+  addDetailedPageMetadata(pdf, image, startY, margin, maxLineWidth, pageNumber) {
+    let currentY = this.fitPDFLine(pdf, startY, margin, pageNumber);
 
     // Metadata section header
     pdf.setFontSize(12);
     pdf.setFont('helvetica', 'bold');
     pdf.text('Topic Details', margin, currentY);
-    currentY += 15;
+    currentY += 12;
 
     pdf.setFontSize(10);
     pdf.setFont('helvetica', 'normal');
 
-    // Metadata with proper wrapping and page break handling
-    const metadataItems = [
+    this.getDetailedMetadataItems(image).forEach((item) => {
+      currentY = this.addMetadataItem(
+        pdf,
+        item,
+        currentY,
+        margin,
+        maxLineWidth,
+        pageNumber
+      );
+    });
+  }
+
+  /**
+   * List the label and value pairs shown on a detailed PDF page
+   * @param {Object} image - Image data object
+   * @returns {Array<{label: string, value: string}>} - Items in print order
+   */
+  getDetailedMetadataItems(image) {
+    return [
       { label: 'Status:', value: image.status || 'Unknown' },
       { label: 'Priority:', value: image.priority || 'Normal' },
       { label: 'Author:', value: image.author || 'Unknown' },
@@ -2925,90 +2963,68 @@ class ImageViewer {
         value: image.description || 'No description available',
       },
     ];
-
-    metadataItems.forEach((item) => {
-      // Check if we need a new page
-      if (currentY > pageHeight - 40) {
-        pdf.addPage();
-        currentY = margin + 20;
-
-        // Add continuation header
-        pdf.setFontSize(12);
-        pdf.setFont('helvetica', 'bold');
-        pdf.text(
-          `Image ${pageNumber} Details (continued)`,
-          margin,
-          margin + 10
-        );
-        currentY = margin + 30;
-
-        pdf.setFontSize(10);
-        pdf.setFont('helvetica', 'normal');
-      }
-
-      // Add metadata item
-      this.addMetadataItem(
-        pdf,
-        item,
-        currentY,
-        margin,
-        maxLineWidth,
-        lineHeight
-      );
-      currentY += lineHeight + 3;
-    });
   }
 
   /**
-   * Add individual metadata item to PDF
+   * Add individual metadata item to PDF, one line at a time
    * @param {Object} pdf - jsPDF document object
    * @param {Object} item - Metadata item with label and value
    * @param {number} currentY - Current Y position
    * @param {number} margin - Page margin
    * @param {number} maxLineWidth - Maximum line width
-   * @param {number} lineHeight - Line height for text
+   * @param {number} pageNumber - Image number, for the continuation header
+   * @returns {number} - Y position for the next item
    */
-  addMetadataItem(pdf, item, currentY, margin, maxLineWidth, lineHeight) {
-    if (item.label === 'Description:') {
-      // Special handling for description (longest field)
-      pdf.setFont('helvetica', 'bold');
-      pdf.text(item.label, margin, currentY);
+  addMetadataItem(pdf, item, currentY, margin, maxLineWidth, pageNumber) {
+    const lineHeight = 6;
+    // The description starts under its label; other values sit beside theirs
+    const isDescription = item.label === 'Description:';
+    const labelWidth = pdf.getTextWidth(item.label);
+    const valueX = isDescription ? margin + 10 : margin + labelWidth + 5;
+    const availableWidth = isDescription
+      ? maxLineWidth - 10
+      : maxLineWidth - labelWidth - 5;
 
-      pdf.setFont('helvetica', 'normal');
-      const wrappedDescription = PDFUtils.wrapTextForPDF(
-        pdf,
-        item.value,
-        maxLineWidth - 10
-      );
+    const lines = PDFUtils.wrapTextForPDF(pdf, item.value, availableWidth, {
+      preserveLineBreaks: true,
+    });
 
-      wrappedDescription.forEach((line, lineIndex) => {
-        pdf.text(line, margin + 10, currentY + (lineIndex + 1) * lineHeight);
-      });
-    } else {
-      // Regular metadata items
-      const labelWidth = pdf.getTextWidth(item.label);
-      const valueStartX = margin + labelWidth + 5;
-      const availableWidth = maxLineWidth - labelWidth - 5;
+    let y = this.fitPDFLine(pdf, currentY, margin, pageNumber);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text(item.label, margin, y);
+    pdf.setFont('helvetica', 'normal');
 
-      // Add label
-      pdf.setFont('helvetica', 'bold');
-      pdf.text(item.label, margin, currentY);
+    lines.forEach((line, index) => {
+      if (isDescription || index > 0) {
+        y = this.fitPDFLine(pdf, y + lineHeight, margin, pageNumber);
+      }
+      pdf.text(line, valueX, y);
+    });
 
-      // Add value
-      pdf.setFont('helvetica', 'normal');
-      const wrappedValue = PDFUtils.wrapTextForPDF(
-        pdf,
-        item.value,
-        availableWidth
-      );
+    return y + lineHeight + 3;
+  }
 
-      wrappedValue.forEach((line, lineIndex) => {
-        const yPos =
-          lineIndex === 0 ? currentY : currentY + lineIndex * lineHeight;
-        const xPos = lineIndex === 0 ? valueStartX : valueStartX;
-        pdf.text(line, xPos, yPos);
-      });
+  /**
+   * Keep a detail line on the page, starting a continuation page if it would not fit
+   * @param {Object} pdf - jsPDF document object
+   * @param {number} y - Wanted Y position
+   * @param {number} margin - Page margin
+   * @param {number} pageNumber - Image number, for the continuation header
+   * @returns {number} - Y position to draw at
+   */
+  fitPDFLine(pdf, y, margin, pageNumber) {
+    if (y <= pdf.internal.pageSize.getHeight() - margin) {
+      return y;
     }
+
+    pdf.addPage();
+    pdf.setFontSize(12);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text(`Image ${pageNumber} Details (continued)`, margin, margin + 10);
+    pdf.setFontSize(10);
+    pdf.setFont('helvetica', 'normal');
+
+    return margin + 20;
   }
 
   /**
@@ -3071,20 +3087,18 @@ class ImageViewer {
       maxLineWidth
     );
 
-    // Add image with proper sizing
-    const maxImageHeight = Math.min(120, pageHeight - currentY - 180);
-
-    await this.addImageToPDF(
+    // The title and details are printed around the image, so it needs no caption
+    const imageHeight = await this.drawPDFImage(
       pdf,
       image,
       margin,
       currentY,
       maxLineWidth,
-      maxImageHeight,
-      false
+      Math.min(100, pageHeight / 2),
+      { alignTop: true }
     );
 
-    currentY += maxImageHeight + 20;
+    currentY += imageHeight + 12;
 
     // Add metadata section
     this.addDetailedPageMetadata(
@@ -3110,8 +3124,32 @@ class ImageViewer {
   async addImageToPDF(pdf, image, x, y, maxWidth, maxHeight, compact = true) {
     // Reserve space for text below image
     const textSpace = compact ? 25 : 35;
-    const availableImageHeight = maxHeight - textSpace;
 
+    await this.drawPDFImage(pdf, image, x, y, maxWidth, maxHeight - textSpace);
+
+    this.addPDFImageMetadata(pdf, image, x, y, maxHeight, compact);
+  }
+
+  /**
+   * Draw an image centered in a box, keeping its aspect ratio
+   * @param {jsPDF} pdf - PDF document
+   * @param {Object} image - Image data
+   * @param {number} x - Box X position
+   * @param {number} y - Box Y position
+   * @param {number} maxWidth - Box width
+   * @param {number} maxHeight - Box height
+   * @param {Object} [options] - alignTop draws at the top of the box instead
+   * @returns {Promise<number>} - Height used from the top of the box
+   */
+  async drawPDFImage(
+    pdf,
+    image,
+    x,
+    y,
+    maxWidth,
+    maxHeight,
+    { alignTop = false } = {}
+  ) {
     try {
       // Prepare image data
       const imageData = image.imageData;
@@ -3124,12 +3162,14 @@ class ImageViewer {
         imageType,
         imageData,
         maxWidth,
-        availableImageHeight
+        maxHeight
       );
 
       // Center the image if it's smaller than available space
       const imageX = x + (maxWidth - imageDimensions.width) / 2;
-      const imageY = y + (availableImageHeight - imageDimensions.height) / 2;
+      const imageY = alignTop
+        ? y
+        : y + (maxHeight - imageDimensions.height) / 2;
 
       // Add image to PDF with calculated dimensions
       pdf.addImage(
@@ -3140,12 +3180,12 @@ class ImageViewer {
         imageDimensions.width,
         imageDimensions.height
       );
+      return alignTop ? imageDimensions.height : maxHeight;
     } catch (error) {
       console.warn('Error adding image to PDF:', error);
-      this.addPDFImagePlaceholder(pdf, x, y, maxWidth, availableImageHeight);
+      this.addPDFImagePlaceholder(pdf, x, y, maxWidth, maxHeight);
+      return maxHeight;
     }
-
-    this.addPDFImageMetadata(pdf, image, x, y, maxHeight, compact);
   }
 
   /**

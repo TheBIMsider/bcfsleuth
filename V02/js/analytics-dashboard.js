@@ -248,7 +248,13 @@ class AnalyticsDashboard {
           referenceLinks: topic.referenceLinks || [],
 
           // Calculated fields
-          isOverdue: this.isOverdue(topic.dueDate),
+          // Judged on the same day the preview shows
+          isOverdue: this.isOverdue(
+            DateUtils.formatDate(topic.dueDate, {
+              style: 'iso',
+              emptyValue: '',
+            })
+          ),
           ageInDays: this.getAgeInDays(topic.creationDate),
 
           // Store original topic for detailed analysis
@@ -495,6 +501,20 @@ class AnalyticsDashboard {
       }
     });
     this.charts = {};
+    this.clearChartErrors();
+  }
+
+  /**
+   * Remove per-chart error messages and bring their canvases back
+   */
+  clearChartErrors() {
+    document
+      .querySelectorAll('#analytics-charts-grid .chart-wrapper')
+      .forEach((wrapper) => {
+        wrapper.querySelector('.chart-error')?.remove();
+        const canvas = wrapper.querySelector('canvas');
+        if (canvas) canvas.style.display = '';
+      });
   }
 
   /**
@@ -930,21 +950,26 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Show chart error in canvas
+   * Show a message in place of one chart. The canvas is only hidden, so the
+   * chart can be drawn again when the data changes.
    * @param {HTMLCanvasElement} canvas - Canvas element
    * @param {string} message - Error message
    */
   showChartError(canvas, message) {
     const wrapper = canvas.closest('.chart-wrapper');
-    if (wrapper) {
-      wrapper.innerHTML = `
+    if (!wrapper) return;
+
+    canvas.style.display = 'none';
+    wrapper.insertAdjacentHTML(
+      'beforeend',
+      `
         <div class="chart-error">
           <div class="chart-error-icon">⚠️</div>
           <div class="chart-error-text">Chart Unavailable</div>
           <div class="chart-error-details">${HtmlUtils.escape(message)}</div>
         </div>
-      `;
-    }
+      `
+    );
   }
 
   /**
@@ -954,6 +979,7 @@ class AnalyticsDashboard {
     const noMessage = document.getElementById('no-analytics-message');
     const chartsGrid = document.getElementById('analytics-charts-grid');
 
+    this.removeErrorState();
     if (noMessage) noMessage.style.display = 'none';
     if (chartsGrid) chartsGrid.style.display = 'grid';
   }
@@ -962,26 +988,40 @@ class AnalyticsDashboard {
     const noMessage = document.getElementById('no-analytics-message');
     const chartsGrid = document.getElementById('analytics-charts-grid');
 
+    this.removeErrorState();
     if (noMessage) noMessage.style.display = 'block';
     if (chartsGrid) chartsGrid.style.display = 'none';
   }
 
   /**
-   * Show error state
+   * Show an error in place of the charts. The grid is only hidden, so the
+   * next successful update can use it again.
    * @param {string} message - Error message
    */
   showErrorState(message) {
     const chartsGrid = document.getElementById('analytics-charts-grid');
-    if (chartsGrid) {
-      chartsGrid.innerHTML = `
-        <div class="chart-error" style="grid-column: 1 / -1;">
+    if (!chartsGrid) return;
+
+    this.destroyExistingCharts();
+    this.removeErrorState();
+    chartsGrid.style.display = 'none';
+    chartsGrid.insertAdjacentHTML(
+      'beforebegin',
+      `
+        <div class="chart-error" id="analytics-error" role="alert">
           <div class="chart-error-icon">❌</div>
           <div class="chart-error-text">Analytics Error</div>
           <div class="chart-error-details">${HtmlUtils.escape(message)}</div>
         </div>
-      `;
-      chartsGrid.style.display = 'grid';
-    }
+      `
+    );
+  }
+
+  /**
+   * Remove the message added by showErrorState
+   */
+  removeErrorState() {
+    document.getElementById('analytics-error')?.remove();
   }
 
   /**

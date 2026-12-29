@@ -9,6 +9,18 @@
 
 class DateUtils {
   /**
+   * Turn a BCF date string into a Date. A value with no time (YYYY-MM-DD) means
+   * that day here: JavaScript would read it as UTC midnight, which is still the
+   * day before west of UTC. A time without an offset is already read as local.
+   * @param {string} dateString - Date from BCF XML
+   * @returns {Date} Invalid Date if the string cannot be parsed
+   */
+  static parseLocal(dateString) {
+    const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateString);
+    return new Date(isDateOnly ? `${dateString}T00:00:00` : dateString);
+  }
+
+  /**
    * Format a date string.
    * @param {string} dateString - Date to format, usually ISO 8601 from BCF XML
    * @param {Object} [options]
@@ -28,8 +40,11 @@ class DateUtils {
     if (!dateString && emptyValue !== undefined) return emptyValue;
 
     try {
-      const date = new Date(dateString);
-      if (style === 'iso') return date.toISOString().split('T')[0];
+      // 'iso' prints the UTC day, so it must read a bare date as UTC too
+      if (style === 'iso') {
+        return new Date(dateString).toISOString().split('T')[0];
+      }
+      const date = DateUtils.parseLocal(dateString);
       if (style === 'dateTime') {
         return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
       }
@@ -41,14 +56,16 @@ class DateUtils {
   }
 
   /**
-   * Whether a due date is before the start of today (local time).
+   * Whether a due date is before the start of today (local time). A value with
+   * no time (YYYY-MM-DD) means that day here, so it is not overdue until the
+   * next day.
    * @param {string} [dueDateString] - Due date from BCF XML
    * @returns {boolean} False when the date is missing or unparseable
    */
   static isOverdue(dueDateString) {
     if (!dueDateString) return false;
     try {
-      const dueDate = new Date(dueDateString);
+      const dueDate = DateUtils.parseLocal(dueDateString);
       const today = new Date();
       today.setHours(0, 0, 0, 0); // Date-only comparison
       return dueDate < today;
