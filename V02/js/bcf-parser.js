@@ -2089,8 +2089,11 @@ class BCFParser {
         }
       }
 
-      // Extract multiple ReferenceLinks (BCF 3.0: now supports multiple vs single)
-      const referenceLinks = doc.querySelectorAll('Topic > ReferenceLink');
+      // BCF 3.0 wraps links in ReferenceLinks. The direct 2.x-style form is also
+      // accepted for files that don't follow the 3.0 schema.
+      const referenceLinks = doc.querySelectorAll(
+        'Topic > ReferenceLinks > ReferenceLink, Topic > ReferenceLink'
+      );
       if (referenceLinks.length > 0) {
         topic.referenceLinks = Array.from(referenceLinks)
           .map((link) => link.textContent?.trim() || '')
