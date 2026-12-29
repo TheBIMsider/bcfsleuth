@@ -14,7 +14,7 @@
   <body>
     <header class="header">
       <div class="container">
-        <h1>BCFSleuth <span class="app-version">v2.1.1</span></h1>
+        <h1>BCFSleuth <span class="app-version">v2.2.0</span></h1>
         <p>Complete BCF Analytics Platform for AECO Professionals</p>
         <div class="cta-buttons">
           <a
@@ -72,8 +72,8 @@
           </div>
 
           <p>
-            <strong>Current version:</strong> v2.1.1 |
-            <strong>Last updated:</strong> December 27, 2026
+            <strong>Current version:</strong> v2.2.0 |
+            <strong>Last updated:</strong> December 29, 2026
           </p>
 
           <section id="overview">
@@ -926,6 +926,37 @@
               </div>
             </div>
 
+            <h3>Version-Specific Fields</h3>
+
+            <p>Some fields exist only in one BCF version. They are offered for export only when your files call for them. A file that says it is BCF 3.x is read as 3.0 unless its project file has the BCF 2.x layout.</p>
+
+            <div class="feature-grid">
+              <div class="feature-box">
+                <h4>BCF 2.0</h4>
+                <ul>
+                  <li>Comment Status, shown as the file has it. Some tools write &quot;Unknown&quot; on every comment</li>
+                </ul>
+              </div>
+
+              <div class="feature-box">
+                <h4>BCF 3.0</h4>
+                <ul>
+                  <li>Reference Links</li>
+                  <li>Document References, with the document ID or URL and the description</li>
+                  <li>Server Assigned ID, Header Files and Viewpoint Index (numbered from 1)</li>
+                </ul>
+              </div>
+
+              <div class="feature-box">
+                <h4>All versions</h4>
+                <ul>
+                  <li>All labels on a topic are shown and exported</li>
+                  <li>An Excel cell over 32,767 characters is cut and marked as truncated</li>
+                  <li>Images with the same file name are all kept in the ZIP, numbered _2, _3</li>
+                </ul>
+              </div>
+            </div>
+
             <h3>Chart and Image Export</h3>
 
             <div class="feature-grid">
@@ -1331,7 +1362,7 @@
 
     <footer class="footer">
       <div class="container">
-        <p><strong>Version 2.1.1 | Complete BCF Analytics Platform</strong></p>
+        <p><strong>Version 2.2.0 | Complete BCF Analytics Platform</strong></p>
         <p>Built for AECO professionals by The BIMsider</p>
         <p>AI-Assisted Development with Claude (Anthropic)</p>
       </div>
