@@ -487,7 +487,8 @@ class ExcelExporter {
   static buildViewpointFieldMap(viewpoint) {
     const format = (value) => CoordinateUtils.formatCoordinate(value);
     const fieldMap = {
-      viewpointIndex: viewpoint.index || '',
+      // Position in the topic, counted from 1 like the image viewer
+      viewpointIndex: viewpoint.index + 1,
       cameraType: viewpoint.cameraType || '',
       FieldOfView: format(viewpoint.FieldOfView),
       ViewToWorldScale: format(viewpoint.ViewToWorldScale),

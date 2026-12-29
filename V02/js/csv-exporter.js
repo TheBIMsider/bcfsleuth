@@ -44,6 +44,7 @@ class CSVExporter {
     'bcfVersion',
     'topicGuid',
     'viewpointsCount',
+    'viewpointIndex',
   ];
 
   /**
@@ -194,6 +195,8 @@ class CSVExporter {
         bcfVersion: bcfData.version || 'Unknown',
         topicGuid: topic.guid,
         viewpointNumber: index + 1,
+        // Position in the topic, counted from 1 like the image viewer
+        viewpointIndex: viewpoint.index + 1,
         viewpointGuid: viewpoint.guid || '',
         ...this.extractCameraFields(viewpoint),
       }));
