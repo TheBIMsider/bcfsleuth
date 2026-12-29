@@ -328,7 +328,7 @@ class ImageViewer {
     if (container) {
       container.style.display = 'grid';
       container.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--danger);">
+        <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--danger-text);">
           <h3>⚠️ Image Extraction Error</h3>
           <p>There was an error extracting images from your BCF files:</p>
           <p><code>${this.escapeHtml(errorMessage)}</code></p>

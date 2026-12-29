@@ -1407,7 +1407,7 @@ class AdvancedPreview {
       cssClass: 'cell-date',
       rawHtml: true,
       value: this.isOverdue(value)
-        ? `<span style="color: var(--danger)">${this.escapeHtml(
+        ? `<span style="color: var(--danger-text)">${this.escapeHtml(
             value
           )} (Overdue)</span>`
         : this.escapeHtml(value),
