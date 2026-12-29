@@ -782,7 +782,7 @@ class BCFSleuthApp {
     // Add visual indicator that BCF 3.0 features are active
     const bcf30Header = bcf30Category.querySelector('h6');
     if (bcf30Header) {
-      bcf30Header.innerHTML = `BCF 3.0 Fields <span style="color: var(--primary); font-weight: bold;">(${discoveredFields.bcf30.length} enhanced fields)</span>`;
+      bcf30Header.innerHTML = `BCF 3.0 Fields <span style="color: var(--primary-text); font-weight: bold;">(${discoveredFields.bcf30.length} enhanced fields)</span>`;
     }
     return bcf30Category;
   }

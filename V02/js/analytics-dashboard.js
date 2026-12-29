@@ -69,6 +69,8 @@ class AnalyticsDashboard {
    * Set up all event listeners for the analytics dashboard
    */
   setupEventListeners() {
+    this.bindThemeListeners();
+
     // Filter controls
     const projectFilter = document.getElementById('analytics-project-filter');
     const dateRangeFilter = document.getElementById('analytics-date-range');
@@ -467,6 +469,7 @@ class AnalyticsDashboard {
     try {
       // Destroy existing charts to prevent memory leaks
       this.destroyExistingCharts();
+      this.refreshChartTheme();
 
       // Generate each chart type
       this.generateStatusChart();
@@ -524,6 +527,62 @@ class AnalyticsDashboard {
         const canvas = wrapper.querySelector('canvas');
         if (canvas) canvas.style.display = '';
       });
+  }
+
+  /**
+   * Redraw charts when the system color scheme or contrast setting changes,
+   * since canvas text does not pick up CSS changes
+   */
+  bindThemeListeners() {
+    ['(prefers-color-scheme: dark)', '(prefers-contrast: more)'].forEach(
+      (query) =>
+        window
+          .matchMedia(query)
+          .addEventListener('change', () => this.refreshChartTheme())
+    );
+  }
+
+  /**
+   * Use the current theme's colors for new charts and recolor existing ones
+   */
+  refreshChartTheme() {
+    const colors = ColorManager.getChartTextColors();
+    Chart.defaults.color = colors.text;
+    Chart.defaults.borderColor = colors.grid;
+    [...Object.values(this.charts), this.lightboxChart]
+      .filter((chart) => chart?.canvas)
+      .forEach((chart) => this.applyChartColors(chart, colors));
+  }
+
+  /**
+   * Set a chart's text and gridline colors and redraw it without animation
+   * @param {Chart} chart - Chart.js instance
+   * @param {{text: string, grid: string}} [colors] - Defaults to the current theme
+   */
+  applyChartColors(chart, { text, grid } = ColorManager.getChartTextColors()) {
+    chart.options.color = text;
+    Object.keys(chart.options.scales || {}).forEach((axis) => {
+      const scale = chart.options.scales[axis];
+      scale.ticks.color = text;
+      scale.grid.color = grid;
+      scale.border.color = grid;
+    });
+    chart.stop();
+    chart.update('none');
+  }
+
+  /**
+   * Capture a chart in light colors, for files that are not on a themed page
+   * @param {Chart} chart - Chart.js instance
+   * @returns {string} PNG data URL
+   */
+  getLightChartImage(chart) {
+    try {
+      this.applyChartColors(chart, ColorManager.getChartTextColors(true));
+      return chart.canvas.toDataURL('image/png');
+    } finally {
+      this.applyChartColors(chart);
+    }
   }
 
   /**
@@ -1317,7 +1376,7 @@ class AnalyticsDashboard {
       currentY += 10;
 
       // Get chart image
-      const imageData = chart.canvas.toDataURL('image/png');
+      const imageData = this.getLightChartImage(chart);
 
       const { width: imgWidth, height: imgHeight } =
         this.calculateChartPDFSize(chart.canvas, pageWidth - 2 * margin, 100);
@@ -3122,7 +3181,7 @@ class AnalyticsDashboard {
       )}_${timestamp}.png`;
 
       // Get chart image data
-      const imageData = this.lightboxChart.canvas.toDataURL('image/png');
+      const imageData = this.getLightChartImage(this.lightboxChart);
 
       // Create download link
       const link = document.createElement('a');

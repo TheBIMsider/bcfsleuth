@@ -154,6 +154,22 @@ class ColorManager {
 
     return colors;
   }
+
+  /**
+   * Text and gridline colors for charts
+   * @param {boolean} [forExport=false] - True for files with a white page
+   *   (PDF, standalone PNG), which keep the light colors in any theme
+   * @returns {{text: string, grid: string}}
+   */
+  static getChartTextColors(forExport = false) {
+    if (forExport) return { text: '#666666', grid: 'rgba(0, 0, 0, 0.1)' };
+
+    const style = getComputedStyle(document.documentElement);
+    return {
+      text: style.getPropertyValue('--chart-text').trim(),
+      grid: style.getPropertyValue('--chart-grid').trim(),
+    };
+  }
 }
 
 // Export for use in other modules
