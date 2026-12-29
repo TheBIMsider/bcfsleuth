@@ -2,6 +2,12 @@
 // Note: Ensure coordinate-utils.js is loaded before this file
 // Excel Exporter - Handles Excel (.xlsx) generation from BCF data
 class ExcelExporter {
+  /** Most characters Excel allows in one cell; SheetJS refuses to write more. */
+  static MAX_CELL_LENGTH = 32767;
+
+  /** Ends a cell that was cut to fit, so the loss is visible in the sheet. */
+  static TRUNCATION_MARKER = ' [truncated: Excel cell limit]';
+
   static export(bcfDataArray, selectedFields = null) {
     if (!bcfDataArray || bcfDataArray.length === 0) {
       throw new Error('No BCF data to export');
@@ -22,7 +28,9 @@ class ExcelExporter {
     const workbook = XLSX.utils.book_new();
 
     // Build the professional Excel structure similar to RFI report
-    const worksheetData = this.buildWorksheetData(bcfDataArray, selectedFields);
+    const worksheetData = this.limitCellLengths(
+      this.buildWorksheetData(bcfDataArray, selectedFields)
+    );
 
     // Create worksheet from the structured data
     const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
@@ -40,6 +48,31 @@ class ExcelExporter {
     });
 
     return excelBuffer;
+  }
+
+  /**
+   * Cuts over-long text cells so one huge value cannot fail the whole export.
+   * @param {Array[]} rows - Worksheet rows
+   * @returns {Array[]} Rows with every text cell within Excel's limit
+   */
+  static limitCellLengths(rows) {
+    return rows.map((row) => row.map((cell) => this.limitCellText(cell)));
+  }
+
+  /**
+   * @param {*} value - Cell value
+   * @returns {*} The value, cut and marked if it is text over the cell limit
+   */
+  static limitCellText(value) {
+    if (typeof value !== 'string' || value.length <= this.MAX_CELL_LENGTH) {
+      return value;
+    }
+
+    const kept = value
+      .slice(0, this.MAX_CELL_LENGTH - this.TRUNCATION_MARKER.length)
+      // Don't leave half of a two-unit character (such as an emoji) behind
+      .replace(/[\uD800-\uDBFF]$/, '');
+    return kept + this.TRUNCATION_MARKER;
   }
 
   static getAllFieldNames() {
