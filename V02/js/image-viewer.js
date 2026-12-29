@@ -82,6 +82,9 @@ class ImageViewer {
       sortSelect.addEventListener('change', (e) => {
         this.sortBy = e.target.value;
         this.sortImages();
+        // Cards are looked up by their position in filteredImages, so redraw
+        this.currentPage = 1;
+        this.renderImages();
       });
     }
 
