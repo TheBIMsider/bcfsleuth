@@ -773,7 +773,9 @@ class AdvancedPreview {
           (filter) => `
         <div class="filter-tag">
           ${this.escapeHtml(filter.label)}
-          <button class="filter-remove" data-filter-type="${filter.type}">&times;</button>
+          <button class="filter-remove" data-filter-type="${filter.type}" aria-label="Remove filter: ${this.escapeHtml(
+            filter.label
+          )}">&times;</button>
         </div>
       `
         )
@@ -1201,7 +1203,9 @@ class AdvancedPreview {
         row.topicGuid
       )}" title="${
         isExpanded ? 'Collapse' : 'Expand'
-      } ${expandableText}">${expandIcon}</button>`;
+      } ${expandableText}" aria-label="Toggle ${expandableText} for ${this.escapeHtml(
+        title
+      )}" aria-expanded="${isExpanded}">${expandIcon}</button>`;
 
       if (needsTooltip) {
         return `<td class="cell-title expandable" data-full-text="${this.escapeHtml(
@@ -1501,6 +1505,30 @@ class AdvancedPreview {
 
     // Re-apply filters to show/hide comments
     this.applyFilters();
+    this.focusExpandButton(topicGuid);
+  }
+
+  /**
+   * Show the page holding a topic's row and focus its expand button. The table
+   * is rebuilt from page 1 after a toggle, which would otherwise drop keyboard
+   * focus to the top of the document.
+   * @param {string} topicGuid - Topic whose button should get focus
+   */
+  focusExpandButton(topicGuid) {
+    const rowIndex = this.filteredData.findIndex(
+      (row) => row.rowType === 'topic' && row.topicGuid === topicGuid
+    );
+    if (rowIndex < 0) return;
+    this.goToPage(Math.floor(rowIndex / this.pageSize) + 1);
+
+    // Compare dataset values: topic IDs come from the file, so they are not
+    // safe to put in a selector string
+    const buttons = document.querySelectorAll(
+      '#advanced-table-body .expand-button'
+    );
+    Array.from(buttons)
+      .find((button) => button.dataset.topicGuid === topicGuid)
+      ?.focus();
   }
 
   expandAllTopics() {

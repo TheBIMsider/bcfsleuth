@@ -3008,9 +3008,21 @@ header .container {
 /* Image Card Image Section */
 .card-image-section {
   position: relative;
+  display: block;
+  width: 100%;
   height: 200px;
+  padding: 0;
+  border: 0;
   background: var(--gray-100);
   overflow: hidden;
+  cursor: zoom-in;
+  /* Buttons do not inherit fonts; the "View N" badge should match the card */
+  font: inherit;
+}
+
+/* Drawn inside: the card clips anything outside its edges */
+.card-image-section:focus {
+  outline-offset: -2px;
 }
 
 .card-image {
@@ -3855,6 +3867,12 @@ header .container {
   background: var(--bg-primary);
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
+}
+
+canvas[role='button']:focus-visible,
+.pdf-layout-option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .pdf-option-icon {

@@ -1430,7 +1430,7 @@
     <script src="libs/chart.umd.min.js"></script>
 
     <!-- Chart Lightbox Modal (similar to Image Lightbox) -->
-    <div id="chart-lightbox" class="image-lightbox">
+    <div id="chart-lightbox" class="image-lightbox" role="dialog" aria-modal="true" aria-labelledby="chart-lightbox-title">
       <div
         class="lightbox-overlay"
         data-action="close"
@@ -1457,6 +1457,7 @@
           <button
             class="lightbox-close"
             data-action="close"
+            aria-label="Close chart viewer"
             title="Close (Esc)"
           >
             ✕
@@ -1472,6 +1473,7 @@
           <button
             class="lightbox-nav lightbox-prev"
             data-action="prev"
+            aria-label="Previous chart"
             title="Previous Chart (←)"
           >
             ‹
@@ -1479,6 +1481,7 @@
           <button
             class="lightbox-nav lightbox-next"
             data-action="next"
+            aria-label="Next chart"
             title="Next Chart (→)"
           >
             ›
@@ -1488,24 +1491,28 @@
           <div class="lightbox-zoom-controls">
             <button
               data-action="zoom-in"
+              aria-label="Zoom in"
               title="Zoom In (+)"
             >
               🔍+
             </button>
             <button
               data-action="zoom-out"
+              aria-label="Zoom out"
               title="Zoom Out (-)"
             >
               🔍-
             </button>
             <button
               data-action="zoom-reset"
+              aria-label="Reset zoom"
               title="Reset Zoom (0)"
             >
               ⌂
             </button>
             <button
               data-action="fit"
+              aria-label="Fit to screen"
               title="Fit to Screen (F)"
             >
               ⊞
@@ -1518,6 +1525,7 @@
           <button
             class="lightbox-action-btn"
             data-action="export"
+            aria-label="Export PNG of current chart"
             title="Export Current Chart"
           >
             💾 Export PNG
@@ -1525,6 +1533,7 @@
           <button
             class="lightbox-action-btn"
             data-action="info"
+            aria-label="Chart info"
             title="Show Chart Data Details"
           >
             ℹ️ Chart Info
@@ -1539,6 +1548,7 @@
     <!-- Shared Utilities (MUST load first) -->
     <script src="js/utils/html-utils.js"></script>
     <script src="js/utils/file-utils.js"></script>
+    <script src="js/utils/focus-utils.js"></script>
     <script src="js/utils/date-utils.js"></script>
     <script src="js/utils/coordinate-utils.js"></script>
     <script src="js/utils/pdf-utils.js"></script>

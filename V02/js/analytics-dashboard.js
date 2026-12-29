@@ -2521,20 +2521,41 @@ class AnalyticsDashboard {
     this.chartOrder.forEach((chartKey, index) => {
       const chart = this.charts[chartKey];
       if (chart && chart.canvas) {
-        // Add click handler to canvas
-        chart.canvas.style.cursor = 'pointer';
-        chart.canvas.title = 'Click to expand chart';
-
-        chart.canvas.addEventListener('click', (event) => {
-          // Prevent event bubbling
-          event.stopPropagation();
-          this.openChartLightbox(index);
-        });
+        this.bindChartOpener(chart.canvas, chartKey, index);
       }
     });
 
     // Set up keyboard navigation (similar to Image Viewer)
     this.setupChartKeyboardNavigation();
+  }
+
+  /**
+   * Make a chart canvas open the lightbox by click, Enter or Space. The
+   * canvases outlive their charts, so each one is bound only once.
+   * @param {HTMLCanvasElement} canvas - Chart canvas
+   * @param {string} chartKey - Key in chartOrder, used in the button name
+   * @param {number} index - Position in chartOrder
+   */
+  bindChartOpener(canvas, chartKey, index) {
+    canvas.style.cursor = 'pointer';
+    canvas.title = 'Click to expand chart';
+    canvas.setAttribute('role', 'button');
+    canvas.setAttribute('tabindex', '0');
+    canvas.setAttribute('aria-label', `Expand ${chartKey} chart`);
+
+    if (canvas.dataset.lightboxBound) return;
+    canvas.dataset.lightboxBound = 'true';
+
+    canvas.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.openChartLightbox(index);
+    });
+    canvas.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      // Stops page scroll, and a click on the button that receives focus
+      event.preventDefault();
+      this.openChartLightbox(index);
+    });
   }
 
   /**
@@ -2555,6 +2576,9 @@ class AnalyticsDashboard {
       switch (e.key) {
         case 'Escape':
           this.closeChartLightbox();
+          break;
+        case 'Tab':
+          FocusUtils.trapTab(e, lightbox);
           break;
         case 'ArrowLeft':
           e.preventDefault();
@@ -2618,8 +2642,10 @@ class AnalyticsDashboard {
       return;
     }
 
+    this.chartLightboxOpener = sourceChart.canvas;
     lightbox.classList.add('active');
     document.body.style.overflow = 'hidden';
+    lightbox.querySelector('.lightbox-close')?.focus();
 
     // Wait for lightbox to be fully rendered before measuring and creating chart
     setTimeout(() => {
@@ -2889,6 +2915,9 @@ class AnalyticsDashboard {
       this.lightboxChart.destroy();
       this.lightboxChart = null;
     }
+
+    this.chartLightboxOpener?.focus();
+    this.chartLightboxOpener = null;
 
     // Reset zoom
     this.resetChartZoom();
