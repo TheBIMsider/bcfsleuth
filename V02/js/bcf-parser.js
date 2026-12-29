@@ -206,8 +206,7 @@ class BCFParser {
 
     try {
       const versionXml = await versionFile.async('text');
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(versionXml, 'text/xml');
+      const doc = this.parseXml(versionXml);
 
       const versionElement = doc.querySelector('Version');
       if (versionElement) {
@@ -270,8 +269,7 @@ class BCFParser {
 
     try {
       const projectXml = await projectFile.async('text');
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(projectXml, 'text/xml');
+      const doc = this.parseXml(projectXml);
 
       let projectName = '';
       let projectId = '';
@@ -363,8 +361,7 @@ class BCFParser {
       const extensionsXml = await extensionsFile.async('text');
 
       // Parse the XSD to extract custom field definitions
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(extensionsXml, 'text/xml');
+      const doc = this.parseXml(extensionsXml);
 
       const extensions = {
         rawXml: extensionsXml,
@@ -407,8 +404,7 @@ class BCFParser {
 
     try {
       const documentsXml = await documentsFile.async('text');
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(documentsXml, 'text/xml');
+      const doc = this.parseXml(documentsXml);
 
       const documents = {
         rawXml: documentsXml,
@@ -562,8 +558,7 @@ class BCFParser {
 
     try {
       const markupXml = await markupFile.async('text');
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(markupXml, 'text/xml');
+      const doc = this.parseXml(markupXml);
 
       // DOMParser does not throw on bad XML; it returns a document holding a
       // parsererror element. Skip the topic rather than report partial data.
@@ -968,7 +963,7 @@ class BCFParser {
       if (!commentsXml.trim()) return;
 
       // DOMParser does not throw on bad XML, so look for its error element
-      const doc = new DOMParser().parseFromString(commentsXml, 'text/xml');
+      const doc = this.parseXml(commentsXml);
       if (doc.querySelector('parsererror')) {
         this.addParseIssue(topic, 'comments', `${topicGuid}/comments.bcf`);
       }
@@ -1317,8 +1312,7 @@ class BCFParser {
         const viewpointFile = zip.file(bcfvFile.path);
         const viewpointXml = await viewpointFile.async('text');
 
-        const parser = new DOMParser();
-        const viewpointDoc = parser.parseFromString(viewpointXml, 'text/xml');
+        const viewpointDoc = this.parseXml(viewpointXml);
 
         // Check for parsing errors
         const parserError = viewpointDoc.querySelector('parsererror');
@@ -1575,6 +1569,16 @@ class BCFParser {
     // Log comprehensive extraction summary
   }
 
+  /**
+   * Parse XML text from a BCF entry. Bad XML does not throw: the returned
+   * document holds a parsererror element instead.
+   * @param {string} xml - XML text
+   * @returns {Document}
+   */
+  static parseXml(xml) {
+    return new DOMParser().parseFromString(xml, 'text/xml');
+  }
+
   static getElementText(parentOrDoc, tagName) {
     const element = parentOrDoc.querySelector
       ? parentOrDoc.querySelector(tagName)
@@ -1778,8 +1782,7 @@ class BCFParser {
       const projectFile = zip.file('project.bcfp');
       if (projectFile) {
         const projectXml = await projectFile.async('text');
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(projectXml, 'text/xml');
+        const doc = this.parseXml(projectXml);
 
         // BCF 2.1: ProjectExtension with ExtensionSchema
         const projectExtension = doc.querySelector('ProjectExtension');
@@ -1839,8 +1842,7 @@ class BCFParser {
       const projectFile = zip.file('project.bcfp');
       if (projectFile) {
         const projectXml = await projectFile.async('text');
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(projectXml, 'text/xml');
+        const doc = this.parseXml(projectXml);
 
         // BCF 3.0 uses ProjectInfo, BCF 2.x uses ProjectExtension
         const projectInfo = doc.querySelector('ProjectInfo');
@@ -1890,8 +1892,7 @@ class BCFParser {
       const markupFile = zip.file(`${sampleTopicGuid}/markup.bcf`);
       if (markupFile) {
         const markupXml = await markupFile.async('text');
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(markupXml, 'text/xml');
+        const doc = this.parseXml(markupXml);
 
         // Look for ServerAssignedId attribute (BCF 3.0 feature)
         const topicElement = doc.querySelector('Topic');
@@ -2191,111 +2192,6 @@ class BCFParser {
     }
 
     return headerFiles;
-  }
-
-  /**
-   * Parse BCF 3.0 comments from separate files
-   */
-  static async parseBCF30Comments(zip, topicGuid, topic, existingCommentGuids) {
-    const commentsFile = zip.file(`${topicGuid}/comments.bcf`);
-    if (commentsFile) {
-      await this.parseCommentsFromFile(
-        commentsFile,
-        topic,
-        existingCommentGuids
-      );
-    }
-  }
-
-  /**
-   * Parse BCF 2.x comments file (existing logic extracted)
-   */
-  static async parseBCF2xCommentsFile(
-    zip,
-    topicGuid,
-    topic,
-    existingCommentGuids
-  ) {
-    const commentsFile = zip.file(`${topicGuid}/comments.bcf`);
-    if (commentsFile) {
-      await this.parseCommentsFromFile(
-        commentsFile,
-        topic,
-        existingCommentGuids
-      );
-    }
-  }
-
-  /**
-   * Parse comments from a comments file
-   */
-  static async parseCommentsFromFile(
-    commentsFile,
-    topic,
-    existingCommentGuids
-  ) {
-    try {
-      const commentsXml = await commentsFile.async('text');
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(commentsXml, 'text/xml');
-
-      const commentElements = doc.querySelectorAll('Comment, Note, Remark');
-      commentElements.forEach((commentEl) => {
-        const commentGuid =
-          commentEl.getAttribute('Guid') || commentEl.getAttribute('Id');
-        if (!existingCommentGuids.has(commentGuid)) {
-          const comment = this.parseCommentElement(commentEl);
-          topic.comments.push(comment);
-          existingCommentGuids.add(commentGuid);
-        }
-      });
-    } catch (error) {
-      console.warn('Error parsing comments file:', error);
-    }
-  }
-
-  /**
-   * Parse individual comment element
-   */
-  static parseCommentElement(commentEl) {
-    const comment = {
-      guid: commentEl.getAttribute('Guid') || commentEl.getAttribute('Id'),
-      date: this.getElementTextWithAliases(commentEl, [
-        'Date',
-        'Created',
-        'CreationDate',
-        'Timestamp',
-      ]),
-      author: this.getElementTextWithAliases(commentEl, [
-        'Author',
-        'CreatedBy',
-        'User',
-        'Creator',
-      ]),
-      comment: this.getElementTextWithAliases(commentEl, [
-        'Comment',
-        'Text',
-        'Description',
-        'Content',
-        'Message',
-      ]),
-      modifiedDate: this.getElementTextWithAliases(commentEl, [
-        'ModifiedDate',
-        'Modified',
-        'LastModified',
-      ]),
-      modifiedAuthor: this.getElementTextWithAliases(commentEl, [
-        'ModifiedAuthor',
-        'ModifiedBy',
-        'LastModifiedBy',
-      ]),
-      _customFields: {},
-    };
-
-    // Extract custom fields from comment element
-    this.extractCustomFields(commentEl, comment._customFields, 'comment');
-
-    return comment;
   }
 
   /**
