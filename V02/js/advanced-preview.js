@@ -218,6 +218,12 @@ class AdvancedPreview {
       description: topic.description || '',
       topicIndex: topic.topicIndex || '',
       serverAssignedId: topic.serverAssignedId || '',
+      // BCF 3.0 lists, shown with the same text as the CSV export
+      referenceLinks: CSVExporter.formatReferenceLinks(topic.referenceLinks),
+      documentReferences: CSVExporter.formatDocumentReferences(
+        topic.documentReferences
+      ),
+      headerFiles: CSVExporter.formatHeaderFiles(topic.headerFiles),
       status: topic.topicStatus || '',
       topicType: topic.topicType || '',
       priority: topic.priority || '',
@@ -521,6 +527,9 @@ class AdvancedPreview {
       commentStatus: 'Comment Status',
       topicIndex: 'Topic Index',
       serverAssignedId: 'Server Assigned ID',
+      referenceLinks: 'Reference Links',
+      documentReferences: 'Document References',
+      headerFiles: 'Header Files',
 
       // ✅ BCF Camera Coordinate Fields - Added for v2 coordinate support
       cameraType: 'Camera Type',
