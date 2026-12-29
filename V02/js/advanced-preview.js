@@ -240,8 +240,6 @@ class AdvancedPreview {
 
       // Coordinate data from primary viewpoint
       ...coordinateData,
-
-      _originalTopic: topic,
     };
   }
 
@@ -258,10 +256,7 @@ class AdvancedPreview {
       return [];
     }
 
-    const sortedComments = topic.comments.sort(
-      (a, b) =>
-        new Date(a.date || '1970-01-01') - new Date(b.date || '1970-01-01')
-    );
+    const sortedComments = DateUtils.sortCommentsByDate(topic.comments);
 
     return sortedComments.map((comment, index) =>
       this.createCommentRow(bcfFile, topic, topicNumber, comment, index)
@@ -301,8 +296,6 @@ class AdvancedPreview {
       commentAuthor: comment.author || 'No Author',
       commentText: comment.comment || 'No Comment Text',
       commentStatus: comment.status || '',
-      _debug_comment: comment,
-      _originalComment: comment,
     };
   }
 
@@ -367,8 +360,6 @@ class AdvancedPreview {
       viewpointGuid: viewpoint.guid,
       viewpointFile: viewpoint.viewpointFile,
       viewpointType: viewpoint.cameraType || '',
-
-      _originalViewpoint: viewpoint,
     };
   }
 

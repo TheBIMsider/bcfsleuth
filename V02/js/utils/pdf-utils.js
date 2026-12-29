@@ -205,7 +205,7 @@ class PDFUtils {
   static generatePDFFilename(projectName, reportType, date = null) {
     const sanitizedProject = this.sanitizeFilename(projectName);
     const sanitizedReport = reportType.replace(/\s+/g, '_');
-    const dateStr = date || new Date().toISOString().split('T')[0];
+    const dateStr = date || DateUtils.getDateStamp();
 
     return `${sanitizedProject}_BCF_${sanitizedReport}_Report_${dateStr}.pdf`;
   }

@@ -82,23 +82,18 @@ class ColorManager {
 
   /**
    * Get distinct colors for any array of values
-   * Automatically assigns colors based on value type (status, priority, or generic)
+   * Uses the status or priority colors when the context says so
    * @param {Array} values - Array of values to assign colors to
    * @param {string} context - Optional context hint ('status', 'priority', 'generic')
    * @returns {Object} - Map of value -> color
    */
-  static getDistinctColors(values, context = 'auto') {
+  static getDistinctColors(values, context = 'generic') {
     if (!Array.isArray(values) || values.length === 0) {
       return {};
     }
 
     const uniqueValues = [...new Set(values)];
     const colorMap = {};
-
-    // Auto-detect context if not specified
-    if (context === 'auto') {
-      context = this.detectContext(uniqueValues);
-    }
 
     uniqueValues.forEach((value, index) => {
       const normalizedValue = value
@@ -148,78 +143,16 @@ class ColorManager {
    * Generate a color palette for charts
    * Returns an array of colors suitable for Chart.js or similar libraries
    * @param {number} count - Number of colors needed
-   * @param {number} alpha - Opacity (0-1), default 1
    * @returns {Array} - Array of color strings
    */
-  static generateChartPalette(count, alpha = 1) {
+  static generateChartPalette(count) {
     const colors = [];
 
     for (let i = 0; i < count; i++) {
-      const baseColor = this.BASE_PALETTE[i % this.BASE_PALETTE.length];
-
-      if (alpha < 1) {
-        // Convert hex to rgba for transparency
-        const rgba = this.hexToRgba(baseColor, alpha);
-        colors.push(rgba);
-      } else {
-        colors.push(baseColor);
-      }
+      colors.push(this.BASE_PALETTE[i % this.BASE_PALETTE.length]);
     }
 
     return colors;
-  }
-
-  /**
-   * Auto-detect context based on common value patterns
-   * @param {Array} values - Array of values to analyze
-   * @returns {string} - Detected context ('status', 'priority', or 'generic')
-   */
-  static detectContext(values) {
-    const allValues = values
-      .map((v) => (v ? v.toString().toLowerCase() : ''))
-      .join(' ');
-
-    // Check for status keywords
-    const statusKeywords = [
-      'open',
-      'closed',
-      'progress',
-      'review',
-      'resolved',
-      'pending',
-      'active',
-    ];
-    const hasStatusKeywords = statusKeywords.some((keyword) =>
-      allValues.includes(keyword)
-    );
-
-    // Check for priority keywords
-    const priorityKeywords = ['low', 'normal', 'high', 'critical', 'medium'];
-    const hasPriorityKeywords = priorityKeywords.some((keyword) =>
-      allValues.includes(keyword)
-    );
-
-    if (hasStatusKeywords) return 'status';
-    if (hasPriorityKeywords) return 'priority';
-    return 'generic';
-  }
-
-  /**
-   * Convert hex color to RGBA
-   * @param {string} hex - Hex color (e.g., '#2563eb')
-   * @param {number} alpha - Alpha value (0-1)
-   * @returns {string} - RGBA color string
-   */
-  static hexToRgba(hex, alpha) {
-    // Remove # if present
-    hex = hex.replace('#', '');
-
-    // Parse hex values
-    const r = parseInt(hex.substr(0, 2), 16);
-    const g = parseInt(hex.substr(2, 2), 16);
-    const b = parseInt(hex.substr(4, 2), 16);
-
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 }
 

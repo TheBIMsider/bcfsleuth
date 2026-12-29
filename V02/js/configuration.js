@@ -595,7 +595,7 @@ class ConfigurationManager {
     const csvData = this.generateHistoryCSV();
     const blob = new Blob([csvData], { type: 'text/csv' });
     const filename = `bcfsleuth_history_${
-      new Date().toISOString().split('T')[0]
+      DateUtils.getDateStamp()
     }.csv`;
     FileUtils.downloadBlob(blob, filename);
   }
@@ -637,7 +637,7 @@ class ConfigurationManager {
       const jsonString = JSON.stringify(exportData, null, 2);
       const blob = new Blob([jsonString], { type: 'application/json' });
 
-      const timestamp = new Date().toISOString().split('T')[0];
+      const timestamp = DateUtils.getDateStamp();
       const filename = `bcfsleuth_templates_${timestamp}.json`;
 
       FileUtils.downloadBlob(blob, filename);

@@ -589,17 +589,25 @@ class AnalyticsDashboard {
     if (!canvas) return;
 
     const ctx = canvas.getContext('2d');
+    const { labels, data } = this.getPriorityDistribution();
 
-    // Calculate priority distribution with logical ordering
+    this.charts.priority = new Chart(
+      ctx,
+      this.buildPriorityChartConfig(labels, data)
+    );
+  }
+
+  /**
+   * Count topics per priority. The standard priorities always appear, in
+   * urgency order, followed by any custom ones alphabetically.
+   * @returns {{labels: string[], data: number[]}}
+   */
+  getPriorityDistribution() {
     const priorityOrder = ['Low', 'Normal', 'Medium', 'High', 'Critical'];
-    const priorityCounts = {};
+    const priorityCounts = Object.fromEntries(
+      priorityOrder.map((priority) => [priority, 0])
+    );
 
-    // Initialize with zeros to ensure all priorities show
-    priorityOrder.forEach((priority) => {
-      priorityCounts[priority] = 0;
-    });
-
-    // Count actual priorities
     this.filteredData.forEach((topic) => {
       const priority = topic.priority || 'Normal';
       if (priorityCounts.hasOwnProperty(priority)) {
@@ -609,37 +617,28 @@ class AnalyticsDashboard {
       }
     });
 
-    // Get all unique priorities and sort them logically
-    const allPriorities = Object.keys(priorityCounts);
-    const sortedPriorities = [];
-
-    // Add standard priorities in order if they exist
-    priorityOrder.forEach((priority) => {
-      if (allPriorities.includes(priority)) {
-        sortedPriorities.push(priority);
-      }
-    });
-
-    // Add any custom priorities at the end, sorted alphabetically
-    const customPriorities = allPriorities
+    const customPriorities = Object.keys(priorityCounts)
       .filter((priority) => !priorityOrder.includes(priority))
       .sort();
-    sortedPriorities.push(...customPriorities);
+    const labels = [...priorityOrder, ...customPriorities];
 
-    // Prepare chart data in logical order
-    const labels = sortedPriorities;
-    const data = labels.map((priority) => priorityCounts[priority] || 0);
+    return {
+      labels,
+      data: labels.map((priority) => priorityCounts[priority] || 0),
+    };
+  }
 
-    // Use ColorManager for consistent priority colors
+  /**
+   * Chart.js configuration for the priority bar chart
+   * @param {string[]} labels - Priority names
+   * @param {number[]} data - Topic count per priority
+   * @returns {Object}
+   */
+  buildPriorityChartConfig(labels, data) {
     const priorityColorMap = ColorManager.getPriorityColors(labels);
     const backgroundColors = labels.map((label) => priorityColorMap[label]);
-    // Generate border colors by darkening the background colors
-    const borderColors = backgroundColors.map((color) =>
-      this.darkenColor(color)
-    );
 
-
-    this.charts.priority = new Chart(ctx, {
+    return {
       type: 'bar',
       data: {
         labels: labels,
@@ -649,7 +648,9 @@ class AnalyticsDashboard {
             data: data,
             backgroundColor: backgroundColors,
             borderWidth: 1,
-            borderColor: borderColors,
+            borderColor: backgroundColors.map((color) =>
+              this.darkenColor(color)
+            ),
           },
         ],
       },
@@ -670,7 +671,7 @@ class AnalyticsDashboard {
           },
         },
       },
-    });
+    };
   }
 
   /**
@@ -1034,7 +1035,7 @@ class AnalyticsDashboard {
       return;
     }
 
-    const timestamp = new Date().toISOString().split('T')[0];
+    const timestamp = DateUtils.getDateStamp();
 
     charts.forEach(([chartKey, chart], index) => {
       if (chart && chart.canvas) {
@@ -1196,7 +1197,7 @@ class AnalyticsDashboard {
       this.addChartsPDFFooters(pdf, layout);
 
       // Generate filename and download
-      const chartsFileTimestamp = new Date().toISOString().split('T')[0];
+      const chartsFileTimestamp = DateUtils.getDateStamp();
       const filename = `BCF_Analytics_Charts_${chartsFileTimestamp}.pdf`;
       pdf.save(filename);
 
@@ -1657,15 +1658,42 @@ class AnalyticsDashboard {
       <p><strong>Total Topics Analyzed:</strong> ${results.totalItems}</p>
     `;
 
-    // Display field analysis
     Object.entries(results.fieldAnalysis).forEach(([fieldName, analysis]) => {
-      html += `<div class="field-analysis-section">`;
-      html += `<h6>${HtmlUtils.escape(
-        this.getFieldLabel(fieldName)
-      )} Analysis</h6>`;
+      html += this.buildFieldAnalysisHtml(fieldName, analysis);
+    });
 
-      if (analysis.type === 'numeric') {
-        html += `
+    if (results.crossFieldAnalysis.length > 0) {
+      html += this.buildCrossAnalysisHtml(results.crossFieldAnalysis);
+    }
+
+    container.innerHTML = html;
+    this.enableReportExportControls();
+  }
+
+  /**
+   * Markup for one analyzed field
+   * @param {string} fieldName - Internal field name
+   * @param {Object} analysis - Result of analyzeField
+   * @returns {string} HTML with BCF-derived text escaped
+   */
+  buildFieldAnalysisHtml(fieldName, analysis) {
+    const body =
+      analysis.type === 'numeric'
+        ? this.buildNumericAnalysisHtml(analysis)
+        : this.buildCategoricalAnalysisHtml(analysis);
+
+    return `<div class="field-analysis-section"><h6>${HtmlUtils.escape(
+      this.getFieldLabel(fieldName)
+    )} Analysis</h6>${body}</div>`;
+  }
+
+  /**
+   * Range, average, median and distribution of a numeric field
+   * @param {Object} analysis - Numeric analysis
+   * @returns {string} HTML
+   */
+  buildNumericAnalysisHtml(analysis) {
+    return `
           <div class="numeric-analysis">
             <p><strong>Range:</strong> ${analysis.min} - ${analysis.max}</p>
             <p><strong>Average:</strong> ${analysis.average}</p>
@@ -1680,8 +1708,15 @@ class AnalyticsDashboard {
             </div>
           </div>
         `;
-      } else {
-        html += `
+  }
+
+  /**
+   * Unique count, most common value and top five values of a text field
+   * @param {Object} analysis - Categorical analysis
+   * @returns {string} HTML
+   */
+  buildCategoricalAnalysisHtml(analysis) {
+    return `
           <div class="categorical-analysis">
             <p><strong>Unique Values:</strong> ${analysis.uniqueValues}</p>
             <p><strong>Most Common:</strong> ${HtmlUtils.escape(analysis.topValue[0])} (${
@@ -1698,19 +1733,20 @@ class AnalyticsDashboard {
             </div>
           </div>
         `;
-      }
+  }
 
-      html += `</div>`;
-    });
-
-    // Display cross-field analysis
-    if (results.crossFieldAnalysis.length > 0) {
-      html += `
+  /**
+   * Top value combinations of the first two selected fields
+   * @param {Array} combinations - [label, count] pairs
+   * @returns {string} HTML
+   */
+  buildCrossAnalysisHtml(combinations) {
+    return `
         <div class="cross-analysis-section">
           <h6>Cross-Field Analysis</h6>
           <p><strong>Top Combinations:</strong></p>
           <ul>
-            ${results.crossFieldAnalysis
+            ${combinations
               .map(
                 ([combination, count]) =>
                   `<li>${HtmlUtils.escape(combination)}: ${count} topics</li>`
@@ -1719,19 +1755,16 @@ class AnalyticsDashboard {
           </ul>
         </div>
       `;
-    }
+  }
 
-    container.innerHTML = html;
-
-    // Enable the export controls now that we have results
-    const exportBtn = document.getElementById('export-custom-report-btn');
-    const exportFormat = document.getElementById('report-export-format');
-    if (exportBtn) {
-      exportBtn.disabled = false;
-    }
-    if (exportFormat) {
-      exportFormat.disabled = false;
-    }
+  /**
+   * Enable the export button and format list once there are results
+   */
+  enableReportExportControls() {
+    ['export-custom-report-btn', 'report-export-format'].forEach((id) => {
+      const control = document.getElementById(id);
+      if (control) control.disabled = false;
+    });
   }
 
   /**
@@ -1839,7 +1872,7 @@ class AnalyticsDashboard {
       });
 
     // Generate report metadata
-    const timestamp = new Date().toISOString().split('T')[0];
+    const timestamp = DateUtils.getDateStamp();
     const timeGenerated = new Date().toLocaleString();
     const reportTitle = `BCF Custom Analytics Report - ${timestamp}`;
 
@@ -1974,7 +2007,7 @@ class AnalyticsDashboard {
         'docx',
         reportData.projectInfo
       );
-      await this.downloadWordDocument(doc, filename);
+      await WordUtils.downloadDocument(doc, filename);
 
       this.app.showUserFeedback(`Word document exported successfully!\nFilename: ${filename}`, 'success');
     } catch (error) {
@@ -2255,55 +2288,6 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Download Word document using the same pattern as Image Viewer
-   * @param {Object} doc - Word document instance
-   * @param {string} filename - Output filename
-   */
-  async downloadWordDocument(doc, filename) {
-    try {
-      const { Packer } = window.docx;
-
-
-      // Use toBlob for browser compatibility (same as Image Viewer)
-      const blob = await Packer.toBlob(doc);
-
-
-      FileUtils.downloadBlob(blob, filename);
-    } catch (error) {
-      console.error('Error downloading Word document:', error);
-
-      // Try fallback method if toBlob fails (same as Image Viewer)
-      try {
-        const { Packer } = window.docx;
-
-        // Alternative: Use base64 output
-        const base64String = await Packer.toBase64String(doc);
-
-        // Convert base64 to blob
-        const byteCharacters = atob(base64String);
-        const byteNumbers = new Array(byteCharacters.length);
-
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-
-        const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], {
-          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        });
-
-        FileUtils.downloadBlob(blob, filename);
-      } catch (fallbackError) {
-        console.error(
-          '❌ Fallback download method also failed:',
-          fallbackError
-        );
-        throw new Error(`Word document generation failed: ${error.message}`);
-      }
-    }
-  }
-
-  /**
    * Gather all report data for export
    * Centralizes data collection for consistent formatting across formats
    */
@@ -2328,7 +2312,7 @@ class AnalyticsDashboard {
         : `${projectNames.length} Projects`;
 
     // Get timestamps
-    const timestamp = new Date().toISOString().split('T')[0];
+    const timestamp = DateUtils.getDateStamp();
     const timeGenerated = new Date().toLocaleString();
 
     // Extract report content
@@ -2353,11 +2337,22 @@ class AnalyticsDashboard {
    * @param {Object} reportData - Report data object
    */
   createPDFContent(pdf, reportData) {
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const margin = 20;
-    let currentY = margin;
+    let currentY = this.addReportPDFTitle(pdf, reportData);
+    currentY = this.addReportPDFSummary(pdf, reportData, currentY);
+    this.addReportPDFResults(pdf, reportData.resultsText, currentY);
+    this.addReportPDFFooters(pdf);
+  }
 
-    // Title
+  /**
+   * Centered report title and generation time
+   * @param {jsPDF} pdf - PDF document instance
+   * @param {Object} reportData - Report data object
+   * @returns {number} Y position below the block in mm
+   */
+  addReportPDFTitle(pdf, reportData) {
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    let currentY = 20;
+
     pdf.setFontSize(18);
     pdf.setFont('helvetica', 'bold');
     pdf.text(reportData.reportTitle, pageWidth / 2, currentY, {
@@ -2365,7 +2360,6 @@ class AnalyticsDashboard {
     });
     currentY += 15;
 
-    // Subtitle
     pdf.setFontSize(12);
     pdf.setFont('helvetica', 'normal');
     pdf.text(
@@ -2374,9 +2368,22 @@ class AnalyticsDashboard {
       currentY,
       { align: 'center' }
     );
-    currentY += 20;
 
-    // Project Information Section
+    return currentY + 20;
+  }
+
+  /**
+   * "Report Summary" section
+   * @param {jsPDF} pdf - PDF document instance
+   * @param {Object} reportData - Report data object
+   * @param {number} startY - Position of the heading in mm
+   * @returns {number} Y position below the section in mm
+   */
+  addReportPDFSummary(pdf, reportData, startY) {
+    const margin = 20;
+    const maxLineWidth = pdf.internal.pageSize.getWidth() - 2 * margin;
+    let currentY = startY;
+
     pdf.setFontSize(14);
     pdf.setFont('helvetica', 'bold');
     pdf.text('Report Summary', margin, currentY);
@@ -2385,44 +2392,42 @@ class AnalyticsDashboard {
     pdf.setFontSize(11);
     pdf.setFont('helvetica', 'normal');
 
-    const summaryLines = [
+    [
       `Project(s): ${reportData.projectInfo}`,
       `Total Topics Analyzed: ${reportData.totalTopics}`,
       `Analysis Fields: ${reportData.selectedFields.join(', ')}`,
       `Export Date: ${reportData.timeGenerated}`,
-    ];
-
-    summaryLines.forEach((summary) => {
+    ].forEach((summary) => {
       // Long field or project lists continue on the next line
-      this.wrapTextForPDF(pdf, summary, pageWidth - 2 * margin).forEach(
-        (line) => {
-          pdf.text(line, margin, currentY);
-          currentY += 7;
-        }
-      );
+      this.wrapTextForPDF(pdf, summary, maxLineWidth).forEach((line) => {
+        pdf.text(line, margin, currentY);
+        currentY += 7;
+      });
     });
 
-    currentY += 10;
+    return currentY + 10;
+  }
 
-    // Analysis Results Section
+  /**
+   * "Analysis Results" section, continuing on new pages as needed
+   * @param {jsPDF} pdf - PDF document instance
+   * @param {string} resultsText - Plain-text analysis results
+   * @param {number} startY - Position of the heading in mm
+   */
+  addReportPDFResults(pdf, resultsText, startY) {
+    const margin = 20;
+    const maxLineWidth = pdf.internal.pageSize.getWidth() - 2 * margin;
+    let currentY = startY;
+
     pdf.setFontSize(14);
     pdf.setFont('helvetica', 'bold');
     pdf.text('Analysis Results', margin, currentY);
     currentY += 10;
 
-    // Add results content with text wrapping
     pdf.setFontSize(10);
     pdf.setFont('helvetica', 'normal');
 
-    const maxLineWidth = pageWidth - 2 * margin;
-    const resultsLines = this.wrapTextForPDF(
-      pdf,
-      reportData.resultsText,
-      maxLineWidth
-    );
-
-    resultsLines.forEach((line) => {
-      // Check for page break
+    this.wrapTextForPDF(pdf, resultsText, maxLineWidth).forEach((line) => {
       if (currentY > pdf.internal.pageSize.getHeight() - 30) {
         pdf.addPage();
         currentY = margin;
@@ -2431,16 +2436,22 @@ class AnalyticsDashboard {
       pdf.text(line, margin, currentY);
       currentY += 5;
     });
+  }
 
-    // Footer
+  /**
+   * Footer line on every page
+   * @param {jsPDF} pdf - PDF document instance
+   */
+  addReportPDFFooters(pdf) {
     const pageCount = pdf.internal.getNumberOfPages();
+
     for (let i = 1; i <= pageCount; i++) {
       pdf.setPage(i);
       pdf.setFontSize(8);
       pdf.setFont('helvetica', 'italic');
       pdf.text(
         'Generated by BCFSleuth Analytics Dashboard',
-        pageWidth / 2,
+        pdf.internal.pageSize.getWidth() / 2,
         pdf.internal.pageSize.getHeight() - 10,
         { align: 'center' }
       );
@@ -2467,7 +2478,7 @@ class AnalyticsDashboard {
    * @returns {string} - Generated filename
    */
   generateReportFilename(format, projectInfo) {
-    const timestamp = new Date().toISOString().split('T')[0];
+    const timestamp = DateUtils.getDateStamp();
     const projectPrefix = projectInfo.includes('Projects')
       ? 'Multi_Project'
       : this.sanitizeFilename(projectInfo);
@@ -3067,7 +3078,7 @@ class AnalyticsDashboard {
       const chartTitle = this.getChartTitle(chartKey);
 
       // Generate filename
-      const timestamp = new Date().toISOString().split('T')[0];
+      const timestamp = DateUtils.getDateStamp();
       const projectName = this.getCommonProjectName();
       const filename = `${projectName}_${chartTitle.replace(
         /\s+/g,

@@ -29,8 +29,8 @@ const cameraX = CoordinateUtils.getPrimaryViewpointBCFCoordinate(
     topic, 'CameraViewPoint', 'X'
 );
 
-// Check for coordinate availability
-if (CoordinateUtils.hasCoordinateData(topic)) {
+// Check a viewpoint for camera values
+if (CoordinateUtils.hasCameraData(viewpoint)) {
     // Process coordinates
 }
 ```
@@ -43,7 +43,6 @@ if (CoordinateUtils.hasCoordinateData(topic)) {
 - `selectPrimaryViewpoint(viewpoints)` - `viewpoint.bcfv` (or GUID `viewpoint-generic`) if in the list, otherwise the first
 - `getCameraFields(viewpoint)` - The 18 unformatted camera values as flat fields
 - `getPrimaryViewpointBCFCoordinate(topic, type, axis)` - BCF coordinate access
-- `hasCoordinateData(topic)` - Coordinate availability checking (primary viewpoint of a topic)
 - `viewpointHasCoordinateData(viewpoint)` - Whether a single viewpoint has any camera data (decides if it gets its own export row)
 - `hasAnyComponent(point, keys)` - Whether a point has any non-null component
 - `COORDINATE_FIELDS` - Static list of the 18 camera and legacy coordinate field names, shared by both exporters
@@ -95,6 +94,7 @@ WordUtils.createImageParagraphWithFallback(image, { width: 400, height: 300 }, {
 - `createTextParagraph()` - Paragraph with one `TextRun`; extra options are spread after `text` / `children`
 - `base64ToBytes()` - Base64 string to `Uint8Array` for `ImageRun`
 - `createImageParagraphWithFallback()` - Centered image paragraph with the "[Image not available]" fallback; the last argument names where the image is going in the warning message
+- `downloadDocument(doc, filename)` - Saves a docx `Document` as a download, falling back to base64 packing
 
 Load order: `word-utils.js` is loaded with the other utilities in `V02/index.html`, before the feature scripts.
 
@@ -138,6 +138,8 @@ const pick = await DialogUtils.choose({ title, message, choices: [{ value: 'new'
 ```javascript
 DateUtils.formatDate(topic.creationDate, { style: 'iso', emptyValue: '' });
 DateUtils.isOverdue(topic.dueDate); // true when due before the start of today
+DateUtils.getDateStamp(); // today as YYYY-MM-DD (UTC), for filenames
+DateUtils.sortCommentsByDate(topic.comments); // oldest first, in place
 ```
 
 `formatDate(dateString, { style, emptyValue, errorValue, warnOnError })` takes `style` `'date'` (default, locale date), `'iso'` (YYYY-MM-DD) or `'dateTime'`. The views and exports deliberately differ, so each class keeps its own `formatDate` method that passes its options:
@@ -165,14 +167,14 @@ const statusColors = ColorManager.getDistinctColors(['Open', 'Closed'], 'status'
 const colors = ColorManager.getStatusColors(['Open', 'In Progress', 'Closed']);
 
 // Chart.js compatible palette
-const chartColors = ColorManager.generateChartPalette(5, 0.8);
+const chartColors = ColorManager.generateChartPalette(5);
 ```
 
 **Key Methods**:
 - `getDistinctColors(values, context)` - Smart color assignment
 - `getStatusColors(statuses)` - Status-optimized colors
 - `getPriorityColors(priorities)` - Priority-optimized colors
-- `generateChartPalette(count, alpha)` - Chart.js compatible colors
+- `generateChartPalette(count)` - Chart.js compatible colors
 
 ## Optimized Method Structure
 
@@ -299,7 +301,7 @@ The three largest `app.js` methods are short orchestrators over focused helpers.
 
 **Field discovery** (`discoverAvailableFields`): loops over files, detects the BCF format per file, then per topic calls `discoverTopicFields` (standard fields), `discoverBCF30TopicFields` (3.0 only), `discoverViewpointFields` (uses `viewpointHasCoordinates`; adds the camera fields once any viewpoint has coordinates) and `discoverCommentFields`. `buildDiscoveryResult` turns the collected sets into the returned object.
 
-**Field selection UI** (`rebuildFieldSelectionUI`): after the guards and the field-count header, it calls one builder per category in display order: `buildTopicCategory`, `buildDatesAuthorsCategory`, `buildFileProjectCategory`, `buildCommentsCountsCategory`, `buildBCF30Category` and `buildViewpointCoordinatesCategory`. Each returns an element, or `null` when the category has nothing to show. Field IDs and labels live in the `FIELD_CATEGORY_DEFINITIONS` constant at the top of the file, and the camera field list in `VIEWPOINT_COORDINATE_FIELDS`. To add a field, add it to the matching definition and to discovery.
+**Field selection UI** (`rebuildFieldSelectionUI`): after the guards and the field-count header, it calls one builder per category in display order: `buildTopicCategory`, `buildDatesAuthorsCategory`, `buildFileProjectCategory`, `buildCommentsCountsCategory`, `buildBCF30Category` and `buildViewpointCoordinatesCategory`. Each returns an element, or `null` when the category has nothing to show. Field IDs and labels live in the `FIELD_CATEGORY_DEFINITIONS` constant at the top of the file, and the camera field list is `CoordinateUtils.COORDINATE_FIELDS`. `buildFieldCategory` is assembled from `createCategoryHeader`, `createCategoryLabel`, `createFieldItem` and `bindSectionCheckbox`. The export buttons in `index.html` sit inside `.field-categories`, so rebuilding removes them and `attachExportListeners` creates them again. To add a field, add it to the matching definition and to discovery.
 
 **Event wiring** (`setupEventListeners`): calls `setupFileInputListeners`, `setupProcessButtonListener`, `setupExportButtonListeners`, `setupFieldSelectionControlListeners` and `setupTabListeners`. Missing elements log a warning and are skipped, as before.
 
@@ -515,12 +517,9 @@ describe('CoordinateUtils', () => {
         expect(CoordinateUtils.formatCoordinate('123.456789')).toBe('123.457');
     });
     
-    test('hasCoordinateData detects coordinate availability', () => {
-        const topicWithCoords = { viewpoints: [{ cameraPosition: { x: 1, y: 2, z: 3 } }] };
-        const topicWithoutCoords = { viewpoints: [] };
-        
-        expect(CoordinateUtils.hasCoordinateData(topicWithCoords)).toBe(true);
-        expect(CoordinateUtils.hasCoordinateData(topicWithoutCoords)).toBe(false);
+    test('hasCameraData detects camera values', () => {
+        expect(CoordinateUtils.hasCameraData({ cameraPosition: { x: 1, y: 2, z: 3 } })).toBe(true);
+        expect(CoordinateUtils.hasCameraData({})).toBe(false);
     });
 });
 

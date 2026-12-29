@@ -6,6 +6,7 @@
  * - Loading the docx library on the first Word export
  * - Single-run text paragraph construction
  * - Base64 image data to byte array conversion
+ * - Saving a docx Document as a file download
  * - Centered image paragraphs with an "[Image not available]" fallback
  *
  * Usage:
@@ -208,6 +209,36 @@ class WordUtils {
         alignment: AlignmentType.CENTER,
         ...spacingOptions,
       });
+    }
+  }
+
+  /**
+   * Save a docx Document as a file download. Falls back to base64 output when
+   * the library cannot produce a Blob directly.
+   * @param {Object} doc - docx Document
+   * @param {string} filename - Output filename
+   * @returns {Promise<void>}
+   * @throws {Error} - If both ways of packing the document fail
+   */
+  static async downloadDocument(doc, filename) {
+    const { Packer } = window.docx;
+
+    try {
+      const blob = await Packer.toBlob(doc);
+      FileUtils.downloadBlob(blob, filename);
+    } catch (error) {
+      console.error('Error downloading Word document:', error);
+
+      try {
+        const base64String = await Packer.toBase64String(doc);
+        const blob = new Blob([this.base64ToBytes(base64String)], {
+          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        });
+        FileUtils.downloadBlob(blob, filename);
+      } catch (fallbackError) {
+        console.error('❌ Fallback download method also failed:', fallbackError);
+        throw new Error(`Word document generation failed: ${error.message}`);
+      }
     }
   }
 }

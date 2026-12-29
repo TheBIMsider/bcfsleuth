@@ -295,10 +295,7 @@ class ExcelExporter {
       ],
       selectedFields
     );
-    const sortedComments = topic.comments.sort(
-      (a, b) =>
-        new Date(a.date || '1970-01-01') - new Date(b.date || '1970-01-01')
-    );
+    const sortedComments = DateUtils.sortCommentsByDate(topic.comments);
     return [
       headerRow,
       ...sortedComments.map((comment, index) =>
@@ -906,15 +903,8 @@ class ExcelExporter {
    * Format reference links for Excel export
    */
   static formatReferenceLinksExcel(referenceLinks) {
-    if (!referenceLinks || referenceLinks.length === 0) {
-      return '';
-    }
-
-    // For Excel, use line breaks between multiple links for better readability
-    return referenceLinks
-      .filter((link) => link && link.trim())
-      .map((link) => link.trim())
-      .join('\n');
+    // One link per line reads better in a cell
+    return CSVExporter.formatReferenceLinks(referenceLinks, '\n');
   }
 
   /**
