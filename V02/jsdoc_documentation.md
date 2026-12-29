@@ -91,15 +91,6 @@ const CoordinateUtils = {
     },
 
     /**
-     * Checks if a topic contains any coordinate data
-     * @param {Object} topic - BCF topic object to check
-     * @returns {boolean} True if coordinate data is available
-     */
-    hasCoordinateData(topic) {
-        // Implementation...
-    },
-
-    /**
      * Checks whether a point has any component that is not null
      * @param {Object} point - Object holding the components (e.g. {X, Y, Z})
      * @param {string[]} keys - Component keys to test
@@ -111,7 +102,7 @@ const CoordinateUtils = {
 
     /**
      * Checks whether a single viewpoint carries any BCF or legacy coordinate data.
-     * Unlike hasCoordinateData, this tests one viewpoint, not a topic's primary one.
+     * Decides whether the viewpoint gets its own export row.
      * @param {Object} viewpoint - Parsed viewpoint
      * @returns {boolean} True if the viewpoint has any camera/coordinate data
      */
@@ -256,13 +247,12 @@ const ColorManager = {
     /**
      * Generates Chart.js compatible color palette
      * @param {number} count - Number of colors needed
-     * @param {number} alpha - Alpha transparency value (0-1)
-     * @returns {Array<string>} Array of rgba color strings for Chart.js
+     * @returns {Array<string>} Array of hex color strings for Chart.js
      * @example
-     * ColorManager.generateChartPalette(3, 0.8)
-     * // Returns ['rgba(231, 76, 60, 0.8)', 'rgba(52, 152, 219, 0.8)', ...]
+     * ColorManager.generateChartPalette(3)
+     * // Returns ['#2563eb', '#dc2626', '#16a34a']
      */
-    generateChartPalette(count, alpha) {
+    generateChartPalette(count) {
         // Implementation...
     }
 };
@@ -830,7 +820,7 @@ setupTabListeners() {
 }
 ```
 
-`discoverAvailableFields` orchestrates `discoverTopicFields`, `discoverBCF30TopicFields`, `discoverViewpointFields` (with `viewpointHasCoordinates`), `discoverCommentFields` and `buildDiscoveryResult`. `rebuildFieldSelectionUI` orchestrates `buildTopicCategory`, `buildDatesAuthorsCategory`, `buildFileProjectCategory`, `buildCommentsCountsCategory`, `buildBCF30Category` and `buildViewpointCoordinatesCategory`, which take `(discoveredFields, customData)` and return an element or `null`. All of them have JSDoc in the source. The top-level constants `VIEWPOINT_COORDINATE_FIELDS` and `FIELD_CATEGORY_DEFINITIONS` hold the camera field list and the category field ID/label pairs.
+`discoverAvailableFields` orchestrates `discoverTopicFields`, `discoverBCF30TopicFields`, `discoverViewpointFields` (with `viewpointHasCoordinates`), `discoverCommentFields` and `buildDiscoveryResult`. `rebuildFieldSelectionUI` orchestrates `buildTopicCategory`, `buildDatesAuthorsCategory`, `buildFileProjectCategory`, `buildCommentsCountsCategory`, `buildBCF30Category` and `buildViewpointCoordinatesCategory`, which take `(discoveredFields, customData)` and return an element or `null`. All of them have JSDoc in the source. The top-level constant `FIELD_CATEGORY_DEFINITIONS` holds the category field ID/label pairs; the camera field list is `CoordinateUtils.COORDINATE_FIELDS`.
 
 ## Phase 5 helpers (bcf-parser.js, advanced-preview.js, image-viewer.js)
 
@@ -934,3 +924,10 @@ jsdoc -c jsdoc.conf.json
 - **Professional Standards**: Industry-standard documentation practices
 
 This JSDoc documentation provides comprehensive coverage of all optimized methods and utility modules, enabling professional development practices and easier maintenance of the BCFSleuth codebase.
+
+## Shared helpers added by the refactor pass
+
+- `DateUtils.getDateStamp(date?)` returns a YYYY-MM-DD (UTC) stamp; `DateUtils.sortCommentsByDate(comments)` sorts in place, oldest first.
+- `WordUtils.downloadDocument(doc, filename)` saves a docx document, falling back to base64 packing.
+- `BCFParser.parseXml(xml)` parses XML text; bad XML yields a document holding a `parsererror` element.
+- `CSVExporter.formatReferenceLinks(links, separator)` is also used by the Excel export, with a line break as separator.

@@ -240,8 +240,7 @@ class ImageViewer {
           throw new Error('BCFParser not available');
         }
       } catch (error) {
-        console.warn('Error in lazy image extraction, using fallback:', error);
-        await this.fallbackImageExtraction(topicsNeedingExtraction);
+        console.warn('Error in lazy image extraction:', error);
       }
 
       this.reportUnreadableImages(topicsNeedingExtraction);
@@ -286,38 +285,6 @@ class ImageViewer {
 
     // Update topic with image count
     topic.imageCount = topic.viewpoints.filter((vp) => vp.hasImage).length;
-  }
-
-  /**
-   * Fallback image extraction method if BCFParser method isn't available
-   */
-  async fallbackImageExtraction(topics) {
-    let totalImagesExtracted = 0;
-
-    for (const topic of topics) {
-      if (!topic._imagesExtracted && topic._zipReference && topic._topicGuid) {
-        try {
-          // Call the image extraction method directly if available
-          if (
-            typeof BCFParser !== 'undefined' &&
-            BCFParser.extractViewpointImages
-          ) {
-            await BCFParser.extractViewpointImages(
-              topic._zipReference,
-              topic._topicGuid,
-              topic
-            );
-            topic._imagesExtracted = true;
-            totalImagesExtracted += topic.imageCount || 0;
-          }
-        } catch (error) {
-          console.warn(
-            `Error extracting images for topic ${topic.title}:`,
-            error
-          );
-        }
-      }
-    }
   }
 
   /**
@@ -999,88 +966,77 @@ class ImageViewer {
    * Supports: Esc (close), Arrow keys (navigate), +/- (zoom), F (fit), 0 (reset), Mouse wheel (zoom)
    */
   setupLightboxKeyboard() {
-    // Keyboard event handler
-    document.addEventListener('keydown', (e) => {
-      // Only handle keys when lightbox is open
-      const lightbox = document.getElementById('bcf-image-lightbox');
-      if (!lightbox || !lightbox.classList.contains('active')) {
-        return;
-      }
+    document.addEventListener('keydown', (e) => this.handleLightboxKeydown(e));
 
-      switch (e.key) {
-        case 'Escape':
-          this.closeLightbox();
-          break;
-        case 'Tab':
-          FocusUtils.trapTab(e, lightbox);
-          break;
-        case 'ArrowLeft':
-          e.preventDefault();
-          this.navigateLightbox(-1);
-          break;
-        case 'ArrowRight':
-          e.preventDefault();
-          this.navigateLightbox(1);
-          break;
-        case '+':
-        case '=':
-          e.preventDefault();
-          this.zoomImage('in');
-          break;
-        case '-':
-          e.preventDefault();
-          this.zoomImage('out');
-          break;
-        case '0':
-          e.preventDefault();
-          this.resetZoom();
-          break;
-        case 'f':
-        case 'F':
-          e.preventDefault();
-          this.fitToScreen();
-          break;
-      }
+    // passive: false allows preventDefault()
+    document.addEventListener('wheel', (e) => this.handleLightboxWheel(e), {
+      passive: false,
     });
+  }
 
-    // Mouse wheel zoom handler
-    document.addEventListener(
-      'wheel',
-      (e) => {
-        // Only handle wheel events when lightbox is open and over the image
-        const lightbox = document.getElementById('bcf-image-lightbox');
-        if (!lightbox || !lightbox.classList.contains('active')) {
-          return;
-        }
+  /**
+   * @returns {HTMLElement|null} The image lightbox if it is open
+   */
+  getOpenLightbox() {
+    const lightbox = document.getElementById('bcf-image-lightbox');
+    return lightbox?.classList.contains('active') ? lightbox : null;
+  }
 
-        // Check if mouse is over the image container
-        const imageContainer = document.querySelector(
-          '#bcf-image-lightbox .lightbox-image-container'
-        );
-        if (!imageContainer) return;
+  /**
+   * Keyboard shortcuts while the lightbox is open
+   * @param {KeyboardEvent} e
+   */
+  handleLightboxKeydown(e) {
+    const lightbox = this.getOpenLightbox();
+    if (!lightbox) return;
 
-        const rect = imageContainer.getBoundingClientRect();
-        const isOverImage =
-          e.clientX >= rect.left &&
-          e.clientX <= rect.right &&
-          e.clientY >= rect.top &&
-          e.clientY <= rect.bottom;
+    if (e.key === 'Escape') {
+      this.closeLightbox();
+      return;
+    }
+    if (e.key === 'Tab') {
+      FocusUtils.trapTab(e, lightbox);
+      return;
+    }
 
-        if (!isOverImage) return;
+    const shortcuts = {
+      ArrowLeft: () => this.navigateLightbox(-1),
+      ArrowRight: () => this.navigateLightbox(1),
+      '+': () => this.zoomImage('in'),
+      '=': () => this.zoomImage('in'),
+      '-': () => this.zoomImage('out'),
+      0: () => this.resetZoom(),
+      f: () => this.fitToScreen(),
+      F: () => this.fitToScreen(),
+    };
+    if (!Object.hasOwn(shortcuts, e.key)) return;
 
-        e.preventDefault();
+    e.preventDefault();
+    shortcuts[e.key]();
+  }
 
-        // Determine zoom direction (deltaY is negative for wheel up, positive for wheel down)
-        if (e.deltaY < 0) {
-          // Wheel up = zoom in
-          this.zoomImage('in');
-        } else {
-          // Wheel down = zoom out
-          this.zoomImage('out');
-        }
-      },
-      { passive: false }
-    ); // passive: false allows preventDefault()
+  /**
+   * Zoom with the mouse wheel while the pointer is over the image
+   * @param {WheelEvent} e
+   */
+  handleLightboxWheel(e) {
+    const imageContainer = this.getOpenLightbox()?.querySelector(
+      '.lightbox-image-container'
+    );
+    if (!imageContainer) return;
+
+    const rect = imageContainer.getBoundingClientRect();
+    const isOverImage =
+      e.clientX >= rect.left &&
+      e.clientX <= rect.right &&
+      e.clientY >= rect.top &&
+      e.clientY <= rect.bottom;
+    if (!isOverImage) return;
+
+    e.preventDefault();
+
+    // deltaY is negative for wheel up
+    this.zoomImage(e.deltaY < 0 ? 'in' : 'out');
   }
 
   /**
@@ -1390,7 +1346,7 @@ class ImageViewer {
     const projectName = PDFUtils.sanitizeFilename(image.projectName || 'BCF');
     const topicTitle = PDFUtils.sanitizeFilename(image.title || 'Topic');
     const viewpointIndex = image.viewpointIndex || '1';
-    const date = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    const date = DateUtils.getDateStamp(); // YYYY-MM-DD
 
     // Determine file extension from MIME type
     const extension = this.getFileExtensionFromMimeType(image.imageType);
@@ -1612,7 +1568,7 @@ class ImageViewer {
 
     // Generate ZIP filename
     const projectName = this.getCommonProjectName();
-    const date = new Date().toISOString().split('T')[0];
+    const date = DateUtils.getDateStamp();
     const zipFilename = `${projectName}_BCF_Images_${date}.zip`;
 
     FileUtils.downloadBlob(zipBlob, zipFilename);
@@ -1837,7 +1793,7 @@ class ImageViewer {
       const filename = PDFUtils.generatePDFFilename(
         this.getCommonProjectName(),
         layout,
-        new Date().toISOString().split('T')[0]
+        DateUtils.getDateStamp()
       );
       pdf.save(filename);
 
@@ -1885,7 +1841,7 @@ class ImageViewer {
 
       // Generate filename and download
       const filename = this.generateWordFilename(layout);
-      await this.downloadWordDocument(wordDoc, filename);
+      await WordUtils.downloadDocument(wordDoc, filename);
 
       // Hide progress and show success
       this.hideDownloadProgress();
@@ -2508,53 +2464,6 @@ class ImageViewer {
 
     return elements;
   }
-
-  /**
-   * Download Word document - Fixed for browser environment
-   * @param {Object} doc - Word document object
-   * @param {string} filename - Output filename
-   */
-  async downloadWordDocument(doc, filename) {
-    try {
-      const { Packer } = window.docx;
-
-
-      // FIXED: Use toBlob instead of toBuffer for browser compatibility
-      const blob = await Packer.toBlob(doc);
-      FileUtils.downloadBlob(blob, filename);
-    } catch (error) {
-      console.error('Error downloading Word document:', error);
-
-      // Try fallback method if toBlob fails
-      try {
-        const { Packer } = window.docx;
-
-        // Alternative: Use base64 output
-        const base64String = await Packer.toBase64String(doc);
-
-        // Convert base64 to blob
-        const byteCharacters = atob(base64String);
-        const byteNumbers = new Array(byteCharacters.length);
-
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-
-        const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], {
-          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        });
-
-        FileUtils.downloadBlob(blob, filename);
-      } catch (fallbackError) {
-        console.error(
-          '❌ Fallback download method also failed:',
-          fallbackError
-        );
-        throw new Error(`Word document generation failed: ${error.message}`);
-      }
-    }
-  }
   /**
    * Generate Word document filename
    * @param {string} layout - Layout type
@@ -2562,7 +2471,7 @@ class ImageViewer {
    */
   generateWordFilename(layout) {
     const projectName = PDFUtils.sanitizeFilename(this.getCommonProjectName());
-    const date = new Date().toISOString().split('T')[0];
+    const date = DateUtils.getDateStamp();
     const layoutName = layout.charAt(0).toUpperCase() + layout.slice(1);
 
     return `${projectName}_BCF_${layoutName}_Report_${date}.docx`;
@@ -2641,82 +2550,22 @@ class ImageViewer {
   }
 
   /**
-   * Generate grid layout PDF (4 images per page) - Clean Working Version
+   * Generate grid layout PDF (4 images per page)
    * @returns {jsPDF} - PDF document
    */
   async generateGridPDFReport() {
-
     const jsPDF = window.jspdf.jsPDF;
     const pdf = new jsPDF('portrait', 'mm', 'a4');
+    const images = this.filteredImages;
+    const imagesPerPage = 4; // 2 x 2 grid
 
-    // Use filtered images directly
-    const imagesToUse = this.filteredImages;
-
-
-    // Add standardized cover page
     this.addPDFCoverPage(pdf, 'Grid');
 
-    // Page setup for grid layout
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-
-    // Grid layout configuration
-    const margin = 15;
-    const usableWidth = pageWidth - 2 * margin;
-    const usableHeight = pageHeight - 2 * margin;
-
-    const imagesPerRow = 2;
-    const imagesPerCol = 2;
-    const imagesPerPage = imagesPerRow * imagesPerCol; // 4 images per page
-
-    const imageWidth = (usableWidth - 10) / imagesPerRow; // 10mm gap between images
-    const imageHeight = (usableHeight - 40) / imagesPerCol; // Reserve space for page header
-
-    // Process images in 2x2 grid pages
-    for (let i = 0; i < imagesToUse.length; i += imagesPerPage) {
-      // Add new page for each set of images
+    for (let i = 0; i < images.length; i += imagesPerPage) {
       pdf.addPage();
-
-      // Update progress
-      this.updateDownloadProgress(
-        i + 1,
-        imagesToUse.length,
-        'Creating grid pages...'
-      );
-
-      // Add page header
-      const currentPageNumber = Math.floor(i / imagesPerPage) + 1;
-      pdf.setFontSize(14);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text(`Images Page ${currentPageNumber}`, pageWidth / 2, margin + 10, {
-        align: 'center',
-      });
-
-      // Add separator line under header
-      pdf.setLineWidth(0.5);
-      pdf.line(margin, margin + 15, pageWidth - margin, margin + 15);
-
-      // Add images in 2x2 grid
-      for (let j = 0; j < imagesPerPage && i + j < imagesToUse.length; j++) {
-        const image = imagesToUse[i + j];
-        const row = Math.floor(j / imagesPerRow);
-        const col = j % imagesPerRow;
-
-        // Calculate position
-        const x = margin + col * (imageWidth + 10);
-        const y = margin + 25 + row * (imageHeight + 15);
-
-
-        await this.addImageToPDF(
-          pdf,
-          image,
-          x,
-          y,
-          imageWidth,
-          imageHeight - 20, // Reserve space for metadata text
-          true // Use compact metadata for grid layout
-        );
-      }
+      this.updateDownloadProgress(i + 1, images.length, 'Creating grid pages...');
+      this.addGridPageHeader(pdf, Math.floor(i / imagesPerPage) + 1);
+      await this.addGridPageImages(pdf, images.slice(i, i + imagesPerPage));
 
       // Small delay to keep UI responsive
       if (i % (imagesPerPage * 3) === 0) {
@@ -2725,6 +2574,54 @@ class ImageViewer {
     }
 
     return pdf;
+  }
+
+  /**
+   * Page title and separator line of a grid page
+   * @param {jsPDF} pdf - PDF document
+   * @param {number} pageNumber - 1-based number of the image page
+   */
+  addGridPageHeader(pdf, pageNumber) {
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const margin = 15;
+
+    pdf.setFontSize(14);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text(`Images Page ${pageNumber}`, pageWidth / 2, margin + 10, {
+      align: 'center',
+    });
+
+    pdf.setLineWidth(0.5);
+    pdf.line(margin, margin + 15, pageWidth - margin, margin + 15);
+  }
+
+  /**
+   * Place up to four images on the current page, two per row
+   * @param {jsPDF} pdf - PDF document
+   * @param {Array} pageImages - Images for this page
+   * @returns {Promise<void>}
+   */
+  async addGridPageImages(pdf, pageImages) {
+    const margin = 15;
+    const usableWidth = pdf.internal.pageSize.getWidth() - 2 * margin;
+    const usableHeight = pdf.internal.pageSize.getHeight() - 2 * margin;
+    const imageWidth = (usableWidth - 10) / 2; // 10mm gap between images
+    const imageHeight = (usableHeight - 40) / 2; // Reserve space for page header
+
+    for (const [j, image] of pageImages.entries()) {
+      const x = margin + (j % 2) * (imageWidth + 10);
+      const y = margin + 25 + Math.floor(j / 2) * (imageHeight + 15);
+
+      await this.addImageToPDF(
+        pdf,
+        image,
+        x,
+        y,
+        imageWidth,
+        imageHeight - 20, // Reserve space for metadata text
+        true // Use compact metadata for grid layout
+      );
+    }
   }
 
   /**

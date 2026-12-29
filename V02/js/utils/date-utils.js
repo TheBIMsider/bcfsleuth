@@ -9,6 +9,28 @@
 
 class DateUtils {
   /**
+   * YYYY-MM-DD (UTC) stamp used in export filenames and report titles
+   * @param {Date} [date] - Defaults to now
+   * @returns {string}
+   */
+  static getDateStamp(date = new Date()) {
+    return date.toISOString().split('T')[0];
+  }
+
+  /**
+   * Sort comments oldest first, in place. A comment without a date counts as
+   * the oldest.
+   * @param {Array<Object>} comments - Parsed comments
+   * @returns {Array<Object>} The same array
+   */
+  static sortCommentsByDate(comments) {
+    return comments.sort(
+      (a, b) =>
+        new Date(a.date || '1970-01-01') - new Date(b.date || '1970-01-01')
+    );
+  }
+
+  /**
    * Turn a BCF date string into a Date. A value with no time (YYYY-MM-DD) means
    * that day here: JavaScript would read it as UTC midnight, which is still the
    * day before west of UTC. A time without an offset is already read as local.

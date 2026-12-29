@@ -225,55 +225,6 @@ class CoordinateUtils {
   }
 
   /**
-   * Get camera type from primary viewpoint
-   * @param {Object} topic - BCF topic object
-   * @returns {string} - Camera type or empty string
-   */
-  static getPrimaryCameraType(topic) {
-    const primaryViewpoint = this.getPrimaryViewpoint(topic);
-
-    if (!primaryViewpoint) {
-      return '';
-    }
-
-    return primaryViewpoint.cameraType || '';
-  }
-
-  /**
-   * Get FieldOfView from primary viewpoint (perspective cameras)
-   * @param {Object} topic - BCF topic object
-   * @returns {string} - Formatted FieldOfView value or empty string
-   */
-  static getPrimaryFieldOfView(topic) {
-    const primaryViewpoint = this.getPrimaryViewpoint(topic);
-
-    if (!primaryViewpoint) {
-      return '';
-    }
-
-    const fieldOfView =
-      primaryViewpoint.FieldOfView || primaryViewpoint.fieldOfView;
-    return this.formatCoordinate(fieldOfView);
-  }
-
-  /**
-   * Get ViewToWorldScale from primary viewpoint (orthogonal cameras)
-   * @param {Object} topic - BCF topic object
-   * @returns {string} - Formatted ViewToWorldScale value or empty string
-   */
-  static getPrimaryViewToWorldScale(topic) {
-    const primaryViewpoint = this.getPrimaryViewpoint(topic);
-
-    if (!primaryViewpoint) {
-      return '';
-    }
-
-    const scale =
-      primaryViewpoint.ViewToWorldScale || primaryViewpoint.viewToWorldScale;
-    return this.formatCoordinate(scale);
-  }
-
-  /**
    * Check whether a point has any component with a value
    * @param {Object} point - Object holding the components (e.g. {X, Y, Z})
    * @param {string[]} keys - Component keys to test
@@ -285,8 +236,7 @@ class CoordinateUtils {
 
   /**
    * Check whether a single viewpoint carries any BCF or legacy coordinate data.
-   * Unlike hasCoordinateData (which inspects a topic's primary viewpoint), this
-   * tests one viewpoint and decides whether it gets its own export row.
+   * Decides whether the viewpoint gets its own export row.
    * @param {Object} viewpoint - Parsed viewpoint
    * @returns {boolean} - True if the viewpoint has any camera/coordinate data
    */
@@ -303,52 +253,6 @@ class CoordinateUtils {
       this.hasAnyComponent(viewpoint.cameraPosition, lower) ||
       this.hasAnyComponent(viewpoint.cameraTarget, lower)
     );
-  }
-
-  /**
-   * Check if topic has any coordinate data in its viewpoints
-   * @param {Object} topic - BCF topic object
-   * @returns {boolean} - True if coordinate data is available
-   */
-  static hasCoordinateData(topic) {
-    const primaryViewpoint = this.getPrimaryViewpoint(topic);
-
-    if (!primaryViewpoint) {
-      return false;
-    }
-
-    // Check for any coordinate-related fields
-    const coordinateFields = [
-      'cameraType',
-      'CameraViewPoint',
-      'CameraDirection',
-      'CameraUpVector',
-      'cameraPosition',
-      'cameraTarget',
-      'cameraDirection',
-      'cameraUpVector',
-      'FieldOfView',
-      'ViewToWorldScale',
-    ];
-
-    return coordinateFields.some((field) => {
-      const fieldValue = primaryViewpoint[field];
-      if (!fieldValue) return false;
-
-      // For objects with x,y,z properties
-      if (typeof fieldValue === 'object' && fieldValue !== null) {
-        return (
-          fieldValue.x !== undefined ||
-          fieldValue.y !== undefined ||
-          fieldValue.z !== undefined
-        );
-      }
-
-      // For scalar values
-      return (
-        fieldValue !== null && fieldValue !== undefined && fieldValue !== ''
-      );
-    });
   }
 }
 

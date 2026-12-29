@@ -155,10 +155,7 @@ class CSVExporter {
       return [];
     }
 
-    const sortedComments = topic.comments.sort(
-      (a, b) =>
-        new Date(a.date || '1970-01-01') - new Date(b.date || '1970-01-01')
-    );
+    const sortedComments = DateUtils.sortCommentsByDate(topic.comments);
     return sortedComments.map((comment, index) => ({
       rowType: 'comment',
       topicNumber: `${topicNumber}.${index + 1}`,
@@ -457,21 +454,6 @@ class CSVExporter {
     return csvRow;
   }
 
-  static getLatestComment(comments) {
-    if (!comments || comments.length === 0) {
-      return null;
-    }
-
-    // Sort comments by date (most recent first)
-    const sortedComments = comments
-      .filter((comment) => comment.date)
-      .sort((a, b) => new Date(b.date) - new Date(a.date));
-
-    return sortedComments.length > 0
-      ? sortedComments[0]
-      : comments[comments.length - 1];
-  }
-
   static formatLabels(labels) {
     if (!labels || labels.length === 0) {
       return '';
@@ -513,56 +495,19 @@ class CSVExporter {
     return str;
   }
 
-  // Future method for generating summary statistics
-  static generateSummary(bcfDataArray) {
-    const summary = {
-      totalFiles: bcfDataArray.length,
-      totalTopics: 0,
-      totalComments: 0,
-      statusBreakdown: {},
-      priorityBreakdown: {},
-      authorBreakdown: {},
-    };
-
-    bcfDataArray.forEach((bcfData) => {
-      bcfData.topics.forEach((topic) => {
-        summary.totalTopics++;
-        summary.totalComments += topic.comments ? topic.comments.length : 0;
-
-        // Count statuses
-        const status = topic.topicStatus || 'Unknown';
-        summary.statusBreakdown[status] =
-          (summary.statusBreakdown[status] || 0) + 1;
-
-        // Count priorities
-        const priority = topic.priority || 'Unknown';
-        summary.priorityBreakdown[priority] =
-          (summary.priorityBreakdown[priority] || 0) + 1;
-
-        // Count authors
-        const author = topic.creationAuthor || 'Unknown';
-        summary.authorBreakdown[author] =
-          (summary.authorBreakdown[author] || 0) + 1;
-      });
-    });
-
-    return summary;
-  }
-
   /**
    * Format reference links for CSV export
    * BCF 3.0 can have multiple reference links per topic
    */
-  static formatReferenceLinks(referenceLinks) {
+  static formatReferenceLinks(referenceLinks, separator = '; ') {
     if (!referenceLinks || referenceLinks.length === 0) {
       return '';
     }
 
-    // Join multiple links with semicolon separator
     return referenceLinks
       .filter((link) => link && link.trim())
       .map((link) => link.trim())
-      .join('; ');
+      .join(separator);
   }
 
   /**

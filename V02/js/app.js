@@ -1,27 +1,4 @@
 // BCFSleuth - Main Application Logic
-// Camera fields offered once any viewpoint has coordinates (BCF names first,
-// then the legacy names kept for backward compatibility)
-const VIEWPOINT_COORDINATE_FIELDS = [
-  'cameraType',
-  'CameraViewPointX',
-  'CameraViewPointY',
-  'CameraViewPointZ',
-  'CameraDirectionX',
-  'CameraDirectionY',
-  'CameraDirectionZ',
-  'CameraUpVectorX',
-  'CameraUpVectorY',
-  'CameraUpVectorZ',
-  'FieldOfView',
-  'ViewToWorldScale',
-  'cameraPosX',
-  'cameraPosY',
-  'cameraPosZ',
-  'cameraTargetX',
-  'cameraTargetY',
-  'cameraTargetZ',
-];
-
 // Field ID/label pairs for each field selection category
 const FIELD_CATEGORY_DEFINITIONS = {
   topic: [
@@ -195,8 +172,8 @@ class BCFSleuthApp {
   }
 
   /**
-   * Attaches the select all / clear all / essential buttons and the change
-   * handlers of any field checkboxes already in the DOM.
+   * Attaches the select all / clear all / essential buttons. Checkbox change
+   * handlers are added by attachFieldSelectionListeners.
    */
   setupFieldSelectionControlListeners() {
     const selectAllBtn = document.getElementById('select-all-fields');
@@ -217,19 +194,6 @@ class BCFSleuthApp {
         this.selectEssentialFields.bind(this)
       );
     }
-
-    const fieldCheckboxes = document.querySelectorAll(
-      '.field-item input[type="checkbox"]'
-    );
-
-    fieldCheckboxes.forEach((checkbox) => {
-      if (checkbox) {
-        checkbox.addEventListener(
-          'change',
-          this.updateFieldSelection.bind(this)
-        );
-      }
-    });
   }
 
   /**
@@ -398,10 +362,6 @@ class BCFSleuthApp {
 
     // Rebuild the entire field selection UI based on discovered data
     this.rebuildFieldSelectionUI(discoveredFields, customFieldData);
-
-    // Store custom data for potential future use
-    this.customFieldData = customFieldData;
-    this.discoveredFields = discoveredFields;
 
     this.debugLog(
       `Dynamic field detection complete: ${discoveredFields.total} fields available`
@@ -601,7 +561,7 @@ class BCFSleuthApp {
 
     // Viewpoint coordinates are available in all BCF versions
     if (topic.viewpoints.some((vp) => this.viewpointHasCoordinates(vp))) {
-      VIEWPOINT_COORDINATE_FIELDS.forEach((field) =>
+      CoordinateUtils.COORDINATE_FIELDS.forEach((field) =>
         discoveredFields.metadata.add(field)
       );
     }
@@ -836,7 +796,7 @@ class BCFSleuthApp {
    */
   buildViewpointCoordinatesCategory(discoveredFields, customData) {
     const coordinateFields = discoveredFields.metadata.filter((field) =>
-      VIEWPOINT_COORDINATE_FIELDS.includes(field)
+      CoordinateUtils.COORDINATE_FIELDS.includes(field)
     );
 
     this.debugLog('🎯 Coordinate fields found:', coordinateFields);
@@ -869,16 +829,52 @@ class BCFSleuthApp {
     this.updateFieldSelection();
   }
 
+  /**
+   * Builds one field category: a header with a section checkbox, then one
+   * checkbox per available field
+   * @param {string} categoryName - Heading text
+   * @param {string[]} availableFields - Discovered field IDs
+   * @param {Object} customData - Custom field data for the label indicators
+   * @param {Array<{id: string, label: string}>} fieldDefinitions - Fields in display order
+   * @returns {HTMLElement}
+   */
   buildFieldCategory(
     categoryName,
     availableFields,
     customData,
     fieldDefinitions
   ) {
+    const fields = fieldDefinitions.filter((def) =>
+      availableFields.includes(def.id)
+    );
     const categoryDiv = document.createElement('div');
     categoryDiv.className = 'field-category';
 
-    // Create header with section-level checkbox
+    const { headerDiv, sectionCheckbox } = this.createCategoryHeader(
+      categoryName,
+      fields.length
+    );
+    categoryDiv.appendChild(headerDiv);
+
+    const gridDiv = document.createElement('div');
+    gridDiv.className = 'field-grid';
+    fields.forEach((fieldDef) => {
+      gridDiv.appendChild(this.createFieldItem(fieldDef, customData));
+    });
+    categoryDiv.appendChild(gridDiv);
+
+    this.bindSectionCheckbox(sectionCheckbox, gridDiv);
+
+    return categoryDiv;
+  }
+
+  /**
+   * Builds a category header: section checkbox, name and field count
+   * @param {string} categoryName - Heading text
+   * @param {number} fieldCount - Number of fields in the category
+   * @returns {{headerDiv: HTMLElement, sectionCheckbox: HTMLInputElement}}
+   */
+  createCategoryHeader(categoryName, fieldCount) {
     const headerDiv = document.createElement('div');
     headerDiv.className = 'category-header';
     headerDiv.style.cssText = `
@@ -892,7 +888,6 @@ class BCFSleuthApp {
       border: 1px solid #e5e7eb;
     `;
 
-    // Section checkbox
     const sectionCheckbox = document.createElement('input');
     sectionCheckbox.type = 'checkbox';
     sectionCheckbox.id = `section-${categoryName
@@ -905,9 +900,24 @@ class BCFSleuthApp {
       cursor: pointer;
     `;
 
-    // Section label
+    headerDiv.appendChild(sectionCheckbox);
+    headerDiv.appendChild(
+      this.createCategoryLabel(categoryName, sectionCheckbox.id, fieldCount)
+    );
+
+    return { headerDiv, sectionCheckbox };
+  }
+
+  /**
+   * Builds the label of a section checkbox, with the field count
+   * @param {string} categoryName - Heading text
+   * @param {string} checkboxId - ID of the section checkbox
+   * @param {number} fieldCount - Number of fields in the category
+   * @returns {HTMLLabelElement}
+   */
+  createCategoryLabel(categoryName, checkboxId, fieldCount) {
     const sectionLabel = document.createElement('label');
-    sectionLabel.setAttribute('for', sectionCheckbox.id);
+    sectionLabel.setAttribute('for', checkboxId);
     sectionLabel.style.cssText = `
       font-weight: 600;
       color: #374151;
@@ -917,10 +927,6 @@ class BCFSleuthApp {
     `;
     sectionLabel.textContent = categoryName;
 
-    // Field count indicator
-    const fieldCount = fieldDefinitions.filter((def) =>
-      availableFields.includes(def.id)
-    ).length;
     const countSpan = document.createElement('span');
     countSpan.className = 'section-field-count';
     countSpan.style.cssText = `
@@ -932,84 +938,64 @@ class BCFSleuthApp {
     countSpan.textContent = `(${fieldCount} fields)`;
     sectionLabel.appendChild(countSpan);
 
-    headerDiv.appendChild(sectionCheckbox);
-    headerDiv.appendChild(sectionLabel);
-    categoryDiv.appendChild(headerDiv);
+    return sectionLabel;
+  }
 
-    const gridDiv = document.createElement('div');
-    gridDiv.className = 'field-grid';
+  /**
+   * Builds one field checkbox with its label. All fields start checked;
+   * rebuildFieldSelectionUI() updates counts once all categories exist.
+   * @param {{id: string, label: string}} fieldDef - Field definition
+   * @param {Object} customData - Custom field data for the label indicator
+   * @returns {HTMLElement}
+   */
+  createFieldItem(fieldDef, customData) {
+    const fieldItem = document.createElement('div');
+    fieldItem.className = 'field-item';
 
-    fieldDefinitions.forEach((fieldDef) => {
-      if (availableFields.includes(fieldDef.id)) {
-        const fieldItem = document.createElement('div');
-        fieldItem.className = 'field-item';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.id = `field-${fieldDef.id}`;
+    checkbox.checked = true;
 
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.id = `field-${fieldDef.id}`;
+    const label = document.createElement('label');
+    label.setAttribute('for', checkbox.id);
 
-        // Check ALL fields by default; rebuildFieldSelectionUI() updates counts once all categories exist
-        checkbox.checked = true;
+    const customIndicator =
+      customData && this.getCustomIndicator(fieldDef.id, customData);
+    label.innerHTML = customIndicator
+      ? `${fieldDef.label} ${customIndicator}`
+      : fieldDef.label;
 
-        const label = document.createElement('label');
-        label.setAttribute('for', `field-${fieldDef.id}`);
+    fieldItem.appendChild(checkbox);
+    fieldItem.appendChild(label);
+    return fieldItem;
+  }
 
-        // Add custom indicators
-        let labelText = fieldDef.label;
-        if (customData) {
-          const customIndicator = this.getCustomIndicator(
-            fieldDef.id,
-            customData
-          );
-          if (customIndicator) {
-            labelText += ` ${customIndicator}`;
-          }
-        }
-        label.innerHTML = labelText;
+  /**
+   * Keeps a section checkbox and the field checkboxes under it in step
+   * @param {HTMLInputElement} sectionCheckbox - Checkbox in the category header
+   * @param {HTMLElement} gridDiv - Container of the category's field checkboxes
+   */
+  bindSectionCheckbox(sectionCheckbox, gridDiv) {
+    const fieldCheckboxes = gridDiv.querySelectorAll('input[type="checkbox"]');
+    const updateState = () =>
+      this.updateSectionCheckboxState(sectionCheckbox, fieldCheckboxes);
 
-        fieldItem.appendChild(checkbox);
-        fieldItem.appendChild(label);
-        gridDiv.appendChild(fieldItem);
-      }
-    });
-
-    categoryDiv.appendChild(gridDiv);
-
-    // Add event listener for section-level checkbox
     sectionCheckbox.addEventListener('change', (e) => {
       const isChecked = e.target.checked;
-      const categoryCheckboxes = gridDiv.querySelectorAll(
-        'input[type="checkbox"]'
-      );
-
-      // Update all checkboxes in this category
-      categoryCheckboxes.forEach((checkbox) => {
+      fieldCheckboxes.forEach((checkbox) => {
         checkbox.checked = isChecked;
       });
-
-      // Update the main field selection
       this.updateFieldSelection();
-
-      // Update the section checkbox state based on individual checkboxes
-      this.updateSectionCheckboxState(sectionCheckbox, categoryCheckboxes);
+      updateState();
     });
 
-    // Add event listeners to individual checkboxes to update section state
-    const individualCheckboxes = gridDiv.querySelectorAll(
-      'input[type="checkbox"]'
-    );
-    individualCheckboxes.forEach((checkbox) => {
-      checkbox.addEventListener('change', () => {
-        this.updateSectionCheckboxState(sectionCheckbox, individualCheckboxes);
-      });
+    fieldCheckboxes.forEach((checkbox) => {
+      checkbox.addEventListener('change', updateState);
     });
 
-    // Set initial section checkbox state
-    setTimeout(() => {
-      this.updateSectionCheckboxState(sectionCheckbox, individualCheckboxes);
-    }, 100);
-
-    return categoryDiv;
+    // Set the initial state once the category is in the DOM
+    setTimeout(updateState, 100);
   }
 
   /**
@@ -1094,10 +1080,7 @@ class BCFSleuthApp {
     document
       .querySelectorAll('.field-item input[type="checkbox"]')
       .forEach((checkbox) => {
-        // Create a bound function reference to avoid duplicate listeners
-        const boundHandler = this.updateFieldSelection.bind(this);
-        checkbox.removeEventListener('change', boundHandler);
-        checkbox.addEventListener('change', boundHandler);
+        checkbox.addEventListener('change', this.updateFieldSelection.bind(this));
       });
 
     // Trigger initial field selection update to count the pre-checked essential fields
@@ -1393,47 +1376,13 @@ class BCFSleuthApp {
     }
   }
 
+  /**
+   * Fills the results section from the parsed files and shows it
+   */
   async displayResults() {
     if (this.parsedData.length === 0) return;
 
-    // Calculate summary stats
-    let totalTopics = 0;
-    let projectNames = new Set();
-    let bcfVersions = new Set();
-
-    this.parsedData.forEach((data) => {
-      totalTopics += data.topics.length;
-      if (data.project.name) projectNames.add(data.project.name);
-      if (data.version) bcfVersions.add(data.version);
-    });
-
-    // Update summary info with safety checks
-    const projectNameElement = document.getElementById('project-name');
-    const bcfVersionElement = document.getElementById('bcf-version');
-    const topicCountElement = document.getElementById('topic-count');
-    const filesProcessedElement = document.getElementById('files-processed');
-
-    if (projectNameElement) {
-      projectNameElement.textContent =
-        projectNames.size === 1
-          ? Array.from(projectNames)[0]
-          : `${projectNames.size} projects`;
-    }
-
-    if (bcfVersionElement) {
-      bcfVersionElement.textContent =
-        bcfVersions.size === 1
-          ? Array.from(bcfVersions)[0]
-          : Array.from(bcfVersions).join(', ');
-    }
-
-    if (topicCountElement) {
-      topicCountElement.textContent = totalTopics;
-    }
-
-    if (filesProcessedElement) {
-      filesProcessedElement.textContent = this.parsedData.length;
-    }
+    this.updateProjectSummary();
 
     // Update field selection UI with discovered custom data
     this.updateFieldSelectionWithCustomData();
@@ -1447,31 +1396,65 @@ class BCFSleuthApp {
       exportExcelButton.textContent = 'Download Excel';
     }
 
-    // Display preview data
+    await this.updateResultViews();
+
+    this.showSection('results-section');
+
+    // Attach export button listeners now that the UI is built
+    this.attachExportListeners();
+  }
+
+  /**
+   * Writes project name, BCF version, topic count and file count to the header
+   */
+  updateProjectSummary() {
+    let totalTopics = 0;
+    const projectNames = new Set();
+    const bcfVersions = new Set();
+
+    this.parsedData.forEach((data) => {
+      totalTopics += data.topics.length;
+      if (data.project.name) projectNames.add(data.project.name);
+      if (data.version) bcfVersions.add(data.version);
+    });
+
+    const setText = (id, value) => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = value;
+    };
+
+    setText(
+      'project-name',
+      projectNames.size === 1
+        ? Array.from(projectNames)[0]
+        : `${projectNames.size} projects`
+    );
+    setText('bcf-version', Array.from(bcfVersions).join(', '));
+    setText('topic-count', totalTopics);
+    setText('files-processed', this.parsedData.length);
+  }
+
+  /**
+   * Passes the parsed data to the preview, image viewer and analytics
+   * @returns {Promise<void>}
+   */
+  async updateResultViews() {
     this.displayPreviewTable();
     if (this.advancedPreview) {
       this.advancedPreview.initialize();
       this.advancedPreview.updateData(this.parsedData);
     }
 
-    // Store parsed data for lazy image loading
-    // Don't extract images yet - this happens when Image Viewer tab is clicked
+    // Images are not extracted until the Image Viewer tab is opened
     if (this.imageViewer) {
       this.imageViewer.initialize();
-      // Store data but don't extract images yet
       this.imageViewer.parsedData = this.parsedData;
     }
 
-    // Initialize Analytics Dashboard with parsed data
     if (this.analyticsDashboard) {
       this.analyticsDashboard.initialize();
       await this.analyticsDashboard.updateData(this.parsedData);
     }
-
-    this.showSection('results-section');
-
-    // Attach export button listeners now that the UI is built
-    this.attachExportListeners();
   }
 
   /**
@@ -1817,7 +1800,7 @@ class BCFSleuthApp {
 
     // Get current date and time
     const now = new Date();
-    const date = now.toISOString().split('T')[0]; // YYYY-MM-DD
+    const date = DateUtils.getDateStamp(now); // YYYY-MM-DD
     const time = now.toTimeString().slice(0, 8).replace(/:/g, '-'); // HH-MM-SS
 
     // Replace template variables
