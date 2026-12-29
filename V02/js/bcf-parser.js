@@ -215,8 +215,8 @@ class BCFParser {
 
         // Enhanced format detection with multiple validation methods
         if (versionId.startsWith('3.')) {
-          // Verify BCF 3.0 with additional structure checks
-          const confirmed3_0 = await this.confirmBCF30Format(zip);
+          // Trust the declared version unless the structure is clearly 2.x
+          const confirmed3_0 = await this.confirmBCF30Format(zip, true);
           if (confirmed3_0) {
             bcfData.bcfFormat = '3.0';
             this.debugLog('✅ BCF 3.0 format confirmed:', versionId);
@@ -1056,6 +1056,9 @@ class BCFParser {
         'ModifiedBy',
         'LastModifiedBy',
       ]),
+      // BCF 2.0 only: VerbalStatus is the topic-style status, Status is free text.
+      // 2.1 and 3.0 have neither, so this stays '' there.
+      status: this.getDirectChildText(commentEl, ['VerbalStatus', 'Status']),
       // Store custom fields for comments
       _customFields: {},
     };
@@ -1607,9 +1610,21 @@ class BCFParser {
    * @returns {string} - Trimmed text of the first non-empty match, or ''
    */
   static getTopicChildText(topicElement, fieldNames) {
-    if (!topicElement) return '';
+    return this.getDirectChildText(topicElement, fieldNames);
+  }
+
+  /**
+   * Read the text of a named direct child element, trying names in order.
+   * Used for fields that a nested element of the same name would otherwise
+   * shadow, such as a comment's own Status versus a Status inside its Viewpoint.
+   * @param {Element|null} parentElement - Element whose direct children are read
+   * @param {string[]} fieldNames - Element names to try, in priority order
+   * @returns {string} - Trimmed text of the first non-empty match, or ''
+   */
+  static getDirectChildText(parentElement, fieldNames) {
+    if (!parentElement) return '';
     for (const fieldName of fieldNames) {
-      const text = topicElement
+      const text = parentElement
         .querySelector(`:scope > ${fieldName}`)
         ?.textContent?.trim();
       if (text) return text;
@@ -1828,8 +1843,14 @@ class BCFParser {
    * - ProjectInfo instead of ProjectExtension
    * - documents.xml file presence
    * - Enhanced topic structures
+   *
+   * @param {Object} zip - Loaded BCF archive
+   * @param {boolean} [declaredAs30=false] - True if bcf.version says 3.x. All 3.0
+   * indicators are optional, so such a file stays 3.0 unless its project file
+   * has the 2.x structure. Otherwise a positive indicator is required.
+   * @returns {Promise<boolean>} True if the file should be read as BCF 3.0
    */
-  static async confirmBCF30Format(zip) {
+  static async confirmBCF30Format(zip, declaredAs30 = false) {
     try {
       // Indicator 1: Check for documents.xml (BCF 3.0 feature)
       const documentsFile = zip.file('documents.xml');
@@ -1859,6 +1880,8 @@ class BCFParser {
         }
       }
 
+      if (declaredAs30) return true;
+
       // Indicator 3: Check for BCF 3.0 topic features (ServerAssignedId)
       const topicIndicators = await this.checkForBCF30TopicFeatures(zip);
       if (topicIndicators) {
@@ -1871,7 +1894,7 @@ class BCFParser {
       return false;
     } catch (error) {
       console.warn('❌ Error during BCF 3.0 confirmation:', error);
-      return false; // Safe fallback to BCF 2.x
+      return declaredAs30;
     }
   }
 
@@ -1903,12 +1926,10 @@ class BCFParser {
           return true;
         }
 
-        // Look for multiple ReferenceLink elements (BCF 3.0 allows multiple)
-        const referenceLinks = doc.querySelectorAll('Topic > ReferenceLink');
-        if (referenceLinks.length > 1) {
-          this.debugLog(
-            '🔗 Found multiple ReferenceLink elements - BCF 3.0 feature'
-          );
+        // Only BCF 3.0 wraps links in ReferenceLinks. Several direct
+        // ReferenceLink elements prove nothing, because 2.1 allows them too.
+        if (doc.querySelector('Topic > ReferenceLinks')) {
+          this.debugLog('🔗 Found ReferenceLinks wrapper - BCF 3.0 feature');
           return true;
         }
       }
@@ -2074,8 +2095,11 @@ class BCFParser {
         }
       }
 
-      // Extract multiple ReferenceLinks (BCF 3.0: now supports multiple vs single)
-      const referenceLinks = doc.querySelectorAll('Topic > ReferenceLink');
+      // BCF 3.0 wraps links in ReferenceLinks. The direct 2.x-style form is also
+      // accepted for files that don't follow the 3.0 schema.
+      const referenceLinks = doc.querySelectorAll(
+        'Topic > ReferenceLinks > ReferenceLink, Topic > ReferenceLink'
+      );
       if (referenceLinks.length > 0) {
         topic.referenceLinks = Array.from(referenceLinks)
           .map((link) => link.textContent?.trim() || '')
@@ -2119,21 +2143,22 @@ class BCFParser {
           description: '',
         };
 
-        // Extract DocumentGuid or Url (mutually exclusive in BCF 3.0)
-        const documentGuidAttr = docRefElement.getAttribute('DocumentGuid');
-        const urlAttr = docRefElement.getAttribute('Url');
+        // BCF 3.0 defines DocumentGuid, Url and Description as child elements.
+        // Attributes are read for files that don't follow the schema.
+        const readValue = (name) =>
+          this.getDirectChildText(docRefElement, [name]) ||
+          docRefElement.getAttribute(name) ||
+          '';
 
-        if (documentGuidAttr) {
-          documentRef.documentGuid = documentGuidAttr;
-        } else if (urlAttr) {
-          documentRef.url = urlAttr;
+        // DocumentGuid and Url are mutually exclusive in BCF 3.0
+        const documentGuid = readValue('DocumentGuid');
+        if (documentGuid) {
+          documentRef.documentGuid = documentGuid;
+        } else {
+          documentRef.url = readValue('Url');
         }
 
-        // Extract description
-        const descriptionAttr = docRefElement.getAttribute('Description');
-        if (descriptionAttr) {
-          documentRef.description = descriptionAttr;
-        }
+        documentRef.description = readValue('Description');
 
         // Only add document references with meaningful data
         if (documentRef.guid || documentRef.documentGuid || documentRef.url) {
