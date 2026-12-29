@@ -1056,6 +1056,9 @@ class BCFParser {
         'ModifiedBy',
         'LastModifiedBy',
       ]),
+      // BCF 2.0 only: VerbalStatus is the topic-style status, Status is free text.
+      // 2.1 and 3.0 have neither, so this stays '' there.
+      status: this.getDirectChildText(commentEl, ['VerbalStatus', 'Status']),
       // Store custom fields for comments
       _customFields: {},
     };
@@ -1607,9 +1610,21 @@ class BCFParser {
    * @returns {string} - Trimmed text of the first non-empty match, or ''
    */
   static getTopicChildText(topicElement, fieldNames) {
-    if (!topicElement) return '';
+    return this.getDirectChildText(topicElement, fieldNames);
+  }
+
+  /**
+   * Read the text of a named direct child element, trying names in order.
+   * Used for fields that a nested element of the same name would otherwise
+   * shadow, such as a comment's own Status versus a Status inside its Viewpoint.
+   * @param {Element|null} parentElement - Element whose direct children are read
+   * @param {string[]} fieldNames - Element names to try, in priority order
+   * @returns {string} - Trimmed text of the first non-empty match, or ''
+   */
+  static getDirectChildText(parentElement, fieldNames) {
+    if (!parentElement) return '';
     for (const fieldName of fieldNames) {
-      const text = topicElement
+      const text = parentElement
         .querySelector(`:scope > ${fieldName}`)
         ?.textContent?.trim();
       if (text) return text;
