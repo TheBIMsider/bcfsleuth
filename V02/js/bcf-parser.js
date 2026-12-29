@@ -215,8 +215,8 @@ class BCFParser {
 
         // Enhanced format detection with multiple validation methods
         if (versionId.startsWith('3.')) {
-          // Verify BCF 3.0 with additional structure checks
-          const confirmed3_0 = await this.confirmBCF30Format(zip);
+          // Trust the declared version unless the structure is clearly 2.x
+          const confirmed3_0 = await this.confirmBCF30Format(zip, true);
           if (confirmed3_0) {
             bcfData.bcfFormat = '3.0';
             this.debugLog('✅ BCF 3.0 format confirmed:', versionId);
@@ -1843,8 +1843,14 @@ class BCFParser {
    * - ProjectInfo instead of ProjectExtension
    * - documents.xml file presence
    * - Enhanced topic structures
+   *
+   * @param {Object} zip - Loaded BCF archive
+   * @param {boolean} [declaredAs30=false] - True if bcf.version says 3.x. All 3.0
+   * indicators are optional, so such a file stays 3.0 unless its project file
+   * has the 2.x structure. Otherwise a positive indicator is required.
+   * @returns {Promise<boolean>} True if the file should be read as BCF 3.0
    */
-  static async confirmBCF30Format(zip) {
+  static async confirmBCF30Format(zip, declaredAs30 = false) {
     try {
       // Indicator 1: Check for documents.xml (BCF 3.0 feature)
       const documentsFile = zip.file('documents.xml');
@@ -1874,6 +1880,8 @@ class BCFParser {
         }
       }
 
+      if (declaredAs30) return true;
+
       // Indicator 3: Check for BCF 3.0 topic features (ServerAssignedId)
       const topicIndicators = await this.checkForBCF30TopicFeatures(zip);
       if (topicIndicators) {
@@ -1886,7 +1894,7 @@ class BCFParser {
       return false;
     } catch (error) {
       console.warn('❌ Error during BCF 3.0 confirmation:', error);
-      return false; // Safe fallback to BCF 2.x
+      return declaredAs30;
     }
   }
 
