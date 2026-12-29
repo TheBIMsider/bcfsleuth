@@ -1631,6 +1631,18 @@ class ImageViewer {
   }
 
   /**
+   * Get the project name as written in the BCF file, for report text
+   * @returns {string} - Project name or 'Mixed Projects'
+   */
+  getProjectDisplayName() {
+    const projectNames = [
+      ...new Set(this.filteredImages.map((img) => img.projectName)),
+    ];
+
+    return projectNames.length === 1 ? projectNames[0] : 'Mixed Projects';
+  }
+
+  /**
    * Get common project name for ZIP filename
    * @returns {string} - Project name or 'Mixed_Projects'
    */
@@ -2620,7 +2632,7 @@ class ImageViewer {
 
 
     // Add standardized cover page
-    PDFUtils.addStandardizedCoverPage(pdf, 'Grid');
+    this.addPDFCoverPage(pdf, 'Grid');
 
     // Page setup for grid layout
     const pageWidth = pdf.internal.pageSize.getWidth();
@@ -2696,16 +2708,32 @@ class ImageViewer {
   /**
    * Initialize PDF document with cover page
    * @param {string} reportType - Type of report for cover page
+   * @param {Object} [stats] - Statistics to print on the cover page
    * @returns {Object} - Initialized jsPDF object
    */
-  initializePDFDocument(reportType) {
+  initializePDFDocument(reportType, stats = null) {
     const jsPDF = window.jspdf.jsPDF;
     const pdf = new jsPDF('portrait', 'mm', 'a4');
 
-    // Add standardized cover page
-    PDFUtils.addStandardizedCoverPage(pdf, reportType);
+    this.addPDFCoverPage(pdf, reportType, stats);
 
     return pdf;
+  }
+
+  /**
+   * Add the cover page for the images currently shown
+   * @param {Object} pdf - jsPDF document object
+   * @param {string} reportType - Type of report for the title
+   * @param {Object} [stats] - Statistics to print below the image count
+   */
+  addPDFCoverPage(pdf, reportType, stats = null) {
+    PDFUtils.addStandardizedCoverPage(
+      pdf,
+      reportType,
+      this.filteredImages.length,
+      this.getProjectDisplayName(),
+      stats
+    );
   }
 
   /**
@@ -3011,7 +3039,10 @@ class ImageViewer {
     const imagesToUse = this.filteredImages;
 
     // Initialize PDF document with cover page
-    const pdf = this.initializePDFDocument('Executive');
+    const pdf = this.initializePDFDocument(
+      'Executive',
+      this.calculateImageStatistics()
+    );
 
     // Add summary pages with progress tracking
     await this.addSummaryPagesWithProgress(pdf, imagesToUse);
