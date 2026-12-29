@@ -718,6 +718,8 @@ class BCFSleuthApp {
 
     // Select all fields by default for better UX; runs once now that every category is in the DOM
     this.selectAllFields();
+    // Viewpoint coordinates are off by default, so undo the select-all for that section only
+    this.uncheckViewpointCoordinates();
 
     // Re-attach event listeners to new checkboxes
     this.attachFieldSelectionListeners();
@@ -841,21 +843,30 @@ class BCFSleuthApp {
 
     if (coordinateFields.length === 0) return null;
 
-    const coordinatesCategory = this.buildFieldCategory(
+    return this.buildFieldCategory(
       'Viewpoint Coordinates',
       coordinateFields,
       customData,
       FIELD_CATEGORY_DEFINITIONS.viewpointCoordinates
     );
+  }
 
-    // Uncheck these by default
-    coordinatesCategory
-      .querySelectorAll('input[type="checkbox"]')
-      .forEach((checkbox) => {
-        checkbox.checked = false;
-      });
+  /**
+   * Unchecks the Viewpoint Coordinates fields and syncs their section checkbox.
+   * Runs after the select-all in rebuildFieldSelectionUI(), which would otherwise
+   * re-check them. Select All still selects them when the user clicks it.
+   */
+  uncheckViewpointCoordinates() {
+    const sectionCheckbox = document.getElementById('section-viewpoint-coordinates');
+    const categoryDiv = sectionCheckbox?.closest('.field-category');
+    if (!categoryDiv) return;
 
-    return coordinatesCategory;
+    const checkboxes = categoryDiv.querySelectorAll('.field-item input[type="checkbox"]');
+    checkboxes.forEach((checkbox) => {
+      checkbox.checked = false;
+    });
+    this.updateSectionCheckboxState(sectionCheckbox, checkboxes);
+    this.updateFieldSelection();
   }
 
   buildFieldCategory(
