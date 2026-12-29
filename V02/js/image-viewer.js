@@ -1658,7 +1658,8 @@ class ImageViewer {
   }
 
   /**
-   * Show download progress indicator
+   * Show download progress indicator as a modal dialog. Focus moves to Cancel,
+   * Escape cancels and Tab stays inside until it is hidden.
    * @param {number} current - Current progress count
    * @param {number} total - Total items
    * @param {string} message - Progress message
@@ -1668,10 +1669,10 @@ class ImageViewer {
     this.hideDownloadProgress();
 
     const progressHTML = `
-      <div id="download-progress" class="download-progress-overlay">
+      <div id="download-progress" class="download-progress-overlay" role="dialog" aria-modal="true" aria-labelledby="download-progress-title">
         <div class="download-progress-modal">
-          <h3>Download Progress</h3>
-          <div class="progress-bar">
+          <h3 id="download-progress-title">Download Progress</h3>
+          <div class="progress-bar" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${current}">
             <div class="progress-fill" style="width: ${
               (current / total) * 100
             }%"></div>
@@ -1686,10 +1687,20 @@ class ImageViewer {
       </div>
     `;
 
+    this.progressOpener = document.activeElement;
     document.body.insertAdjacentHTML('beforeend', progressHTML);
-    document
-      .querySelector('#download-progress [data-download-cancel]')
-      .addEventListener('click', () => this.cancelDownload());
+    const overlay = document.getElementById('download-progress');
+    const cancelButton = overlay.querySelector('[data-download-cancel]');
+    cancelButton.addEventListener('click', () => this.cancelDownload());
+
+    // On the document, so keys still arrive after a click on dialog text
+    // has moved focus to the body
+    this.progressKeyHandler = (e) => {
+      if (e.key === 'Escape') this.cancelDownload();
+      else if (e.key === 'Tab') FocusUtils.trapTab(e, overlay);
+    };
+    document.addEventListener('keydown', this.progressKeyHandler);
+    cancelButton.focus();
   }
 
   /**
@@ -1699,8 +1710,13 @@ class ImageViewer {
    * @param {string} message - Progress message
    */
   updateDownloadProgress(current, total, message = 'Downloading...') {
-    const progressFill = document.querySelector('.progress-fill');
-    const progressText = document.querySelector('.progress-text');
+    const overlay = document.getElementById('download-progress');
+    const progressBar = overlay?.querySelector('.progress-bar');
+    const progressFill = overlay?.querySelector('.progress-fill');
+    const progressText = overlay?.querySelector('.progress-text');
+
+    progressBar?.setAttribute('aria-valuemax', total);
+    progressBar?.setAttribute('aria-valuenow', current);
 
     if (progressFill) {
       progressFill.style.width = `${(current / total) * 100}%`;
@@ -1712,13 +1728,17 @@ class ImageViewer {
   }
 
   /**
-   * Hide download progress indicator
+   * Hide download progress indicator and return focus to the element that had
+   * it before the progress dialog opened. Does nothing if none is showing.
    */
   hideDownloadProgress() {
     const progress = document.getElementById('download-progress');
-    if (progress) {
-      progress.remove();
-    }
+    if (!progress) return;
+
+    progress.remove();
+    document.removeEventListener('keydown', this.progressKeyHandler);
+    this.progressOpener?.focus();
+    this.progressOpener = null;
   }
 
   /**
