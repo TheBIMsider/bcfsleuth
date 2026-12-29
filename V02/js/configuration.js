@@ -346,15 +346,17 @@ class ConfigurationManager {
     , 'success');
   }
 
-  deleteTemplate(templateId) {
+  async deleteTemplate(templateId) {
     const template = this.templates.find((t) => t.id === templateId);
     if (!template) return;
 
-    if (
-      confirm(
-        `Are you sure you want to delete the template "${template.name}"?`
-      )
-    ) {
+    const confirmed = await DialogUtils.confirm({
+      title: 'Delete template',
+      message: `Are you sure you want to delete the template "${template.name}"?`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (confirmed) {
       this.templates = this.templates.filter((t) => t.id !== templateId);
       this.saveToStorage();
       this.displayTemplates();
@@ -442,10 +444,14 @@ class ConfigurationManager {
     this.app.showUserFeedback('Preferences saved successfully!', 'success');
   }
 
-  resetPreferences() {
-    if (
-      confirm('Are you sure you want to reset all preferences to defaults?')
-    ) {
+  async resetPreferences() {
+    const confirmed = await DialogUtils.confirm({
+      title: 'Reset preferences',
+      message: 'Are you sure you want to reset all preferences to defaults?',
+      confirmLabel: 'Reset',
+      danger: true,
+    });
+    if (confirmed) {
       this.preferences = { ...this.defaultPreferences };
       this.saveToStorage();
       this.loadPreferencesIntoUI();
@@ -525,7 +531,7 @@ class ConfigurationManager {
     if (this.processingHistory.length === 0) {
       historyContainer.innerHTML = `
         <div class="empty-state">
-          <p>No processing history yet. Process some BCF files to see history.</p>
+          <p>No processing history yet. Export to CSV or Excel to record history.</p>
         </div>
       `;
       return;
@@ -566,8 +572,14 @@ class ConfigurationManager {
     historyContainer.innerHTML = historyHtml;
   }
 
-  clearHistory() {
-    if (confirm('Are you sure you want to clear all processing history?')) {
+  async clearHistory() {
+    const confirmed = await DialogUtils.confirm({
+      title: 'Clear history',
+      message: 'Are you sure you want to clear all processing history?',
+      confirmLabel: 'Clear History',
+      danger: true,
+    });
+    if (confirmed) {
       this.processingHistory = [];
       this.saveToStorage();
       this.displayHistory();
@@ -660,10 +672,10 @@ class ConfigurationManager {
     }
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const importData = JSON.parse(e.target.result);
-        this.processImportedTemplates(importData);
+        await this.processImportedTemplates(importData);
       } catch (error) {
         console.error('Import parsing error:', error);
         this.app.showUserFeedback(
@@ -679,7 +691,7 @@ class ConfigurationManager {
     reader.readAsText(file);
   }
 
-  processImportedTemplates(importData) {
+  async processImportedTemplates(importData) {
     // Validate import data structure
     if (!this.validateImportData(importData)) {
       return;
@@ -689,7 +701,7 @@ class ConfigurationManager {
     const conflicts = this.checkForTemplateConflicts(importedTemplates);
 
     if (conflicts.length > 0) {
-      this.handleImportConflicts(conflicts, importedTemplates);
+      await this.handleImportConflicts(conflicts, importedTemplates);
     } else {
       this.performTemplateImport(importedTemplates);
     }
@@ -750,28 +762,38 @@ class ConfigurationManager {
     return conflicts;
   }
 
-  handleImportConflicts(conflicts, allImportedTemplates) {
+  /**
+   * Asks how to handle templates whose names already exist, then imports
+   * @param {Array} conflicts - Entries of { imported, existing }
+   * @param {Array} allImportedTemplates - Every template in the import file
+   * @returns {Promise<void>}
+   */
+  async handleImportConflicts(conflicts, allImportedTemplates) {
     const conflictNames = conflicts.map((c) => c.imported.name).join(', ');
     const newTemplates = allImportedTemplates.filter(
       (imported) =>
         !conflicts.some((conflict) => conflict.imported.name === imported.name)
     );
 
-    const message =
-      `Template name conflicts detected:\n\n` +
-      `Conflicting templates: ${conflictNames}\n\n` +
-      `Options:\n` +
-      `• Import New Only (${newTemplates.length} templates)\n` +
-      `• Rename Conflicts (import all with auto-rename)\n` +
-      `• Cancel Import\n\n` +
-      `What would you like to do?`;
+    const userChoice = await DialogUtils.choose({
+      title: 'Template name conflicts',
+      message:
+        `Conflicting templates: ${conflictNames}\n\n` +
+        'Choose how to import the file. Cancel imports nothing.',
+      choices: [
+        {
+          value: 'new',
+          label: `Import New Only (${newTemplates.length})`,
+        },
+        {
+          value: 'rename',
+          label: 'Rename Conflicts',
+        },
+      ],
+      cancelLabel: 'Cancel Import',
+    });
 
-    const userChoice = prompt(
-      message +
-        `\nEnter: 'new' (import new only), 'rename' (auto-rename conflicts), or 'cancel':`
-    );
-
-    switch (userChoice?.toLowerCase()) {
+    switch (userChoice) {
       case 'new':
         if (newTemplates.length > 0) {
           this.performTemplateImport(newTemplates);
@@ -797,7 +819,6 @@ class ConfigurationManager {
         this.performTemplateImport(renamedTemplates);
         break;
 
-      case 'cancel':
       default:
         break;
     }
@@ -1098,12 +1119,15 @@ class ConfigurationManager {
     }
   }
 
-  cancelEdit() {
-    if (
-      confirm(
-        'Are you sure you want to cancel editing? Any changes will be lost.'
-      )
-    ) {
+  async cancelEdit() {
+    const confirmed = await DialogUtils.confirm({
+      title: 'Cancel editing',
+      message: 'Are you sure you want to cancel editing? Any changes will be lost.',
+      confirmLabel: 'Discard Changes',
+      cancelLabel: 'Keep Editing',
+      danger: true,
+    });
+    if (confirmed) {
       this.exitEditMode();
     }
   }

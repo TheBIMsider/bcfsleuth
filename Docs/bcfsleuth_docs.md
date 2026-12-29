@@ -246,10 +246,11 @@ Processing typically takes less than 2 seconds per file.
    - Apply standardized field selections across projects
 
 #### Processing History
-1. **Track Activity**: View all processed files and export operations
-2. **Review Metrics**: See processing times, file sizes, and export counts
+1. **Track Activity**: View your recent CSV and Excel exports
+2. **Review Details**: See topic, comment and field counts, export format, template and date
 3. **Export History**: Download your processing history as CSV
 4. **Manage Sessions**: Clear history or manage storage as needed
+5. **Privacy**: History is stored only in this browser and holds file names, project names and counts
 
 ### Tips for Best Results
 
@@ -445,9 +446,9 @@ BCFSleuth operates with complete client-side processing:
 - **Multi-Format Export**: Text, PDF, and Word output options with coordinate data
 
 ### Processing History
-- **Comprehensive Tracking**: All file processing including coordinate extraction recorded
-- **Detailed Metrics**: File sizes, processing times, export counts, coordinate field usage
-- **Export Capability**: History available as CSV with coordinate processing details
+- **Export Tracking**: Each CSV and Excel export is recorded
+- **Recorded Details**: File name, project name, topic, comment and field counts, export format, template and date
+- **Export Capability**: History available as CSV
 - **Session Persistence**: Maintains coordinate preferences between browser sessions
 
 ### Viewpoint Coordinate Features
@@ -508,10 +509,11 @@ BCFSleuth operates with complete client-side processing:
 - Each topic needs its own folder at the top level of the ZIP, containing a `markup.bcf` file. BCF expects the folder name to be a GUID, but BCFSleuth also loads folders with other names
 - A warning that topics were skipped gives the file name and the number of topics left out, because `markup.bcf` is missing, is not valid XML or could not be read. Check the source file before relying on the report
 - A "no topics found" warning means the file held no readable topics. A common cause is a ZIP with all the topic folders inside one parent folder: zip the folders themselves instead
+- A warning about viewpoint files, snapshot images or comments files gives the file name and a count. The topics still load, but those coordinates, images or comments are missing from reports. Snapshot files that are present but damaged are reported when you open the Image Viewer
 
 **Large Files**
 - BCFSleuth asks before loading a file that is over 500 MB, or whose contents unpack to more than 1 GB. The whole file and its snapshots are held in browser memory, so it may be slow, or the tab may freeze or crash
-- Select OK to load it anyway, or Cancel to skip that file. Other selected files are still processed
+- Select Load Anyway to load it, or Skip File to leave it out. Other selected files are still processed
 - For very large exports, split the BCF into smaller files
 - The limits apply to each file, so many large files selected together can still use a lot of memory
 
