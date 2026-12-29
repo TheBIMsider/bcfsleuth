@@ -716,6 +716,9 @@ class BCFSleuthApp {
       if (category) fieldCategories.appendChild(category);
     });
 
+    // Select all fields by default for better UX; runs once now that every category is in the DOM
+    this.selectAllFields();
+
     // Re-attach event listeners to new checkboxes
     this.attachFieldSelectionListeners();
 
@@ -934,12 +937,8 @@ class BCFSleuthApp {
         checkbox.type = 'checkbox';
         checkbox.id = `field-${fieldDef.id}`;
 
-        // Check ALL fields by default (changed from essential only)
+        // Check ALL fields by default; rebuildFieldSelectionUI() updates counts once all categories exist
         checkbox.checked = true;
-        // Trigger initial field selection update to count the pre-checked essential fields
-        this.updateFieldSelection();
-        // Select all fields by default for better UX
-        this.selectAllFields();
 
         const label = document.createElement('label');
         label.setAttribute('for', `field-${fieldDef.id}`);
@@ -1247,6 +1246,9 @@ class BCFSleuthApp {
         `Processing ${file.name} (${i + 1}/${this.selectedFiles.length})...`,
         true
       );
+      // Yield to the event loop so the status text paints before parsing starts.
+      // A timeout rather than requestAnimationFrame: rAF pauses in background tabs and would stall the batch
+      await new Promise((resolve) => setTimeout(resolve, 0));
       await this.processFile(file);
     }
 
@@ -1272,9 +1274,6 @@ class BCFSleuthApp {
       );
       this.parsedData.push(bcfData);
       this.reportTopicIssues(bcfData);
-
-      // Small delay to show progress
-      await new Promise((resolve) => setTimeout(resolve, 500));
     } catch (error) {
       // The parser has already logged the error to the console
       this.showUserFeedback(`${file.name}: ${error.message}`, 'error');
@@ -1430,79 +1429,6 @@ class BCFSleuthApp {
 
     // Attach export button listeners now that the UI is built
     this.attachExportListeners();
-
-    // FINAL VALIDATION: Test coordinate field availability
-    this.validateCoordinateFieldImplementation();
-  }
-
-  /**
-   * Validate that coordinate fields are properly implemented
-   * This helps debug any remaining issues
-   */
-  validateCoordinateFieldImplementation() {
-    if (!window.BCF_DEBUG_MODE) return;
-
-    this.debugLog('🔍 FINAL VALIDATION: Coordinate Field Implementation');
-
-    // Check UI field discovery
-    const coordinateCheckboxes = document.querySelectorAll(
-      'input[id*="Camera"], input[id*="FieldOfView"], input[id*="ViewToWorldScale"], input[id*="cameraPos"], input[id*="cameraTarget"]'
-    );
-    this.debugLog(
-      `✅ Found ${coordinateCheckboxes.length} coordinate checkboxes in UI`
-    );
-
-    // Check parsed data
-    let totalTopicsWithCoordinates = 0;
-    let totalViewpointsWithCoordinates = 0;
-
-    this.parsedData.forEach((bcfData) => {
-      bcfData.topics.forEach((topic) => {
-        if (topic.viewpoints && topic.viewpoints.length > 0) {
-          const coordinateViewpoints = topic.viewpoints.filter(
-            (vp) => vp.cameraType || vp.CameraViewPoint || vp.cameraPosition
-          );
-
-          if (coordinateViewpoints.length > 0) {
-            totalTopicsWithCoordinates++;
-            totalViewpointsWithCoordinates += coordinateViewpoints.length;
-          }
-        }
-      });
-    });
-
-    this.debugLog('✅ Coordinate data summary:', {
-      topicsWithCoordinates: totalTopicsWithCoordinates,
-      viewpointsWithCoordinates: totalViewpointsWithCoordinates,
-      coordinateFieldsInUI: coordinateCheckboxes.length,
-      implementationComplete:
-        coordinateCheckboxes.length >= 18 && totalViewpointsWithCoordinates > 0,
-    });
-
-    // Test field mapping
-    const mapping = this.getFieldMapping();
-    const coordinateFieldMappings = Object.keys(mapping).filter(
-      (key) =>
-        key.includes('Camera') ||
-        key.includes('FieldOfView') ||
-        key.includes('ViewToWorldScale') ||
-        key.includes('cameraPos') ||
-        key.includes('cameraTarget')
-    );
-
-    this.debugLog('✅ Field mapping validation:', {
-      coordinateFieldMappings: coordinateFieldMappings.length,
-      mappingComplete: coordinateFieldMappings.length >= 18,
-    });
-
-    if (
-      coordinateCheckboxes.length >= 18 &&
-      coordinateFieldMappings.length >= 18
-    ) {
-      this.debugLog('✅ Coordinate field implementation validated');
-    } else {
-      console.warn('⚠️ Coordinate field implementation may be incomplete');
-    }
   }
 
   /**
