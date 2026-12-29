@@ -83,6 +83,7 @@ class AnalyticsDashboard {
     if (dateRangeFilter) {
       dateRangeFilter.addEventListener('change', (e) => {
         this.filters.dateRange = e.target.value;
+        this.clearCustomReport();
         this.applyFilters();
       });
     }
@@ -138,6 +139,11 @@ class AnalyticsDashboard {
       );
     }
 
+    // Delegated, because the checkboxes are rebuilt each time the builder opens
+    document
+      .getElementById('report-field-grid')
+      ?.addEventListener('change', () => this.clearCustomReport());
+
     this.bindChartLightboxActions();
   }
 
@@ -180,6 +186,9 @@ class AnalyticsDashboard {
     }
 
     try {
+      // Newly processed files arrive as a new array; revisiting the tab does not
+      if (this.allData !== parsedData) this.clearCustomReport();
+
       // Store the data for analysis
       this.allData = parsedData;
 
@@ -1400,6 +1409,7 @@ class AnalyticsDashboard {
     if (container) {
       container.style.display = 'block';
       this.populateReportFields();
+      this.clearCustomReport(); // The checkboxes start unticked again
 
       // Scroll to the builder
       container.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1470,24 +1480,39 @@ class AnalyticsDashboard {
     const clearAllBtn = document.getElementById('report-clear-all');
 
     if (selectAllBtn) {
-      selectAllBtn.addEventListener('click', () => {
-        document
-          .querySelectorAll('#report-field-grid input[type="checkbox"]')
-          .forEach((checkbox) => {
-            checkbox.checked = true;
-          });
-      });
+      selectAllBtn.addEventListener('click', () =>
+        this.setAllReportFields(true)
+      );
     }
 
     if (clearAllBtn) {
-      clearAllBtn.addEventListener('click', () => {
-        document
-          .querySelectorAll('#report-field-grid input[type="checkbox"]')
-          .forEach((checkbox) => {
-            checkbox.checked = false;
-          });
-      });
+      clearAllBtn.addEventListener('click', () =>
+        this.setAllReportFields(false)
+      );
     }
+  }
+
+  /**
+   * Tick or untick every report field. Setting `checked` from code fires no
+   * change event, so stale results are cleared here.
+   * @param {boolean} checked - True to tick every field
+   */
+  setAllReportFields(checked) {
+    document
+      .querySelectorAll('#report-field-grid input[type="checkbox"]')
+      .forEach((checkbox) => {
+        if (checkbox.checked !== checked) this.clearCustomReport();
+        checkbox.checked = checked;
+      });
+  }
+
+  /**
+   * Remove the custom report results once they no longer match the filters or
+   * ticked fields, so export asks for a new report
+   */
+  clearCustomReport() {
+    const results = document.getElementById('custom-report-results');
+    if (results) results.innerHTML = '';
   }
 
   /**
