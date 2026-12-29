@@ -616,32 +616,34 @@ class BCFParser {
       }
     });
 
-    // Method 2: Check for Labels as direct children with different structures
-    // Some BCF tools store labels differently
-    const labelsContainer = doc.querySelector('Labels, TopicLabels');
-    if (labelsContainer) {
-      // Check for direct text content (some tools use this format)
-      const directLabels = labelsContainer.textContent?.trim();
-      if (directLabels && !topic.labels.length) {
-        // Split by common delimiters and clean up
-        const labelArray = directLabels
-          .split(/[,;|]/)
-          .map((label) => label.trim())
-          .filter((label) => label.length > 0);
-
-        if (labelArray.length > 0) {
-          topic.labels.push(...labelArray);
-        }
-      }
-
-      // Method 3: Check for attribute-based labels (some BCF variants)
-      const labelValue =
-        labelsContainer.getAttribute('value') ||
-        labelsContainer.getAttribute('Label');
-      if (labelValue && !topic.labels.length) {
-        topic.labels.push(labelValue.trim());
-      }
+    // Method 2: BCF 2.0 and 2.1 repeat <Labels>text</Labels>, one per label, so
+    // every occurrence has to be read
+    if (!topic.labels.length) {
+      doc.querySelectorAll('Labels, TopicLabels').forEach((element) => {
+        topic.labels.push(...this.readLabelElement(element));
+      });
     }
+  }
+
+  /**
+   * Read the labels held by one Labels element that has no Label children
+   * @param {Element} element - A Labels or TopicLabels element
+   * @returns {string[]} - Labels from its text (some tools delimit several),
+   *   or else from its value/Label attribute
+   */
+  static readLabelElement(element) {
+    const fromText = (element.textContent || '')
+      .split(/[,;|]/)
+      .map((label) => label.trim())
+      .filter((label) => label.length > 0);
+    if (fromText.length > 0) return fromText;
+
+    const fromAttribute = (
+      element.getAttribute('value') ||
+      element.getAttribute('Label') ||
+      ''
+    ).trim();
+    return fromAttribute ? [fromAttribute] : [];
   }
 
   /**
