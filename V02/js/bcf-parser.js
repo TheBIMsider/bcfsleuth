@@ -741,60 +741,60 @@ class BCFParser {
   ) {
     const topic = {
       guid: topicGuid,
-      title: this.getElementTextWithAliases(doc, ['Title', 'Subject', 'Name']),
-      topicStatus: this.getTopicStatusWithAliases(topicElement, doc),
-      topicType: this.getTopicTypeWithAliases(topicElement, doc),
-      priority: this.getElementTextWithAliases(doc, [
+      title: this.getTopicChildText(topicElement, ['Title', 'Subject', 'Name']),
+      topicStatus: this.getTopicStatusWithAliases(topicElement),
+      topicType: this.getTopicTypeWithAliases(topicElement),
+      priority: this.getTopicChildText(topicElement, [
         'Priority',
         'Importance',
         'Severity',
       ]),
-      description: this.getElementTextWithAliases(doc, [
+      description: this.getTopicChildText(topicElement, [
         'Description',
         'Details',
         'Notes',
       ]),
-      creationDate: this.getElementTextWithAliases(doc, [
+      creationDate: this.getTopicChildText(topicElement, [
         'CreationDate',
         'Created',
         'DateCreated',
       ]),
-      creationAuthor: this.getElementTextWithAliases(doc, [
+      creationAuthor: this.getTopicChildText(topicElement, [
         'CreationAuthor',
         'Author',
         'CreatedBy',
         'Creator',
       ]),
-      modifiedDate: this.getElementTextWithAliases(doc, [
+      modifiedDate: this.getTopicChildText(topicElement, [
         'ModifiedDate',
         'Modified',
         'LastModified',
         'DateModified',
       ]),
-      modifiedAuthor: this.getElementTextWithAliases(doc, [
+      modifiedAuthor: this.getTopicChildText(topicElement, [
         'ModifiedAuthor',
         'ModifiedBy',
         'LastModifiedBy',
       ]),
-      dueDate: this.getElementTextWithAliases(doc, [
+      dueDate: this.getTopicChildText(topicElement, [
         'DueDate',
         'Due',
         'Deadline',
         'TargetDate',
       ]),
-      assignedTo: this.getElementTextWithAliases(doc, [
+      assignedTo: this.getTopicChildText(topicElement, [
         'AssignedTo',
         'Assigned',
         'Owner',
         'Responsible',
       ]),
-      stage: this.getElementTextWithAliases(doc, [
+      stage: this.getTopicChildText(topicElement, [
         'Stage',
         'Phase',
         'Step',
         'Milestone',
       ]),
-      topicIndex: this.getElementTextWithAliases(doc, [
+      topicIndex: this.getTopicChildText(topicElement, [
         'Index',
         'TopicIndex',
         'Number',
@@ -1618,7 +1618,26 @@ class BCFParser {
     return '';
   }
 
-  static getTopicStatusWithAliases(topicElement, doc) {
+  /**
+   * Read a topic field from the Topic element's direct children only.
+   * A document-wide search would let a comment's Author or ModifiedDate, or a
+   * header or document reference's Description, fill a topic that lacks its own.
+   * @param {Element|null} topicElement - The Topic element from markup.bcf
+   * @param {string[]} fieldNames - Element names to try, in priority order
+   * @returns {string} - Trimmed text of the first non-empty match, or ''
+   */
+  static getTopicChildText(topicElement, fieldNames) {
+    if (!topicElement) return '';
+    for (const fieldName of fieldNames) {
+      const text = topicElement
+        .querySelector(`:scope > ${fieldName}`)
+        ?.textContent?.trim();
+      if (text) return text;
+    }
+    return '';
+  }
+
+  static getTopicStatusWithAliases(topicElement) {
     // Try attribute first (most common)
     if (topicElement) {
       const statusAttr =
@@ -1629,7 +1648,7 @@ class BCFParser {
     }
 
     // Try as elements
-    return this.getElementTextWithAliases(doc, [
+    return this.getTopicChildText(topicElement, [
       'TopicStatus',
       'Status',
       'State',
@@ -1637,7 +1656,7 @@ class BCFParser {
     ]);
   }
 
-  static getTopicTypeWithAliases(topicElement, doc) {
+  static getTopicTypeWithAliases(topicElement) {
     // Try attribute first (most common)
     if (topicElement) {
       const typeAttr =
@@ -1649,7 +1668,7 @@ class BCFParser {
     }
 
     // Try as elements
-    return this.getElementTextWithAliases(doc, [
+    return this.getTopicChildText(topicElement, [
       'TopicType',
       'Type',
       'Category',
