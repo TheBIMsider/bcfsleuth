@@ -1410,6 +1410,24 @@ class ImageViewer {
   }
 
   /**
+   * Number a filename that has already been used, so a ZIP entry never replaces
+   * another. Compared ignoring case, because Windows would overwrite on extract.
+   * @param {string} filename - Wanted name, with extension
+   * @param {Set<string>} usedNames - Lower-cased names taken so far; updated
+   * @returns {string} - The name, with _2, _3, ... before the extension if needed
+   */
+  makeUniqueFilename(filename, usedNames) {
+    const dot = filename.lastIndexOf('.');
+    let candidate = filename;
+    for (let copy = 2; usedNames.has(candidate.toLowerCase()); copy++) {
+      candidate = `${filename.slice(0, dot)}_${copy}${filename.slice(dot)}`;
+    }
+
+    usedNames.add(candidate.toLowerCase());
+    return candidate;
+  }
+
+  /**
    * Get file extension from MIME type
    * @param {string} mimeType - MIME type (e.g., 'image/png')
    * @returns {string} - File extension (e.g., 'png')
@@ -1541,6 +1559,7 @@ class ImageViewer {
     // Create new ZIP archive
     const zip = new JSZip();
     const imagesFolder = zip.folder('BCF_Images');
+    const usedNames = new Set();
 
     // Add each image to ZIP
     for (let i = 0; i < this.filteredImages.length; i++) {
@@ -1554,7 +1573,10 @@ class ImageViewer {
       );
 
       // Generate filename and add to ZIP
-      const filename = this.generateImageFilename(image);
+      const filename = this.makeUniqueFilename(
+        this.generateImageFilename(image),
+        usedNames
+      );
 
       // Convert base64 to binary for ZIP
       const binaryData = atob(image.imageData);
