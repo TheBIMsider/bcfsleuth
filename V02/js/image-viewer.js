@@ -1437,14 +1437,20 @@ class ImageViewer {
     this.showDownloadProgress(0, this.filteredImages.length);
 
     // Download images with delay to prevent browser blocking
-    this.downloadImagesSequentially(0);
+    this.downloadImagesSequentially(0, this.beginDownloadRun());
   }
 
   /**
    * Download images one by one with progress feedback
    * @param {number} currentIndex - Current image index being downloaded
+   * @param {{cancelled: boolean}} run - Cancel token from beginDownloadRun()
    */
-  downloadImagesSequentially(currentIndex) {
+  downloadImagesSequentially(currentIndex, run) {
+    // Cancel has already hidden the progress overlay; stop without a success message
+    if (run.cancelled) {
+      return;
+    }
+
     if (currentIndex >= this.filteredImages.length) {
       // All downloads complete
       this.hideDownloadProgress();
@@ -1463,13 +1469,13 @@ class ImageViewer {
 
       // Continue with next image after short delay
       setTimeout(() => {
-        this.downloadImagesSequentially(currentIndex + 1);
+        this.downloadImagesSequentially(currentIndex + 1, run);
       }, 500); // 500ms delay between downloads
     } catch (error) {
       console.error(`Error downloading image ${currentIndex + 1}:`, error);
       // Continue with next image even if one fails
       setTimeout(() => {
-        this.downloadImagesSequentially(currentIndex + 1);
+        this.downloadImagesSequentially(currentIndex + 1, run);
       }, 500);
     }
   }
@@ -1509,9 +1515,10 @@ class ImageViewer {
 
   /**
    * Create ZIP archive and add all images to it
-   * @returns {Object} - JSZip object with images added
+   * @param {{cancelled: boolean}} run - Cancel token from beginDownloadRun()
+   * @returns {Object} - JSZip object with images added (partial if cancelled)
    */
-  async createZipWithImages() {
+  async createZipWithImages(run) {
     // Create new ZIP archive
     const zip = new JSZip();
     const imagesFolder = zip.folder('BCF_Images');
@@ -1519,6 +1526,10 @@ class ImageViewer {
 
     // Add each image to ZIP
     for (let i = 0; i < this.filteredImages.length; i++) {
+      if (run.cancelled) {
+        break;
+      }
+
       const image = this.filteredImages[i];
 
       // Update progress
@@ -1550,8 +1561,9 @@ class ImageViewer {
   /**
    * Generate ZIP file and trigger download
    * @param {Object} zip - JSZip object with images
+   * @param {{cancelled: boolean}} run - Cancel token from beginDownloadRun()
    */
-  async generateAndDownloadZip(zip) {
+  async generateAndDownloadZip(zip, run) {
     // Update progress
     this.updateDownloadProgress(
       this.filteredImages.length,
@@ -1571,6 +1583,11 @@ class ImageViewer {
     const date = DateUtils.getDateStamp();
     const zipFilename = `${projectName}_BCF_Images_${date}.zip`;
 
+    // Compression cannot be interrupted, so check the token before saving
+    if (run.cancelled) {
+      return;
+    }
+
     FileUtils.downloadBlob(zipBlob, zipFilename);
 
     // Hide progress and show success
@@ -1588,6 +1605,7 @@ class ImageViewer {
       return;
     }
 
+    const run = this.beginDownloadRun();
     try {
       // Show progress
       this.showDownloadProgress(
@@ -1597,10 +1615,13 @@ class ImageViewer {
       );
 
       // Create ZIP with all images
-      const zip = await this.createZipWithImages();
+      const zip = await this.createZipWithImages(run);
+      if (run.cancelled) {
+        return;
+      }
 
       // Generate and download ZIP
-      await this.generateAndDownloadZip(zip);
+      await this.generateAndDownloadZip(zip, run);
     } catch (error) {
       console.error('Error creating ZIP archive:', error);
       this.hideDownloadProgress();
@@ -1701,10 +1722,42 @@ class ImageViewer {
   }
 
   /**
-   * Cancel ongoing download process
+   * Start a bulk download run and return its cancel token. Each run has its own
+   * token, so a run that was cancelled keeps its state after a new run starts.
+   * @returns {{cancelled: boolean, lastYield: number}} - Token the run's loops check
+   */
+  beginDownloadRun() {
+    this.activeDownloadRun = { cancelled: false, lastYield: performance.now() };
+    return this.activeDownloadRun;
+  }
+
+  /**
+   * Give the browser a chance to repaint the progress overlay and handle a
+   * Cancel click, then stop the run if it was cancelled. Report building is
+   * otherwise one long task. Without a delay it only yields every 100ms, since
+   * background tabs slow timers to once a second.
+   * @param {{cancelled: boolean, lastYield: number}} run - Token from beginDownloadRun()
+   * @param {number} [delay=0] - Milliseconds to wait; any delay forces a yield
+   * @returns {Promise<void>}
+   * @throws {Error} - If the run was cancelled
+   */
+  async checkpoint(run, delay = 0) {
+    if (delay || performance.now() - run.lastYield >= 100) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      run.lastYield = performance.now();
+    }
+    if (run.cancelled) {
+      throw new Error('Download cancelled');
+    }
+  }
+
+  /**
+   * Cancel the active bulk download run and hide its progress overlay
    */
   cancelDownload() {
-    this.downloadCancelled = true;
+    if (this.activeDownloadRun) {
+      this.activeDownloadRun.cancelled = true;
+    }
     this.hideDownloadProgress();
   }
 
@@ -1765,6 +1818,7 @@ class ImageViewer {
       return; // User cancelled
     }
 
+    const run = this.beginDownloadRun();
     try {
       // Show progress
       this.showDownloadProgress(
@@ -1772,18 +1826,19 @@ class ImageViewer {
         this.filteredImages.length,
         'Generating PDF report...'
       );
+      await this.checkpoint(run, 50); // let the overlay paint
 
       // Generate PDF based on chosen layout
       let pdf;
       switch (layout) {
         case 'grid':
-          pdf = await this.generateGridPDFReport();
+          pdf = await this.generateGridPDFReport(run);
           break;
         case 'detailed':
-          pdf = await this.generateDetailedPDFReport();
+          pdf = await this.generateDetailedPDFReport(run);
           break;
         case 'summary':
-          pdf = await this.generateSummaryPDFReport();
+          pdf = await this.generateSummaryPDFReport(run);
           break;
         default:
           throw new Error('Invalid layout choice');
@@ -1795,12 +1850,16 @@ class ImageViewer {
         layout,
         DateUtils.getDateStamp()
       );
+      await this.checkpoint(run, 20); // last chance to cancel before saving
       pdf.save(filename);
 
       // Hide progress and show success
       this.hideDownloadProgress();
       this.showDownloadFeedback(`✅ PDF report generated: ${filename}`);
     } catch (error) {
+      if (run.cancelled) {
+        return;
+      }
       console.error('Error generating PDF report:', error);
       this.hideDownloadProgress();
       this.app.showUserFeedback('Error generating PDF report: ' + error.message, 'error');
@@ -1828,6 +1887,7 @@ class ImageViewer {
       return; // User cancelled
     }
 
+    const run = this.beginDownloadRun();
     try {
       // Show progress
       this.showDownloadProgress(
@@ -1835,18 +1895,26 @@ class ImageViewer {
         this.filteredImages.length,
         'Generating Word document...'
       );
+      await this.checkpoint(run, 50); // let the overlay paint
 
       // Generate Word document based on chosen layout
-      const wordDoc = await this.generateWordDocumentForLayout(layout);
+      const wordDoc = await this.generateWordDocumentForLayout(layout, run);
 
       // Generate filename and download
       const filename = this.generateWordFilename(layout);
-      await WordUtils.downloadDocument(wordDoc, filename);
+      await this.checkpoint(run, 20); // last chance to cancel before packing
+      await WordUtils.downloadDocument(wordDoc, filename, run);
+      if (run.cancelled) {
+        return;
+      }
 
       // Hide progress and show success
       this.hideDownloadProgress();
       this.showDownloadFeedback(`✅ Word document generated: ${filename}`);
     } catch (error) {
+      if (run.cancelled) {
+        return;
+      }
       console.error('Error generating Word document:', error);
       this.hideDownloadProgress();
       this.app.showUserFeedback('Error generating Word document: ' + error.message, 'error');
@@ -1856,17 +1924,18 @@ class ImageViewer {
   /**
    * Build the Word document for the chosen layout
    * @param {string} layout - 'grid', 'detailed' or 'summary'
+   * @param {{cancelled: boolean}} run - Token from beginDownloadRun()
    * @returns {Promise<Document>} - docx Document
    * @throws {Error} - If the layout is not recognized
    */
-  async generateWordDocumentForLayout(layout) {
+  async generateWordDocumentForLayout(layout, run) {
     switch (layout) {
       case 'grid':
-        return await this.generateGridWordReport();
+        return await this.generateGridWordReport(run);
       case 'detailed':
-        return await this.generateDetailedWordReport();
+        return await this.generateDetailedWordReport(run);
       case 'summary':
-        return await this.generateSummaryWordReport();
+        return await this.generateSummaryWordReport(run);
       default:
         throw new Error('Invalid layout choice');
     }
@@ -2023,7 +2092,7 @@ class ImageViewer {
    * Updated for docx 9 API
    * @returns {Object} - Word document object
    */
-  async generateGridWordReport() {
+  async generateGridWordReport(run) {
 
     // UPDATED: docx 9 API structure
     const {
@@ -2048,7 +2117,7 @@ class ImageViewer {
       sections: [
         {
           properties: {},
-          children: await this.createWordGridContent(),
+          children: await this.createWordGridContent(run),
         },
       ],
     });
@@ -2061,7 +2130,7 @@ class ImageViewer {
    * Updated for docx 9 API
    * @returns {Object} - Word document object
    */
-  async generateDetailedWordReport() {
+  async generateDetailedWordReport(run) {
 
     const {
       Document,
@@ -2080,7 +2149,7 @@ class ImageViewer {
       sections: [
         {
           properties: {},
-          children: await this.createWordDetailedContent(),
+          children: await this.createWordDetailedContent(run),
         },
       ],
     });
@@ -2093,7 +2162,7 @@ class ImageViewer {
    * Updated for docx 9 API
    * @returns {Object} - Word document object
    */
-  async generateSummaryWordReport() {
+  async generateSummaryWordReport(run) {
 
     const {
       Document,
@@ -2115,7 +2184,7 @@ class ImageViewer {
       sections: [
         {
           properties: {},
-          children: await this.createWordSummaryContent(),
+          children: await this.createWordSummaryContent(run),
         },
       ],
     });
@@ -2127,10 +2196,10 @@ class ImageViewer {
    * Create Word document content for grid layout
    * @returns {Array} - Array of Word document elements
    */
-  async createWordGridContent() {
+  async createWordGridContent(run) {
     return [
       ...this.buildGridWordHeader(),
-      await this.buildWordGridTable(),
+      await this.buildWordGridTable(run),
     ];
   }
 
@@ -2176,13 +2245,15 @@ class ImageViewer {
    * Build the 2-column table of images for the grid layout
    * @returns {Table} - docx Table holding every filtered image
    */
-  async buildWordGridTable() {
+  async buildWordGridTable(run) {
     const { Table, TableRow, TableCell, WidthType } = window.docx;
 
     // Create table with images (2 columns)
     const tableRows = [];
 
     for (let i = 0; i < this.filteredImages.length; i += 2) {
+      await this.checkpoint(run);
+
       const [leftCell, rightCell] = await this.createWordImagePairCells(
         this.filteredImages[i],
         this.filteredImages[i + 1]
@@ -2272,11 +2343,13 @@ class ImageViewer {
    * Updated for docx 9 with enhanced formatting
    * @returns {Array} - Array of Word document elements
    */
-  async createWordDetailedContent() {
+  async createWordDetailedContent(run) {
     const elements = this.buildDetailedWordHeader();
 
     // Add each image as a separate section
     for (let i = 0; i < this.filteredImages.length; i++) {
+      await this.checkpoint(run);
+
       // Update progress
       this.updateDownloadProgress(
         i + 1,
@@ -2405,7 +2478,7 @@ class ImageViewer {
    * Create Word document content for summary layout
    * @returns {Array} - Array of Word document elements
    */
-  async createWordSummaryContent() {
+  async createWordSummaryContent(run) {
     const { Paragraph, HeadingLevel } = window.docx;
 
     const elements = this.buildSummaryWordStatistics();
@@ -2421,7 +2494,7 @@ class ImageViewer {
         { heading: HeadingLevel.HEADING_1 }
       )
     );
-    elements.push(await this.buildWordGridTable());
+    elements.push(await this.buildWordGridTable(run));
 
     return elements;
   }
@@ -2553,7 +2626,7 @@ class ImageViewer {
    * Generate grid layout PDF (4 images per page)
    * @returns {jsPDF} - PDF document
    */
-  async generateGridPDFReport() {
+  async generateGridPDFReport(run) {
     const jsPDF = window.jspdf.jsPDF;
     const pdf = new jsPDF('portrait', 'mm', 'a4');
     const images = this.filteredImages;
@@ -2562,15 +2635,11 @@ class ImageViewer {
     this.addPDFCoverPage(pdf, 'Grid');
 
     for (let i = 0; i < images.length; i += imagesPerPage) {
+      await this.checkpoint(run);
       pdf.addPage();
       this.updateDownloadProgress(i + 1, images.length, 'Creating grid pages...');
       this.addGridPageHeader(pdf, Math.floor(i / imagesPerPage) + 1);
       await this.addGridPageImages(pdf, images.slice(i, i + imagesPerPage));
-
-      // Small delay to keep UI responsive
-      if (i % (imagesPerPage * 3) === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
     }
 
     return pdf;
@@ -2660,8 +2729,9 @@ class ImageViewer {
    * @param {Object} pdf - jsPDF document object
    * @param {Array} imagesToUse - Array of images to process
    */
-  async addDetailedPagesWithProgress(pdf, imagesToUse) {
+  async addDetailedPagesWithProgress(pdf, imagesToUse, run) {
     for (let i = 0; i < imagesToUse.length; i++) {
+      await this.checkpoint(run);
       pdf.addPage();
 
       // Update progress
@@ -2673,11 +2743,6 @@ class ImageViewer {
 
       const image = imagesToUse[i];
       await this.addDetailedImagePage(pdf, image, i + 1);
-
-      // Small delay every 10 images to keep UI responsive
-      if (i % 10 === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
     }
   }
 
@@ -2686,7 +2751,7 @@ class ImageViewer {
    * @param {Object} pdf - jsPDF document object
    * @param {Array} imagesToUse - Array of images to process
    */
-  async addSummaryPagesWithProgress(pdf, imagesToUse) {
+  async addSummaryPagesWithProgress(pdf, imagesToUse, run) {
     const margin = 15;
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
@@ -2695,6 +2760,7 @@ class ImageViewer {
     const imageHeight = (pageHeight - 60) / 2; // Two images per page
 
     for (let i = 0; i < imagesToUse.length; i += 2) {
+      await this.checkpoint(run);
       pdf.addPage();
 
       // Update progress
@@ -2722,11 +2788,6 @@ class ImageViewer {
         imageWidth,
         imageHeight
       );
-
-      // Small delay every 10 images
-      if (i % 10 === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
     }
   }
 
@@ -2928,7 +2989,7 @@ class ImageViewer {
    * Generate detailed layout PDF (1 image per page) - Simplified Version
    * @returns {jsPDF} - PDF document
    */
-  async generateDetailedPDFReport() {
+  async generateDetailedPDFReport(run) {
 
     // Use filtered images directly
     const imagesToUse = this.filteredImages;
@@ -2937,7 +2998,7 @@ class ImageViewer {
     const pdf = this.initializePDFDocument('Detailed');
 
     // Add detailed pages with progress tracking
-    await this.addDetailedPagesWithProgress(pdf, imagesToUse);
+    await this.addDetailedPagesWithProgress(pdf, imagesToUse, run);
 
     return pdf;
   }
@@ -2946,7 +3007,7 @@ class ImageViewer {
    * Generate summary layout PDF (executive summary + 2 images per page) - Simplified Version
    * @returns {jsPDF} - PDF document
    */
-  async generateSummaryPDFReport() {
+  async generateSummaryPDFReport(run) {
 
     // Use filtered images directly
     const imagesToUse = this.filteredImages;
@@ -2958,7 +3019,7 @@ class ImageViewer {
     );
 
     // Add summary pages with progress tracking
-    await this.addSummaryPagesWithProgress(pdf, imagesToUse);
+    await this.addSummaryPagesWithProgress(pdf, imagesToUse, run);
 
     return pdf;
   }

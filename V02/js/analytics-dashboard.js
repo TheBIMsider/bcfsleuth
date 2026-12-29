@@ -1158,6 +1158,9 @@ class AnalyticsDashboard {
    * Export all charts as a single PDF document
    */
   async exportChartsToPDF() {
+    if (this.exportingChartsPDF) {
+      return;
+    }
 
     try {
       const charts = Object.entries(this.charts);
@@ -1176,6 +1179,12 @@ class AnalyticsDashboard {
         , 'error');
         return;
       }
+
+      // Building the PDF blocks the page for a few seconds, so say so first and
+      // let the message paint
+      this.exportingChartsPDF = true;
+      this.app.showUserFeedback('Generating charts PDF...', 'info');
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       const pdf = new window.jspdf.jsPDF('portrait', 'mm', 'a4');
       const layout = {
@@ -1205,6 +1214,8 @@ class AnalyticsDashboard {
     } catch (error) {
       console.error('❌ Error exporting charts PDF:', error);
       this.app.showUserFeedback('Error exporting charts PDF: ' + error.message, 'error');
+    } finally {
+      this.exportingChartsPDF = false;
     }
   }
 
