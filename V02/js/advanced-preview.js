@@ -66,21 +66,17 @@ class AdvancedPreview {
       });
     }
 
-    // Filter dropdowns
+    // Filter dropdowns: [key in this.filters, element id]
     [
-      'status-filter',
-      'priority-filter',
-      'assignee-filter',
-      'due-date-filter',
-    ].forEach((filterId) => {
-      const element = document.getElementById(filterId);
+      ['status', 'status-filter'],
+      ['priority', 'priority-filter'],
+      ['assignee', 'assignee-filter'],
+      ['dueDate', 'due-date-filter'],
+    ].forEach(([filterKey, elementId]) => {
+      const element = document.getElementById(elementId);
       if (element) {
         element.addEventListener('change', (e) => {
-          const filterType = filterId
-            .replace('-filter', '')
-            .replace('assignee', 'assignee');
-          this.filters[filterType === 'assignee' ? 'assignee' : filterType] =
-            e.target.value;
+          this.filters[filterKey] = e.target.value;
           this.applyFilters();
         });
       }
@@ -684,30 +680,38 @@ class AdvancedPreview {
    * @returns {boolean}
    */
   matchesDueDateFilter(row) {
-    const today = new Date();
-    const oneWeek = 7 * 24 * 60 * 60 * 1000;
-
     switch (this.filters.dueDate) {
       case 'overdue':
         return !!row.due && this.isOverdue(row.due);
-      case 'this-week': {
-        if (!row.due) return false;
-        const dueDate = new Date(row.due);
-        const weekFromNow = new Date(today.getTime() + oneWeek);
-        return !(dueDate < today || dueDate > weekFromNow);
-      }
-      case 'next-week': {
-        if (!row.due) return false;
-        const nextWeekStart = new Date(today.getTime() + oneWeek);
-        const nextWeekEnd = new Date(today.getTime() + 2 * oneWeek);
-        const dueDateNext = new Date(row.due);
-        return !(dueDateNext < nextWeekStart || dueDateNext > nextWeekEnd);
-      }
+      case 'this-week':
+        return this.isDueWithinDays(row.due, 0, 7);
+      case 'next-week':
+        return this.isDueWithinDays(row.due, 8, 14);
       case 'no-due-date':
         return !row.due;
       default:
         return true;
     }
+  }
+
+  /**
+   * Whether a due date falls in a range of days counted from today (inclusive).
+   * @param {string} due - Due date as YYYY-MM-DD, or '' if the topic has none
+   * @param {number} firstDay - Start of the range, in days from today
+   * @param {number} lastDay - End of the range, in days from today
+   * @returns {boolean}
+   */
+  isDueWithinDays(due, firstDay, lastDay) {
+    if (!due) return false;
+    // Compare date strings, so the time of day and time zone can't drop today
+    const dayFromToday = (offset) => {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${date.getFullYear()}-${month}-${day}`;
+    };
+    return due >= dayFromToday(firstDay) && due <= dayFromToday(lastDay);
   }
 
   /**

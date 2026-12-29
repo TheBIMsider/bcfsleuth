@@ -317,6 +317,8 @@ class AnalyticsDashboard {
       return;
     }
 
+    const cutoffDate = this.getDateRangeCutoff();
+
     // Start with all topics
     this.filteredData = this.allTopics.filter((topic) => {
       // Project filter
@@ -325,11 +327,7 @@ class AnalyticsDashboard {
       }
 
       // Date range filter
-      if (this.filters.dateRange !== 'all') {
-        const daysAgo = parseInt(this.filters.dateRange);
-        const cutoffDate = new Date();
-        cutoffDate.setDate(cutoffDate.getDate() - daysAgo);
-
+      if (cutoffDate) {
         if (!topic.creationDate || topic.creationDate < cutoffDate) {
           return false;
         }
@@ -344,6 +342,30 @@ class AnalyticsDashboard {
 
     // Regenerate all charts with debouncing for performance
     this.debounceChartUpdate();
+  }
+
+  /**
+   * Earliest creation date allowed by the Date Range filter
+   * @returns {Date|null} - Null when the range is "All Time"
+   */
+  getDateRangeCutoff() {
+    const now = new Date();
+    const daysAgo = (days) => {
+      const date = new Date();
+      date.setDate(date.getDate() - days);
+      return date;
+    };
+
+    switch (this.filters.dateRange) {
+      case 'last-30-days':
+        return daysAgo(30);
+      case 'last-90-days':
+        return daysAgo(90);
+      case 'this-year':
+        return new Date(now.getFullYear(), 0, 1);
+      default:
+        return null;
+    }
   }
 
   /**
@@ -407,10 +429,16 @@ class AnalyticsDashboard {
    */
   async generateAllCharts() {
     if (!this.filteredData || this.filteredData.length === 0) {
+      this.destroyExistingCharts();
       this.showNoDataMessage();
+      if (this.allTopics && this.allTopics.length > 0) {
+        this.app.showUserFeedback('No topics match the selected filters', 'info');
+      }
       return;
     }
 
+    // A filter that matched nothing hides the grid, so show it again
+    this.showAnalyticsInterface();
 
     // Wait for Chart.js to be ready
     const chartReady = await this.waitForChartJS();
@@ -3112,9 +3140,9 @@ class AnalyticsDashboard {
   getDateRangeDescription() {
     const dateRangeMap = {
       all: 'All Time',
-      30: 'Last 30 Days',
-      90: 'Last 90 Days',
-      365: 'This Year',
+      'last-30-days': 'Last 30 Days',
+      'last-90-days': 'Last 90 Days',
+      'this-year': 'This Year',
     };
 
     return dateRangeMap[this.filters.dateRange] || 'Custom Range';
