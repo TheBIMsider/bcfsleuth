@@ -2137,21 +2137,22 @@ class BCFParser {
           description: '',
         };
 
-        // Extract DocumentGuid or Url (mutually exclusive in BCF 3.0)
-        const documentGuidAttr = docRefElement.getAttribute('DocumentGuid');
-        const urlAttr = docRefElement.getAttribute('Url');
+        // BCF 3.0 defines DocumentGuid, Url and Description as child elements.
+        // Attributes are read for files that don't follow the schema.
+        const readValue = (name) =>
+          this.getDirectChildText(docRefElement, [name]) ||
+          docRefElement.getAttribute(name) ||
+          '';
 
-        if (documentGuidAttr) {
-          documentRef.documentGuid = documentGuidAttr;
-        } else if (urlAttr) {
-          documentRef.url = urlAttr;
+        // DocumentGuid and Url are mutually exclusive in BCF 3.0
+        const documentGuid = readValue('DocumentGuid');
+        if (documentGuid) {
+          documentRef.documentGuid = documentGuid;
+        } else {
+          documentRef.url = readValue('Url');
         }
 
-        // Extract description
-        const descriptionAttr = docRefElement.getAttribute('Description');
-        if (descriptionAttr) {
-          documentRef.description = descriptionAttr;
-        }
+        documentRef.description = readValue('Description');
 
         // Only add document references with meaningful data
         if (documentRef.guid || documentRef.documentGuid || documentRef.url) {
