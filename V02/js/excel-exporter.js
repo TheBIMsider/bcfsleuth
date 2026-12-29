@@ -826,17 +826,10 @@ class ExcelExporter {
 
   // Utility methods for clean formatting
   static formatDate(dateString) {
-    if (!dateString) {
-      return '';
-    }
-
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleDateString();
-    } catch (error) {
-      console.warn('Invalid date format:', dateString);
-      return dateString;
-    }
+    return DateUtils.formatDate(dateString, {
+      emptyValue: '',
+      warnOnError: true,
+    });
   }
 
   static cleanDescription(description) {

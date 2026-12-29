@@ -100,6 +100,38 @@ Load order: `word-utils.js` is loaded with the other utilities in `V02/index.htm
 
 On-demand docx: `libs/docx.iife.js` (about 1.1 MB) has no script tag in `index.html` and is fetched on the first Word export. Do not add `integrity` or `crossOrigin` to the injected tag, as they break loading when `index.html` is opened from disk; `check-libs.mjs` checks the file's hash against `libs/manifest.json`.
 
+### FileUtils (`js/utils/file-utils.js`)
+
+**Purpose**: The one place that hands a generated file to the browser as a download.
+
+```javascript
+FileUtils.downloadBlob(new Blob([csv], { type: 'text/csv' }), 'topics.csv');
+```
+
+`downloadBlob(blob, filename)` creates the object URL, clicks a temporary link and revokes the URL, even if the click throws. Build the `Blob` in the caller; do not repeat the link code.
+
+### DateUtils (`js/utils/date-utils.js`)
+
+**Purpose**: Shared date formatting and the overdue rule.
+
+```javascript
+DateUtils.formatDate(topic.creationDate, { style: 'iso', emptyValue: '' });
+DateUtils.isOverdue(topic.dueDate); // true when due before the start of today
+```
+
+`formatDate(dateString, { style, emptyValue, errorValue, warnOnError })` takes `style` `'date'` (default, locale date), `'iso'` (YYYY-MM-DD) or `'dateTime'`. The views and exports deliberately differ, so each class keeps its own `formatDate` method that passes its options:
+
+| Caller | Style | Missing date | Formatting throws |
+|---|---|---|---|
+| `AdvancedPreview` | `iso` | `''` | original string |
+| `CSVExporter` | `iso` | `''` | original string, with warning |
+| `ExcelExporter` | `date` | `''` | original string, with warning |
+| `BCFSleuthApp` | `date` | `'Unknown'` | `'Invalid Date'` |
+| `ImageViewer` | `date` | `'Unknown Date'` | `'Invalid Date'` |
+| `ConfigurationManager` | `dateTime` | not checked | `'Unknown date'` |
+
+Only `iso` throws on an unparseable date; the locale styles return "Invalid Date".
+
 ### ColorManager (`js/utils/color-manager.js`)
 
 **Purpose**: Professional color management with accessibility
