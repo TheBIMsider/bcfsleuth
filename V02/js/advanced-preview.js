@@ -209,6 +209,7 @@ class AdvancedPreview {
   createTopicRow(bcfFile, topic, topicNumber, coordinateData) {
     return {
       type: topicNumber,
+      topicNumber, // Shared by a topic and its child rows, for filtering
       rowType: 'topic',
       sourceFile: bcfFile.filename,
       projectName: bcfFile.project.name || 'Unknown',
@@ -281,6 +282,7 @@ class AdvancedPreview {
   createCommentRow(bcfFile, topic, topicNumber, comment, index) {
     return {
       type: `${topicNumber}.${index + 1}`,
+      topicNumber,
       rowType: 'comment',
       sourceFile: bcfFile.filename,
       topicGuid: topic.guid,
@@ -342,6 +344,7 @@ class AdvancedPreview {
   createViewpointRow(bcfFile, topic, topicNumber, viewpoint, index) {
     return {
       type: `${topicNumber}.V${index + 1}`,
+      topicNumber,
       rowType: 'viewpoint',
       sourceFile: bcfFile.filename,
       topicGuid: topic.guid,
@@ -615,8 +618,9 @@ class AdvancedPreview {
    * collapsed topics, reset to page 1 and re-render.
    */
   applyFilters() {
+    const matchingTopics = this.findMatchingTopics();
     this.filteredData = this.allTableData
-      .filter((row) => this.rowMatchesFilters(row))
+      .filter((row) => matchingTopics.has(row.topicNumber))
       .filter((row) => this.isRowVisibleByExpansion(row));
 
     // Reset to first page when filters change
@@ -627,39 +631,73 @@ class AdvancedPreview {
   }
 
   /**
-   * Check a row against the search box and the topic-level dropdown filters.
-   * @param {Object} row - Flattened table row
-   * @returns {boolean} True if the row passes every active filter
+   * Filtering works on whole topics: a topic and its comment and viewpoint
+   * rows are kept or dropped together. The dropdown filters are judged on the
+   * topic row; the search box matches the topic or any of its child rows,
+   * whether or not the topic is expanded.
+   * @returns {Set<number>} Topic numbers that pass every active filter
    */
-  rowMatchesFilters(row) {
-    if (this.filters.search && !this.matchesSearch(row)) return false;
-    if (row.rowType !== 'topic') return true;
-    if (!this.matchesTopicDropdowns(row)) return false;
-    if (this.filters.dueDate && !this.matchesDueDateFilter(row)) return false;
-    return true;
+  findMatchingTopics() {
+    const { search, dueDate } = this.filters;
+    const searchHits = new Set(
+      search
+        ? this.allTableData
+            .filter((row) => this.matchesSearch(row))
+            .map((row) => row.topicNumber)
+        : []
+    );
+
+    return new Set(
+      this.allTableData
+        .filter(
+          (row) =>
+            row.rowType === 'topic' &&
+            (!search || searchHits.has(row.topicNumber)) &&
+            this.matchesTopicDropdowns(row) &&
+            (!dueDate || this.matchesDueDateFilter(row))
+        )
+        .map((row) => row.topicNumber)
+    );
   }
 
   /**
-   * Case-insensitive search across the main text columns of a row.
+   * Case-insensitive search across the text of a single row.
    * @param {Object} row - Flattened table row
    * @returns {boolean}
    */
   matchesSearch(row) {
     const searchTerm = this.filters.search.toLowerCase();
-    const searchableText = [
+    return this.getSearchableValues(row)
+      .join(' ')
+      .toLowerCase()
+      .includes(searchTerm);
+  }
+
+  /**
+   * The values the search box looks at. Comment and viewpoint rows leave out
+   * their generated titles, so searching "comment" does not match every topic
+   * that has one.
+   * @param {Object} row - Flattened table row
+   * @returns {Array<string>}
+   */
+  getSearchableValues(row) {
+    if (row.rowType === 'comment') {
+      return [row.content, row.author, row.status];
+    }
+    if (row.rowType === 'viewpoint') {
+      return [row.viewpointGuid];
+    }
+    return [
       row.title,
+      row.description,
+      ...row.labels,
       row.status,
       row.priority,
       row.assignee,
       row.author,
-      row.content,
       row.projectName,
       row.sourceFile,
-    ]
-      .join(' ')
-      .toLowerCase();
-
-    return searchableText.includes(searchTerm);
+    ];
   }
 
   /**

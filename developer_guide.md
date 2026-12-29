@@ -317,7 +317,7 @@ No method in `V02/js` is over 100 lines. Each original method stays as a short o
 
 **`BCFParser.parseExtensions`**: `extractEnumerationValues(doc, keyword)` replaces four copies of the same loop, one each for status, type, priority and label.
 
-**`AdvancedPreview.applyFilters`**: filters rows with `rowMatchesFilters` (`matchesSearch`, `matchesTopicDropdowns`, `matchesDueDateFilter`), then `isRowVisibleByExpansion`, then resets the page and re-renders. `sortData` compares through `compareRows` (`compareDates`, `compareNumbers`, `compareStrings`), with the field lists in the top-level constants `NUMERIC_SORT_FIELDS` and `DATE_SORT_FIELDS`.
+**`AdvancedPreview.applyFilters`**: filters by whole topic: `findMatchingTopics` (`matchesSearch` over `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`) picks the topics to keep with their comment and viewpoint rows, then `isRowVisibleByExpansion`, then resets the page and re-renders. `sortData` compares through `compareRows` (`compareDates`, `compareNumbers`, `compareStrings`), with the field lists in the top-level constants `NUMERIC_SORT_FIELDS` and `DATE_SORT_FIELDS`.
 
 **`ImageViewer.populateFilterOptions`**: `collectFilterValues` gathers the unique values and `sortByPreferredOrder` applies the status and priority orders (`STATUS_ORDER`, `PRIORITY_ORDER`).
 
