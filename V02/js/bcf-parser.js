@@ -9,6 +9,20 @@ const BCF_SIZE_LIMITS = {
   unpackedBytes: 1024 * 1024 * 1024,
 };
 
+// Topic fields read as element text, each with the names tried in priority order
+const TOPIC_TEXT_FIELD_ALIASES = {
+  priority: ['Priority', 'Importance', 'Severity'],
+  description: ['Description', 'Details', 'Notes'],
+  creationDate: ['CreationDate', 'Created', 'DateCreated'],
+  creationAuthor: ['CreationAuthor', 'Author', 'CreatedBy', 'Creator'],
+  modifiedDate: ['ModifiedDate', 'Modified', 'LastModified', 'DateModified'],
+  modifiedAuthor: ['ModifiedAuthor', 'ModifiedBy', 'LastModifiedBy'],
+  dueDate: ['DueDate', 'Due', 'Deadline', 'TargetDate'],
+  assignedTo: ['AssignedTo', 'Assigned', 'Owner', 'Responsible'],
+  stage: ['Stage', 'Phase', 'Step', 'Milestone'],
+  topicIndex: ['Index', 'TopicIndex', 'Number'],
+};
+
 class BCFParser {
   /**
    * Debug logging that respects the app's debug mode (silent unless enabled)
@@ -746,61 +760,7 @@ class BCFParser {
       title: this.getTopicChildText(topicElement, ['Title', 'Subject', 'Name']),
       topicStatus: this.getTopicStatusWithAliases(topicElement),
       topicType: this.getTopicTypeWithAliases(topicElement),
-      priority: this.getTopicChildText(topicElement, [
-        'Priority',
-        'Importance',
-        'Severity',
-      ]),
-      description: this.getTopicChildText(topicElement, [
-        'Description',
-        'Details',
-        'Notes',
-      ]),
-      creationDate: this.getTopicChildText(topicElement, [
-        'CreationDate',
-        'Created',
-        'DateCreated',
-      ]),
-      creationAuthor: this.getTopicChildText(topicElement, [
-        'CreationAuthor',
-        'Author',
-        'CreatedBy',
-        'Creator',
-      ]),
-      modifiedDate: this.getTopicChildText(topicElement, [
-        'ModifiedDate',
-        'Modified',
-        'LastModified',
-        'DateModified',
-      ]),
-      modifiedAuthor: this.getTopicChildText(topicElement, [
-        'ModifiedAuthor',
-        'ModifiedBy',
-        'LastModifiedBy',
-      ]),
-      dueDate: this.getTopicChildText(topicElement, [
-        'DueDate',
-        'Due',
-        'Deadline',
-        'TargetDate',
-      ]),
-      assignedTo: this.getTopicChildText(topicElement, [
-        'AssignedTo',
-        'Assigned',
-        'Owner',
-        'Responsible',
-      ]),
-      stage: this.getTopicChildText(topicElement, [
-        'Stage',
-        'Phase',
-        'Step',
-        'Milestone',
-      ]),
-      topicIndex: this.getTopicChildText(topicElement, [
-        'Index',
-        'TopicIndex',
-        'Number',
-      ]),
+      ...this.readTopicTextFields(topicElement),
       labels: [],
       comments: [],
       viewpoints: [],
@@ -826,6 +786,20 @@ class BCFParser {
     }
 
     return topic;
+  }
+
+  /**
+   * Read the plain text fields of a topic
+   * @param {Element|null} topicElement - The Topic element from markup.bcf
+   * @returns {Object} - One string per TOPIC_TEXT_FIELD_ALIASES key
+   */
+  static readTopicTextFields(topicElement) {
+    return Object.fromEntries(
+      Object.entries(TOPIC_TEXT_FIELD_ALIASES).map(([field, names]) => [
+        field,
+        this.getTopicChildText(topicElement, names),
+      ])
+    );
   }
 
   /**
