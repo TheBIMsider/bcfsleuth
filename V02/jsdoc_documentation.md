@@ -31,8 +31,9 @@ const CoordinateUtils = {
     },
 
     /**
-     * Gets the primary viewpoint from a topic's viewpoint collection
-     * Uses intelligent selection based on availability and BCF version
+     * Gets the viewpoint shown for a topic in the preview and exports.
+     * Picks among viewpoints with camera data (viewpoint.bcfv first), or among
+     * all viewpoints if none has any.
      * @param {Object} topic - BCF topic object containing viewpoints
      * @returns {Object|null} Primary viewpoint object or null if none found
      */
@@ -43,13 +44,49 @@ const CoordinateUtils = {
     /**
      * Extracts specific BCF coordinate value from primary viewpoint
      * @param {Object} topic - BCF topic object
-     * @param {string} type - Coordinate type (camera_world_position, camera_direction, etc.)
-     * @param {string} axis - Coordinate axis (x, y, z)
+     * @param {string} type - Coordinate type (CameraViewPoint, CameraDirection, CameraUpVector)
+     * @param {string} axis - Coordinate axis (X, Y, Z)
      * @returns {string} Formatted coordinate value or empty string
      * @example
-     * CoordinateUtils.getPrimaryViewpointBCFCoordinate(topic, 'camera_world_position', 'x')
+     * CoordinateUtils.getPrimaryViewpointBCFCoordinate(topic, 'CameraViewPoint', 'X')
      */
     getPrimaryViewpointBCFCoordinate(topic, type, axis) {
+        // Implementation...
+    },
+
+    /**
+     * Checks whether a viewpoint has camera values worth showing
+     * @param {Object} viewpoint - Parsed viewpoint
+     * @returns {boolean} True if the viewpoint has camera data
+     */
+    hasCameraData(viewpoint) {
+        // Implementation...
+    },
+
+    /**
+     * Gets a topic's viewpoints that have camera data
+     * @param {Object} topic - BCF topic object
+     * @returns {Object[]} Viewpoints with camera data, in original order
+     */
+    getCameraViewpoints(topic) {
+        // Implementation...
+    },
+
+    /**
+     * Picks viewpoint.bcfv (or GUID viewpoint-generic) from a list, else the first
+     * @param {Object[]} viewpoints - Viewpoints to choose from
+     * @returns {Object|undefined} Selected viewpoint
+     */
+    selectPrimaryViewpoint(viewpoints) {
+        // Implementation...
+    },
+
+    /**
+     * Gets a viewpoint's unformatted camera values as flat fields
+     * @param {Object} viewpoint - Parsed viewpoint
+     * @returns {Object} Values keyed by COORDINATE_FIELDS names
+     */
+    getCameraFields(viewpoint) {
         // Implementation...
     },
 
@@ -125,9 +162,11 @@ const PDFUtils = {
      * @param {Object} pdf - jsPDF document instance
      * @param {string} text - Text to wrap
      * @param {number} maxWidth - Maximum width for text wrapping
+     * @param {Object} [options]
+     * @param {boolean} [options.preserveLineBreaks=false] - Keep line breaks and blank lines
      * @returns {Array<string>} Array of text lines that fit within width
      */
-    wrapTextForPDF(pdf, text, maxWidth) {
+    wrapTextForPDF(pdf, text, maxWidth, options) {
         // Implementation...
     },
 
@@ -142,20 +181,6 @@ const PDFUtils = {
      * // Returns "Project_ABC_Detailed_Report_2025-08-14.pdf"
      */
     generatePDFFilename(projectName, reportType, date) {
-        // Implementation...
-    },
-
-    /**
-     * Safely adds image to PDF with error handling
-     * @param {Object} pdf - jsPDF document instance
-     * @param {string} imageData - Base64 image data
-     * @param {number} x - X position for image placement
-     * @param {number} y - Y position for image placement
-     * @param {number} width - Image width
-     * @param {number} height - Image height
-     * @returns {boolean} True if image was successfully added
-     */
-    addImageToPDF(pdf, imageData, x, y, width, height) {
         // Implementation...
     },
 
@@ -553,7 +578,8 @@ createViewpointRows(bcfFile, topic, topicNumber) {
 }
 
 /**
- * Get the viewpoints of a topic that carry extracted coordinate data
+ * Get the viewpoints of a topic that have camera data
+ * (delegates to CoordinateUtils.getCameraViewpoints)
  * @param {Object} topic - Parsed topic
  * @returns {Array<Object>} Viewpoints with coordinate data, in original order
  */
@@ -564,6 +590,7 @@ getCoordinateViewpoints(topic) {
 /**
  * Pick the viewpoint shown in the topic row: the main viewpoint.bcfv if
  * present, otherwise the first viewpoint
+ * (delegates to CoordinateUtils.selectPrimaryViewpoint)
  * @param {Array<Object>} viewpoints - Viewpoints with coordinate data
  * @returns {Object|undefined} Selected viewpoint
  */

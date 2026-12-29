@@ -63,59 +63,95 @@ class CoordinateUtils {
   }
 
   /**
-   * Get primary viewpoint from topic using intelligent selection logic
-   * Priority order:
-   * 1. Main viewpoint.bcfv file (BCF standard naming)
-   * 2. Viewpoint with "viewpoint-generic" GUID
-   * 3. First viewpoint with camera coordinate data
-   * 4. Any available viewpoint as fallback
-   *
+   * Check whether a viewpoint has camera values worth showing. Every parsed
+   * viewpoint has cameraPosition/cameraTarget objects, so test their values.
+   * @param {Object} viewpoint - Parsed viewpoint
+   * @returns {boolean} - True if the viewpoint has camera data
+   */
+  static hasCameraData(viewpoint) {
+    return !!(
+      viewpoint.CameraViewPoint ||
+      viewpoint.cameraType ||
+      // A value of 0 is still a value, so don't test truthiness
+      Number.isFinite(viewpoint.ViewToWorldScale) ||
+      Number.isFinite(viewpoint.FieldOfView) ||
+      this.hasAnyComponent(viewpoint.cameraPosition, ['x', 'y', 'z']) ||
+      this.hasAnyComponent(viewpoint.cameraTarget, ['x', 'y', 'z'])
+    );
+  }
+
+  /**
+   * Get the viewpoints of a topic that have camera data
+   * @param {Object} topic - BCF topic object
+   * @returns {Object[]} - Viewpoints with camera data, in original order
+   */
+  static getCameraViewpoints(topic) {
+    return (topic?.viewpoints || []).filter((vp) => this.hasCameraData(vp));
+  }
+
+  /**
+   * Pick the primary viewpoint from a list: the main viewpoint.bcfv file (or
+   * "viewpoint-generic" GUID) if it is in the list, otherwise the first one
+   * @param {Object[]} viewpoints - Viewpoints to choose from
+   * @returns {Object|undefined} - Selected viewpoint (undefined if list is empty)
+   */
+  static selectPrimaryViewpoint(viewpoints) {
+    return (
+      viewpoints.find(
+        (vp) =>
+          vp.guid === 'viewpoint-generic' ||
+          vp.viewpointFile?.toLowerCase().includes('viewpoint.bcfv')
+      ) || viewpoints[0]
+    );
+  }
+
+  /**
+   * Get the primary viewpoint of a topic, used by the preview and the exports.
+   * Viewpoints with camera data are preferred, so an empty viewpoint.bcfv does
+   * not hide another viewpoint's values. If none has camera data, any viewpoint
+   * is returned.
    * @param {Object} topic - BCF topic object with viewpoints array
    * @returns {Object|null} - Primary viewpoint object or null if none available
    */
   static getPrimaryViewpoint(topic) {
-    // Validate input
-    if (
-      !topic ||
-      !topic.viewpoints ||
-      !Array.isArray(topic.viewpoints) ||
-      topic.viewpoints.length === 0
-    ) {
+    if (!Array.isArray(topic?.viewpoints) || topic.viewpoints.length === 0) {
       return null;
     }
 
-    // Priority 1: Look for main viewpoint.bcfv file (BCF standard)
-    let primaryViewpoint = topic.viewpoints.find((vp) => {
-      return (
-        vp.viewpointFile === 'viewpoint.bcfv' ||
-        vp.guid === 'viewpoint-generic' ||
-        (vp.viewpointFile &&
-          vp.viewpointFile.toLowerCase().includes('viewpoint.bcfv'))
-      );
-    });
-
-    if (primaryViewpoint) {
-      return primaryViewpoint;
-    }
-
-    // Priority 2: First viewpoint with camera coordinate data. Every viewpoint
-    // has cameraPosition/cameraTarget objects, so test their values.
-    primaryViewpoint = topic.viewpoints.find(
-      (vp) =>
-        vp.cameraType ||
-        vp.CameraViewPoint ||
-        this.hasAnyComponent(vp.cameraPosition, ['x', 'y', 'z']) ||
-        this.hasAnyComponent(vp.cameraTarget, ['x', 'y', 'z'])
+    const withCamera = this.getCameraViewpoints(topic);
+    return this.selectPrimaryViewpoint(
+      withCamera.length > 0 ? withCamera : topic.viewpoints
     );
+  }
 
-    if (primaryViewpoint) {
-      return primaryViewpoint;
-    }
+  /**
+   * Get the unformatted camera values of a viewpoint as flat fields
+   * @param {Object} viewpoint - Parsed viewpoint
+   * @returns {Object} - Values keyed by COORDINATE_FIELDS names (null if absent)
+   */
+  static getCameraFields(viewpoint) {
+    return {
+      cameraType: viewpoint.cameraType || '',
+      CameraViewPointX: viewpoint.CameraViewPoint?.X ?? null,
+      CameraViewPointY: viewpoint.CameraViewPoint?.Y ?? null,
+      CameraViewPointZ: viewpoint.CameraViewPoint?.Z ?? null,
+      CameraDirectionX: viewpoint.CameraDirection?.X ?? null,
+      CameraDirectionY: viewpoint.CameraDirection?.Y ?? null,
+      CameraDirectionZ: viewpoint.CameraDirection?.Z ?? null,
+      CameraUpVectorX: viewpoint.CameraUpVector?.X ?? null,
+      CameraUpVectorY: viewpoint.CameraUpVector?.Y ?? null,
+      CameraUpVectorZ: viewpoint.CameraUpVector?.Z ?? null,
+      FieldOfView: viewpoint.FieldOfView ?? null,
+      ViewToWorldScale: viewpoint.ViewToWorldScale ?? null,
 
-    // Priority 3: Any available viewpoint (fallback)
-    primaryViewpoint = topic.viewpoints[0];
-
-    return primaryViewpoint;
+      // Legacy position/target, kept for backward compatibility
+      cameraPosX: viewpoint.cameraPosition?.x ?? null,
+      cameraPosY: viewpoint.cameraPosition?.y ?? null,
+      cameraPosZ: viewpoint.cameraPosition?.z ?? null,
+      cameraTargetX: viewpoint.cameraTarget?.x ?? null,
+      cameraTargetY: viewpoint.cameraTarget?.y ?? null,
+      cameraTargetZ: viewpoint.cameraTarget?.z ?? null,
+    };
   }
 
   /**
@@ -238,13 +274,13 @@ class CoordinateUtils {
   }
 
   /**
-   * Check whether a point has any component that is not null
+   * Check whether a point has any component with a value
    * @param {Object} point - Object holding the components (e.g. {X, Y, Z})
    * @param {string[]} keys - Component keys to test
-   * @returns {boolean} - True if the point exists and any component is not null
+   * @returns {boolean} - True if any component is neither null nor undefined
    */
   static hasAnyComponent(point, keys) {
-    return !!point && keys.some((key) => point[key] !== null);
+    return !!point && keys.some((key) => point[key] != null);
   }
 
   /**

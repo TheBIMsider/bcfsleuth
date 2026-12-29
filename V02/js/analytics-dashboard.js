@@ -2354,9 +2354,14 @@ class AnalyticsDashboard {
       `Export Date: ${reportData.timeGenerated}`,
     ];
 
-    summaryLines.forEach((line) => {
-      pdf.text(line, margin, currentY);
-      currentY += 7;
+    summaryLines.forEach((summary) => {
+      // Long field or project lists continue on the next line
+      this.wrapTextForPDF(pdf, summary, pageWidth - 2 * margin).forEach(
+        (line) => {
+          pdf.text(line, margin, currentY);
+          currentY += 7;
+        }
+      );
     });
 
     currentY += 10;
@@ -2412,38 +2417,9 @@ class AnalyticsDashboard {
    * @returns {Array} - Array of wrapped lines
    */
   wrapTextForPDF(pdf, text, maxWidth) {
-    const lines = text.split('\n');
-    const wrappedLines = [];
-
-    lines.forEach((line) => {
-      if (!line.trim()) {
-        wrappedLines.push('');
-        return;
-      }
-
-      const words = line.trim().split(' ');
-      let currentLine = '';
-
-      words.forEach((word) => {
-        const testLine = currentLine ? `${currentLine} ${word}` : word;
-        const testWidth = pdf.getTextWidth(testLine);
-
-        if (testWidth <= maxWidth || currentLine === '') {
-          currentLine = testLine;
-        } else {
-          if (currentLine) {
-            wrappedLines.push(currentLine);
-          }
-          currentLine = word;
-        }
-      });
-
-      if (currentLine) {
-        wrappedLines.push(currentLine);
-      }
+    return PDFUtils.wrapTextForPDF(pdf, text, maxWidth, {
+      preserveLineBreaks: true,
     });
-
-    return wrappedLines;
   }
 
   /**
@@ -2560,14 +2536,7 @@ class AnalyticsDashboard {
    * @returns {string} - Filename-safe text
    */
   sanitizeFilename(text) {
-    if (!text) return 'Unknown';
-
-    return text
-      .replace(/[<>:"/\\|?*]/g, '_') // Replace invalid filename characters
-      .replace(/\s+/g, '_') // Replace spaces with underscores
-      .replace(/_+/g, '_') // Replace multiple underscores with single
-      .replace(/^_|_$/g, '') // Remove leading/trailing underscores
-      .substring(0, 50); // Limit length
+    return PDFUtils.sanitizeFilename(text);
   }
 
   /**

@@ -1184,19 +1184,7 @@ class AdvancedPreview {
   }
 
   truncateText(text, maxLength) {
-    if (!text) return '';
-    const str = text.toString().trim();
-    if (str.length <= maxLength) return str;
-
-    // Try to break at word boundary near the limit
-    const truncated = str.substring(0, maxLength);
-    const lastSpace = truncated.lastIndexOf(' ');
-
-    if (lastSpace > maxLength * 0.75) {
-      return truncated.substring(0, lastSpace) + '...';
-    } else {
-      return truncated + '...';
-    }
+    return PDFUtils.truncateText(text, maxLength);
   }
 
   escapeHtml(text) {
@@ -1544,73 +1532,21 @@ class AdvancedPreview {
   // ✅ BCF Coordinate Helper Methods - Added for v2 coordinate support
 
   /**
-   * Get the primary viewpoint from a topic using the same logic as exports
-   * Priority: 1) viewpoint.bcfv, 2) first with coordinates, 3) any viewpoint
-   */
-  getPrimaryViewpoint(topic) {
-    if (!topic.viewpoints || topic.viewpoints.length === 0) {
-      return null;
-    }
-
-    // Priority 1: Look for main viewpoint.bcfv file
-    let primaryViewpoint = topic.viewpoints.find((vp) => {
-      return (
-        vp.viewpointFile === 'viewpoint.bcfv' ||
-        vp.guid === 'viewpoint-generic' ||
-        (vp.viewpointFile &&
-          vp.viewpointFile.toLowerCase().includes('viewpoint.bcfv'))
-      );
-    });
-
-    // Priority 2: First viewpoint with coordinate data
-    if (!primaryViewpoint) {
-      primaryViewpoint = topic.viewpoints.find((vp) => {
-        return (
-          vp.CameraViewPoint?.X !== undefined || vp.cameraPosX !== undefined
-        );
-      });
-    }
-
-    // Priority 3: Any available viewpoint as fallback
-    if (!primaryViewpoint) {
-      primaryViewpoint = topic.viewpoints[0];
-    }
-
-    return primaryViewpoint;
-  }
-
-  /**
-   * Get the viewpoints of a topic that carry extracted coordinate data
-   * (these have CameraViewPoint, cameraType, FieldOfView, etc.)
+   * Get the viewpoints of a topic that carry camera data
    * @param {Object} topic - Parsed topic
-   * @returns {Array<Object>} Viewpoints with coordinate data, in original order
+   * @returns {Array<Object>} Viewpoints with camera data, in original order
    */
   getCoordinateViewpoints(topic) {
-    return (topic.viewpoints || []).filter(
-      (vp) =>
-        vp.CameraViewPoint ||
-        vp.cameraType ||
-        vp.ViewToWorldScale ||
-        vp.FieldOfView
-    );
+    return CoordinateUtils.getCameraViewpoints(topic);
   }
 
   /**
-   * Pick the viewpoint shown in the topic row: the main viewpoint.bcfv if
-   * present, otherwise the first viewpoint
-   * @param {Array<Object>} viewpoints - Viewpoints with coordinate data
+   * Pick the viewpoint shown in the topic row
+   * @param {Array<Object>} viewpoints - Viewpoints with camera data
    * @returns {Object|undefined} Selected viewpoint (undefined if list is empty)
    */
   selectCoordinateViewpoint(viewpoints) {
-    return (
-      viewpoints.find(
-        (vp) =>
-          vp.viewpointFile === 'viewpoint.bcfv' ||
-          vp.guid === 'viewpoint-generic' ||
-          (vp.viewpointFile &&
-            vp.viewpointFile.toLowerCase().includes('viewpoint.bcfv'))
-      ) || viewpoints[0]
-    );
+    return CoordinateUtils.selectPrimaryViewpoint(viewpoints);
   }
 
   /**
@@ -1642,29 +1578,17 @@ class AdvancedPreview {
   }
 
   /**
-   * Extract coordinate data from a single viewpoint object
+   * Extract formatted coordinate data from a single viewpoint object
+   * @param {Object} viewpoint - Parsed viewpoint
+   * @returns {Object} Coordinate fields keyed as in CoordinateUtils.COORDINATE_FIELDS
    */
   extractViewpointCoordinates(viewpoint) {
-    const coordinateData = {
-      cameraType: viewpoint.cameraType || '',
-      CameraViewPointX: this.formatCoordinate(viewpoint.CameraViewPoint?.X),
-      CameraViewPointY: this.formatCoordinate(viewpoint.CameraViewPoint?.Y),
-      CameraViewPointZ: this.formatCoordinate(viewpoint.CameraViewPoint?.Z),
-      CameraDirectionX: this.formatCoordinate(viewpoint.CameraDirection?.X),
-      CameraDirectionY: this.formatCoordinate(viewpoint.CameraDirection?.Y),
-      CameraDirectionZ: this.formatCoordinate(viewpoint.CameraDirection?.Z),
-      CameraUpVectorX: this.formatCoordinate(viewpoint.CameraUpVector?.X),
-      CameraUpVectorY: this.formatCoordinate(viewpoint.CameraUpVector?.Y),
-      CameraUpVectorZ: this.formatCoordinate(viewpoint.CameraUpVector?.Z),
-      FieldOfView: this.formatCoordinate(viewpoint.FieldOfView),
-      ViewToWorldScale: this.formatCoordinate(viewpoint.ViewToWorldScale),
-      cameraPosX: this.formatCoordinate(viewpoint.cameraPosition?.x),
-      cameraPosY: this.formatCoordinate(viewpoint.cameraPosition?.y),
-      cameraPosZ: this.formatCoordinate(viewpoint.cameraPosition?.z),
-      cameraTargetX: this.formatCoordinate(viewpoint.cameraTarget?.x),
-      cameraTargetY: this.formatCoordinate(viewpoint.cameraTarget?.y),
-      cameraTargetZ: this.formatCoordinate(viewpoint.cameraTarget?.z),
-    };
+    const { cameraType, ...values } =
+      CoordinateUtils.getCameraFields(viewpoint);
+    const coordinateData = { cameraType };
+    for (const [field, value] of Object.entries(values)) {
+      coordinateData[field] = this.formatCoordinate(value);
+    }
 
     return coordinateData;
   }
