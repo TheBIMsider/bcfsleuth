@@ -1918,12 +1918,10 @@ class BCFParser {
           return true;
         }
 
-        // Look for multiple ReferenceLink elements (BCF 3.0 allows multiple)
-        const referenceLinks = doc.querySelectorAll('Topic > ReferenceLink');
-        if (referenceLinks.length > 1) {
-          this.debugLog(
-            '🔗 Found multiple ReferenceLink elements - BCF 3.0 feature'
-          );
+        // Only BCF 3.0 wraps links in ReferenceLinks. Several direct
+        // ReferenceLink elements prove nothing, because 2.1 allows them too.
+        if (doc.querySelector('Topic > ReferenceLinks')) {
+          this.debugLog('🔗 Found ReferenceLinks wrapper - BCF 3.0 feature');
           return true;
         }
       }
