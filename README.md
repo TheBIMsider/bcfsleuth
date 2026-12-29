@@ -13,11 +13,11 @@
 
 A modern web-based BCF (Building Collaboration Format) platform with universal format support, analytics dashboard, viewpoint coordinate extraction, and professional reporting capabilities.
 
-# 🌟 **[Try BCFSleuth V2.1 Live Demo](https://thebimsider.github.io/bcfsleuth/V02/)**
+# 🌟 **[Try BCFSleuth V2.2 Live Demo](https://thebimsider.github.io/bcfsleuth/V02/)**
 
 ## 🤖 AI-Assisted Development
 
-BCFSleuth V2.1 is what happens when real-world AECO/BIM experience meets AI coding horsepower:
+BCFSleuth V2.2 is what happens when real-world AECO/BIM experience meets AI coding horsepower:
 
 - **🧠 AI Assistant**: Claude (Anthropic) helped with architecture ideas, cranked out code, and tracked down bugs  
 - **⚡ Fast Build**: Features that would've taken months the old way came together in days  
@@ -30,7 +30,7 @@ The result? A capable, ready-to-work BCF management platform built faster than I
 
 BCFSleuth is a modern, web-based evolution of BCF management tools like the original Sloth. It processes BCF files entirely in your browser - no uploads, no accounts, complete privacy. Drag in your BCF files and get instant access to data analysis, image management, viewpoint coordinate extraction, and professional reports.
 
-**Universal BCF Support**: Handles all BCF formats (2.0, 2.1, 3.0) with intelligent format detection and adaptation.
+**Universal BCF Support**: Handles all BCF formats (2.0, 2.1, 3.0) with intelligent format detection and adaptation, including BCF 2.0 comment status and BCF 3.0 reference links and document references.
 
 # 📖 View Full [Documentation](https://thebimsider.github.io/bcfsleuth/Docs/)
 
@@ -72,7 +72,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 - **Template System**: Save field selection templates including coordinate options for consistent team exports
 - **Coordinate Controls**: Section-level selection for all 18 coordinate fields with smart defaults
 - **User Preferences**: Customize defaults for format, pagination, and interface settings
-- **Processing History**: Track all BCF files processed with detailed metrics
+- **Processing History**: See your recent CSV and Excel exports, stored only in your browser
 - **Team Collaboration**: Import/export templates via JSON for standardization
 
 ## Screenshots
@@ -82,7 +82,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
     <td width="50%">
       <h3>📊 Analytics Dashboard</h3>
       <a href="https://github.com/user-attachments/assets/049a2e19-ed1e-460f-aee7-8846d8d8eaf3">
-        <img src="https://github.com/user-attachments/assets/049a2e19-ed1e-460f-aee7-8846d8d8eaf3" alt="BCFSleuth V2.1 Analytics Dashboard" width="100%"/>
+        <img src="https://github.com/user-attachments/assets/049a2e19-ed1e-460f-aee7-8846d8d8eaf3" alt="BCFSleuth V2.2 Analytics Dashboard" width="100%"/>
       </a>
       <p><em>Interactive charts with full-screen lightbox viewing</em></p>
     </td>
@@ -98,7 +98,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
     <td colspan="2">
       <h3>🖼️ Professional Image Viewer</h3>
       <a href="https://github.com/user-attachments/assets/f520fac0-43ee-4a7f-b247-643b4fcee656">
-        <img src="https://github.com/user-attachments/assets/f520fac0-43ee-4a7f-b247-643b4fcee656" alt="BCFSleuth V2.1 Image Lightbox" width="100%"/>
+        <img src="https://github.com/user-attachments/assets/f520fac0-43ee-4a7f-b247-643b4fcee656" alt="BCFSleuth V2.2 Image Lightbox" width="100%"/>
       </a>
       <p><em>Professional image gallery with lightbox viewing and bulk operations</em></p>
     </td>
@@ -107,7 +107,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 
 ## Quick Start
 
-1. **[Open BCFSleuth V2.1](https://thebimsider.github.io/bcfsleuth/V02/)**
+1. **[Open BCFSleuth V2.2](https://thebimsider.github.io/bcfsleuth/V02/)**
 2. **Drag & Drop** your BCF file (supports all versions: 2.0, 2.1, 3.0)
 3. **Configure Fields** (optional): Enable viewpoint coordinate fields in Configuration tab for spatial analysis
 4. **Explore Your Data**:

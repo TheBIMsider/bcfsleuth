@@ -2,7 +2,7 @@
 
 *Complete BCF Analytics Platform for AECO Professionals*
 
-**Current version:** v2.1.1 | **Last updated:** December 27, 2026
+**Current version:** v2.2.0 | **Last updated:** December 29, 2026
 
 ## Overview
 
@@ -357,6 +357,23 @@ Processing typically takes less than 2 seconds per file.
 - Template compatibility for organization standards
 - The first Word export loads the Word library, which takes a moment on a slow connection. A message shows while it loads, and you can export again if it fails
 
+### Version-Specific Fields
+
+Some fields exist only in one BCF version. They are offered for export only when your files call for them. A file that says it is BCF 3.x is read as 3.0 unless its project file has the BCF 2.x layout.
+
+**BCF 2.0**
+- Comment Status, shown as the file has it. Some tools write "Unknown" on every comment
+
+**BCF 3.0**
+- Reference Links
+- Document References, with the document ID or URL and the description
+- Server Assigned ID, Header Files and Viewpoint Index (numbered from 1)
+
+**All versions**
+- All labels on a topic are shown and exported
+- An Excel cell over 32,767 characters is cut and marked as truncated
+- Images with the same file name are all kept in the ZIP, numbered _2, _3
+
 ### Chart and Image Export
 
 **Individual Charts**
@@ -600,6 +617,6 @@ BCFSleuth is inspired by the original Sloth application by Simon Moreau (BIM42).
 
 ---
 
-*Version 2.1.1 | Complete BCF Analytics Platform with Coordinate Support*  
+*Version 2.2.0 | Complete BCF Analytics Platform with Coordinate Support*  
 *Built for AECO professionals by The BIMsider*  
 *AI-Assisted Development with Claude (Anthropic)*
