@@ -217,15 +217,28 @@ class WordUtils {
    * the library cannot produce a Blob directly.
    * @param {Object} doc - docx Document
    * @param {string} filename - Output filename
+   * @param {{cancelled: boolean}} [run] - If it is cancelled while the document
+   *   is being packed, nothing is saved
    * @returns {Promise<void>}
    * @throws {Error} - If both ways of packing the document fail
    */
-  static async downloadDocument(doc, filename) {
+  static async downloadDocument(doc, filename, run = null) {
     const { Packer } = window.docx;
+    const save = async (blob) => {
+      if (run) {
+        // Packing can hold the page, so a Cancel click made meanwhile is still
+        // queued; wait so it is handled before anything is saved
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        if (run.cancelled) {
+          return;
+        }
+      }
+      FileUtils.downloadBlob(blob, filename);
+    };
 
     try {
       const blob = await Packer.toBlob(doc);
-      FileUtils.downloadBlob(blob, filename);
+      await save(blob);
     } catch (error) {
       console.error('Error downloading Word document:', error);
 
@@ -234,7 +247,7 @@ class WordUtils {
         const blob = new Blob([this.base64ToBytes(base64String)], {
           type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         });
-        FileUtils.downloadBlob(blob, filename);
+        await save(blob);
       } catch (fallbackError) {
         console.error('❌ Fallback download method also failed:', fallbackError);
         throw new Error(`Word document generation failed: ${error.message}`);
