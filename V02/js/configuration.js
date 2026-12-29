@@ -582,17 +582,10 @@ class ConfigurationManager {
 
     const csvData = this.generateHistoryCSV();
     const blob = new Blob([csvData], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `bcfsleuth_history_${
+    const filename = `bcfsleuth_history_${
       new Date().toISOString().split('T')[0]
     }.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    FileUtils.downloadBlob(blob, filename);
   }
 
   // ==========================================
@@ -631,19 +624,11 @@ class ConfigurationManager {
     try {
       const jsonString = JSON.stringify(exportData, null, 2);
       const blob = new Blob([jsonString], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
 
       const timestamp = new Date().toISOString().split('T')[0];
       const filename = `bcfsleuth_templates_${timestamp}.json`;
 
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-
-      URL.revokeObjectURL(url);
+      FileUtils.downloadBlob(blob, filename);
 
       this.app.showUserFeedback(
         `Successfully exported ${this.templates.length} templates!\nFile: ${filename}`
@@ -934,12 +919,10 @@ class ConfigurationManager {
   }
 
   formatDate(dateString) {
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
-    } catch {
-      return 'Unknown date';
-    }
+    return DateUtils.formatDate(dateString, {
+      style: 'dateTime',
+      errorValue: 'Unknown date',
+    });
   }
 
   escapeHtml(text) {

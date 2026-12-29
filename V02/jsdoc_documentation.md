@@ -633,6 +633,52 @@ buildCellHtml(cell) {
 
 The remaining helpers (`createTopicRow`, `createCommentRow`, `createViewpointRow`, `formatStatusCell`, `formatPriorityCell`, `formatDueDateCell`, `formatCommentTextCell`, `formatCoordinateCell`, `formatDefaultCell`) have JSDoc in the source.
 
+## js/utils/file-utils.js
+
+```javascript
+/**
+ * Trigger a browser download for a Blob, then release its object URL.
+ * The URL is revoked in a finally block so it is freed even if the click throws.
+ * @param {Blob} blob - Content to download
+ * @param {string} filename - Suggested file name for the download
+ * @returns {void}
+ */
+static downloadBlob(blob, filename) {
+    // Implementation...
+}
+```
+
+## js/utils/date-utils.js
+
+```javascript
+/**
+ * Format a date string.
+ * @param {string} dateString - Date to format, usually ISO 8601 from BCF XML
+ * @param {Object} [options]
+ * @param {'date'|'iso'|'dateTime'} [options.style='date'] - 'date' is the
+ *   locale date, 'iso' is YYYY-MM-DD (UTC), 'dateTime' is locale date and time
+ * @param {string} [options.emptyValue] - Returned for a missing date; when
+ *   omitted, missing dates are formatted like any other value
+ * @param {string} [options.errorValue] - Returned if formatting throws; when
+ *   omitted, the original string is returned
+ * @param {boolean} [options.warnOnError=false] - Log a console warning if
+ *   formatting throws
+ * @returns {string} Formatted date
+ */
+static formatDate(dateString, options = {}) {
+    // Implementation...
+}
+
+/**
+ * Whether a due date is before the start of today (local time).
+ * @param {string} [dueDateString] - Due date from BCF XML
+ * @returns {boolean} False when the date is missing or unparseable
+ */
+static isOverdue(dueDateString) {
+    // Implementation...
+}
+```
+
 ## js/utils/word-utils.js
 
 ```javascript

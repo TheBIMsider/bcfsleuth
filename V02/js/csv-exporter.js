@@ -477,18 +477,11 @@ class CSVExporter {
   }
 
   static formatDate(dateString) {
-    if (!dateString) {
-      return '';
-    }
-
-    try {
-      const date = new Date(dateString);
-      // Return ISO date format (YYYY-MM-DD) for better compatibility
-      return date.toISOString().split('T')[0];
-    } catch (error) {
-      console.warn('Invalid date format:', dateString);
-      return dateString; // Return original if can't parse
-    }
+    return DateUtils.formatDate(dateString, {
+      style: 'iso',
+      emptyValue: '',
+      warnOnError: true,
+    });
   }
 
   static cleanDescription(description) {

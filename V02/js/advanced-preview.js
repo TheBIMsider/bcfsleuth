@@ -1162,25 +1162,14 @@ class AdvancedPreview {
 
   // Utility methods
   formatDate(dateString) {
-    if (!dateString) return '';
-    try {
-      const date = new Date(dateString);
-      return date.toISOString().split('T')[0]; // YYYY-MM-DD format
-    } catch {
-      return dateString;
-    }
+    return DateUtils.formatDate(dateString, {
+      style: 'iso',
+      emptyValue: '',
+    });
   }
 
   isOverdue(dueDateString) {
-    if (!dueDateString) return false;
-    try {
-      const dueDate = new Date(dueDateString);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0); // Reset time for date-only comparison
-      return dueDate < today;
-    } catch {
-      return false;
-    }
+    return DateUtils.isOverdue(dueDateString);
   }
 
   truncateText(text, maxLength) {

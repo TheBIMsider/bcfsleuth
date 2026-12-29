@@ -813,25 +813,14 @@ class ImageViewer {
   // Utility methods and lightbox functionality will be added in the next step
 
   formatDate(dateString) {
-    if (!dateString) return 'Unknown Date';
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleDateString();
-    } catch {
-      return 'Invalid Date';
-    }
+    return DateUtils.formatDate(dateString, {
+      emptyValue: 'Unknown Date',
+      errorValue: 'Invalid Date',
+    });
   }
 
   isOverdue(dueDateString) {
-    if (!dueDateString) return false;
-    try {
-      const dueDate = new Date(dueDateString);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      return dueDate < today;
-    } catch {
-      return false;
-    }
+    return DateUtils.isOverdue(dueDateString);
   }
 
   escapeHtml(text) {
@@ -1346,20 +1335,7 @@ class ImageViewer {
       const byteArray = new Uint8Array(byteNumbers);
       const blob = new Blob([byteArray], { type: image.imageType });
 
-      // Create and trigger download
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-
-      // Trigger download
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      // Clean up
-      URL.revokeObjectURL(url);
-
+      FileUtils.downloadBlob(blob, filename);
 
       // Show success feedback
       this.showDownloadFeedback(`Downloaded: ${filename}`);
@@ -1574,17 +1550,7 @@ class ImageViewer {
     const date = new Date().toISOString().split('T')[0];
     const zipFilename = `${projectName}_BCF_Images_${date}.zip`;
 
-    // Trigger download
-    const url = URL.createObjectURL(zipBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = zipFilename;
-
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    URL.revokeObjectURL(url);
+    FileUtils.downloadBlob(zipBlob, zipFilename);
 
     // Hide progress and show success
     this.hideDownloadProgress();
@@ -2439,21 +2405,7 @@ class ImageViewer {
 
       // FIXED: Use toBlob instead of toBuffer for browser compatibility
       const blob = await Packer.toBlob(doc);
-
-
-      // Create download link
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-
-      // Trigger download
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      // Clean up
-      URL.revokeObjectURL(url);
+      FileUtils.downloadBlob(blob, filename);
     } catch (error) {
       console.error('Error downloading Word document:', error);
 
@@ -2477,17 +2429,7 @@ class ImageViewer {
           type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         });
 
-        // Download the blob
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        URL.revokeObjectURL(url);
+        FileUtils.downloadBlob(blob, filename);
       } catch (fallbackError) {
         console.error(
           '❌ Fallback download method also failed:',

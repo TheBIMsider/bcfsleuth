@@ -1700,15 +1700,7 @@ class AnalyticsDashboard {
   }
 
   isOverdue(dueDateString) {
-    if (!dueDateString) return false;
-    try {
-      const dueDate = new Date(dueDateString);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      return dueDate < today;
-    } catch {
-      return false;
-    }
+    return DateUtils.isOverdue(dueDateString);
   }
 
   getAgeInDays(creationDateString) {
@@ -2208,19 +2200,7 @@ class AnalyticsDashboard {
       const blob = await Packer.toBlob(doc);
 
 
-      // Create download link
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-
-      // Trigger download
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      // Clean up
-      URL.revokeObjectURL(url);
+      FileUtils.downloadBlob(blob, filename);
     } catch (error) {
       console.error('Error downloading Word document:', error);
 
@@ -2244,17 +2224,7 @@ class AnalyticsDashboard {
           type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         });
 
-        // Download the blob
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        URL.revokeObjectURL(url);
+        FileUtils.downloadBlob(blob, filename);
       } catch (fallbackError) {
         console.error(
           '❌ Fallback download method also failed:',
@@ -2509,21 +2479,7 @@ class AnalyticsDashboard {
         type: 'text/plain;charset=utf-8',
       });
 
-      // Create download URL
-      const url = URL.createObjectURL(blob);
-
-      // Create and trigger download link
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-
-      // Add to DOM, click, and remove
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      // Clean up the URL
-      URL.revokeObjectURL(url);
+      FileUtils.downloadBlob(blob, filename);
     } catch (error) {
       console.error('Error downloading text file:', error);
       throw new Error('Failed to download file: ' + error.message);
