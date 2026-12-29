@@ -110,6 +110,16 @@ FileUtils.downloadBlob(new Blob([csv], { type: 'text/csv' }), 'topics.csv');
 
 `downloadBlob(blob, filename)` creates the object URL, clicks a temporary link and revokes the URL, even if the click throws. Build the `Blob` in the caller; do not repeat the link code.
 
+### FocusUtils (`js/utils/focus-utils.js`)
+
+**Purpose**: Keyboard focus handling for the image lightbox, chart lightbox and layout dialogs.
+
+```javascript
+if (e.key === 'Tab') FocusUtils.trapTab(e, dialogElement);
+```
+
+`trapTab(event, dialog)` keeps Tab and Shift+Tab inside the open dialog and any toast messages. Each dialog also moves focus to its close button on open, returns it to the opener on close, and closes on Escape.
+
 ### DateUtils (`js/utils/date-utils.js`)
 
 **Purpose**: Shared date formatting and the overdue rule.

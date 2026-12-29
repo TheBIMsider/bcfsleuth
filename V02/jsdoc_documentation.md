@@ -648,6 +648,21 @@ static downloadBlob(blob, filename) {
 }
 ```
 
+## js/utils/focus-utils.js
+
+```javascript
+/**
+ * Keep Tab and Shift+Tab inside a dialog. Toast messages are part of the
+ * cycle: some stay until dismissed and are shown on top of an open dialog.
+ * @param {KeyboardEvent} event - Tab keydown event
+ * @param {HTMLElement} dialog - Open dialog element
+ * @returns {void}
+ */
+static trapTab(event, dialog) {
+    // Implementation...
+}
+```
+
 ## js/utils/date-utils.js
 
 ```javascript

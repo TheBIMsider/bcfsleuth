@@ -778,9 +778,9 @@ class ImageViewer {
         </div>
 
         <!-- Card Image -->
-        <div class="card-image-section" data-action="open">
-          <img 
-            src="${imageUrl}" 
+        <button type="button" class="card-image-section" data-action="open">
+          <img
+            src="${imageUrl}"
             alt="BCF Viewpoint: ${this.escapeHtml(image.title)}"
             class="card-image"
             loading="lazy"
@@ -788,7 +788,7 @@ class ImageViewer {
           <div class="image-count-badge">
             View ${image.viewpointIndex}
           </div>
-        </div>
+        </button>
 
         <!-- Card Footer -->
         <div class="card-footer">
@@ -876,7 +876,7 @@ class ImageViewer {
 
     // Create lightbox HTML structure
     const lightboxHTML = `
-      <div id="bcf-image-lightbox" class="image-lightbox">
+      <div id="bcf-image-lightbox" class="image-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
         <div class="lightbox-overlay" data-action="close"></div>
         <div class="lightbox-content">
           <!-- Lightbox Header -->
@@ -889,7 +889,7 @@ class ImageViewer {
                 <span class="lightbox-date" id="lightbox-date">Date</span>
               </div>
             </div>
-            <button class="lightbox-close" data-action="close" title="Close (Esc)">
+            <button class="lightbox-close" data-action="close" aria-label="Close image viewer" title="Close (Esc)">
               ✕
             </button>
           </div>
@@ -899,28 +899,28 @@ class ImageViewer {
             <img id="lightbox-image" class="lightbox-image" alt="BCF Image" />
             
             <!-- Navigation Arrows -->
-            <button class="lightbox-nav lightbox-prev" data-action="prev" title="Previous (←)">
+            <button class="lightbox-nav lightbox-prev" data-action="prev" aria-label="Previous image" title="Previous (←)">
               ‹
             </button>
-            <button class="lightbox-nav lightbox-next" data-action="next" title="Next (→)">
+            <button class="lightbox-nav lightbox-next" data-action="next" aria-label="Next image" title="Next (→)">
               ›
             </button>
 
             <!-- Zoom Controls -->
             <div class="lightbox-zoom-controls">
-              <button data-action="zoom-in" title="Zoom In (+)">🔍+</button>
-              <button data-action="zoom-out" title="Zoom Out (-)">🔍-</button>
-              <button data-action="zoom-reset" title="Reset Zoom (0)">⌂</button>
-              <button data-action="fit" title="Fit to Screen (F)">⊞</button>
+              <button data-action="zoom-in" aria-label="Zoom in" title="Zoom In (+)">🔍+</button>
+              <button data-action="zoom-out" aria-label="Zoom out" title="Zoom Out (-)">🔍-</button>
+              <button data-action="zoom-reset" aria-label="Reset zoom" title="Reset Zoom (0)">⌂</button>
+              <button data-action="fit" aria-label="Fit to screen" title="Fit to Screen (F)">⊞</button>
             </div>
           </div>
 
           <!-- Image Actions -->
           <div class="lightbox-actions">
-            <button class="lightbox-action-btn" data-action="download" title="Download Image">
+            <button class="lightbox-action-btn" data-action="download" aria-label="Download image" title="Download Image">
               💾 Download
             </button>
-            <button class="lightbox-action-btn" data-action="info" title="Show Image Details">
+            <button class="lightbox-action-btn" data-action="info" aria-label="Image details" title="Show Image Details">
               ℹ️ Details
             </button>
             <div class="lightbox-counter" id="lightbox-counter">
@@ -988,6 +988,9 @@ class ImageViewer {
       switch (e.key) {
         case 'Escape':
           this.closeLightbox();
+          break;
+        case 'Tab':
+          FocusUtils.trapTab(e, lightbox);
           break;
         case 'ArrowLeft':
           e.preventDefault();
@@ -1086,9 +1089,15 @@ class ImageViewer {
     // Load and display the image
     this.displayLightboxImage(imageIndex);
 
+    // Remember what opened the lightbox, so closing can return focus to it
+    if (!lightbox.classList.contains('active')) {
+      this.lightboxOpener = document.activeElement;
+    }
+
     // Show lightbox
     lightbox.classList.add('active');
     document.body.style.overflow = 'hidden'; // Prevent background scrolling
+    lightbox.querySelector('.lightbox-close')?.focus();
   }
 
   /**
@@ -1200,6 +1209,9 @@ class ImageViewer {
 
     // Reset zoom
     this.resetZoom();
+
+    this.lightboxOpener?.focus();
+    this.lightboxOpener = null;
   }
 
   /**
@@ -1852,7 +1864,7 @@ class ImageViewer {
         <div class="pdf-dialog-content">
           <div class="pdf-dialog-header">
             <h3>Word Document Layout</h3>
-            <button class="pdf-dialog-close" data-dialog-cancel>✕</button>
+            <button class="pdf-dialog-close" aria-label="Close" data-dialog-cancel>✕</button>
           </div>
           
           <div class="pdf-layout-options">
@@ -1894,7 +1906,40 @@ class ImageViewer {
       this.bindLayoutOptions('word-layout-dialog', (layout) =>
         this.selectWordLayout(layout)
       );
+      this.focusLayoutDialog('word-layout-dialog');
     });
+  }
+
+  /**
+   * Move focus into a newly inserted layout dialog, remembering the element
+   * to give it back to. While it is open, Escape cancels and Tab stays inside.
+   * @param {string} dialogId - Dialog element ID
+   */
+  focusLayoutDialog(dialogId) {
+    this.dialogOpener = document.activeElement;
+    const dialog = document.getElementById(dialogId);
+    if (!dialog) return;
+    const closeButton = dialog.querySelector('.pdf-dialog-close');
+
+    // On the document, so keys still arrive after a click on dialog text
+    // has moved focus to the body
+    this.dialogKeyHandler = (e) => {
+      if (e.key === 'Escape') closeButton.click();
+      else if (e.key === 'Tab') FocusUtils.trapTab(e, dialog);
+    };
+    document.addEventListener('keydown', this.dialogKeyHandler);
+    closeButton.focus();
+  }
+
+  /**
+   * Remove a layout dialog and return focus to the element that opened it
+   * @param {string} dialogId - Dialog element ID
+   */
+  closeLayoutDialog(dialogId) {
+    document.getElementById(dialogId)?.remove();
+    document.removeEventListener('keydown', this.dialogKeyHandler);
+    this.dialogOpener?.focus();
+    this.dialogOpener = null;
   }
 
   /**
@@ -1909,7 +1954,7 @@ class ImageViewer {
     if (!dialog) return;
     dialog.querySelectorAll('[data-dialog-cancel]').forEach((el) => {
       el.addEventListener('click', () => {
-        dialog.remove();
+        this.closeLayoutDialog(dialogId);
         delete window[resolveKey];
         resolve(null);
       });
@@ -1917,7 +1962,9 @@ class ImageViewer {
   }
 
   /**
-   * Wire the layout tiles ([data-layout]) of a layout dialog
+   * Wire the layout tiles ([data-layout]) of a layout dialog. The tiles hold
+   * headings and paragraphs, which a <button> may not contain, so they get
+   * button semantics and Enter/Space handling here instead.
    * @param {string} dialogId - Dialog element ID
    * @param {Function} onSelect - Called with the chosen layout name
    */
@@ -1925,7 +1972,14 @@ class ImageViewer {
     const dialog = document.getElementById(dialogId);
     if (!dialog) return;
     dialog.querySelectorAll('[data-layout]').forEach((el) => {
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
       el.addEventListener('click', () => onSelect(el.dataset.layout));
+      el.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault(); // Space would otherwise scroll the dialog
+        onSelect(el.dataset.layout);
+      });
     });
   }
 
@@ -1935,10 +1989,7 @@ class ImageViewer {
    */
   selectWordLayout(layout) {
 
-    const dialog = document.getElementById('word-layout-dialog');
-    if (dialog) {
-      dialog.remove();
-    }
+    this.closeLayoutDialog('word-layout-dialog');
 
     if (window.wordLayoutResolve) {
       window.wordLayoutResolve(layout);
@@ -2464,7 +2515,7 @@ class ImageViewer {
         <div class="pdf-dialog-content">
           <div class="pdf-dialog-header">
             <h3>PDF Report Layout</h3>
-            <button class="pdf-dialog-close" data-dialog-cancel>✕</button>
+            <button class="pdf-dialog-close" aria-label="Close" data-dialog-cancel>✕</button>
           </div>
           
           <div class="pdf-layout-options">
@@ -2506,6 +2557,7 @@ class ImageViewer {
       this.bindLayoutOptions('pdf-layout-dialog', (layout) =>
         this.selectSimplePDFLayout(layout)
       );
+      this.focusLayoutDialog('pdf-layout-dialog');
     });
   }
 
@@ -2515,10 +2567,7 @@ class ImageViewer {
    */
   selectSimplePDFLayout(layout) {
 
-    const dialog = document.getElementById('pdf-layout-dialog');
-    if (dialog) {
-      dialog.remove();
-    }
+    this.closeLayoutDialog('pdf-layout-dialog');
 
     if (window.pdfLayoutResolve) {
       window.pdfLayoutResolve(layout);
