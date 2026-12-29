@@ -181,6 +181,28 @@ class ExcelExporter {
   }
 
   /**
+   * Builds a section sub-header whose labels sit above the columns the section's
+   * rows fill; other columns stay blank.
+   * @param {string} label - First column value
+   * @param {string} title - Section name, shown in column B when B is unused
+   * @param {string[]} filledFields - Fields the section's rows have values for
+   * @param {string[]} selectedFields - Selected field names, in column order
+   * @returns {Array} Row values
+   */
+  static buildSectionHeader(label, title, filledFields, selectedFields) {
+    const headers = this.getExcelHeaders(selectedFields);
+    const row = [label];
+    selectedFields.forEach((field, index) => {
+      row.push(filledFields.includes(field) ? headers[index + 1] : '');
+    });
+    if (row[1] === '') {
+      row[1] = title;
+    }
+
+    return row;
+  }
+
+  /**
    * Builds the viewpoint section of a topic: a header row and one row per
    * viewpoint with coordinate data (same filtering as the CSV export).
    * @param {Object} topic - Parsed topic
@@ -196,9 +218,11 @@ class ExcelExporter {
       return [];
     }
 
-    const headerRow = this.padRow(
-      ['Viewpoint #', 'Coordinates', 'Camera Position', 'Camera Target', 'GUID'],
-      selectedFields.length + 1
+    const headerRow = this.buildSectionHeader(
+      'Viewpoint #',
+      'Coordinates',
+      ['viewpointIndex', ...CoordinateUtils.COORDINATE_FIELDS],
+      selectedFields
     );
     return [
       headerRow,
@@ -226,9 +250,17 @@ class ExcelExporter {
       return [];
     }
 
-    const headerRow = this.padRow(
-      ['Comment #', 'Comments', 'Author', 'Date', 'Comment Text'],
-      selectedFields.length + 1
+    const headerRow = this.buildSectionHeader(
+      'Comment #',
+      'Comments',
+      [
+        'commentNumber',
+        'commentDate',
+        'commentAuthor',
+        'commentText',
+        'commentStatus',
+      ],
+      selectedFields
     );
     const sortedComments = topic.comments.sort(
       (a, b) =>
@@ -773,15 +805,10 @@ class ExcelExporter {
     fieldCount
   ) {
     for (let r = headerRowIndex + 1; r < rowCount; r++) {
-      const cellB = worksheet[XLSX.utils.encode_cell({ r, c: 1 })];
-      if (cellB && cellB.v === 'Comments') {
-        cellB.s = {
-          font: { bold: true, italic: true },
-          alignment: { horizontal: 'left' },
-        };
-
+      const cellA = worksheet[XLSX.utils.encode_cell({ r, c: 0 })];
+      if (cellA && cellA.v === 'Comment #') {
         // Style the other header cells in this row
-        for (let c = 2; c < Math.min(5, fieldCount + 1); c++) {
+        for (let c = 1; c < fieldCount + 1; c++) {
           const cell = worksheet[XLSX.utils.encode_cell({ r, c })];
           if (cell) {
             cell.s = {
