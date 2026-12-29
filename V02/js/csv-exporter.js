@@ -139,28 +139,7 @@ class CSVExporter {
    * @returns {Object} Flat camera fields keyed by COORDINATE_FIELDS names
    */
   static extractCameraFields(viewpoint) {
-    return {
-      cameraType: viewpoint.cameraType || '',
-      CameraViewPointX: viewpoint.CameraViewPoint?.X ?? null,
-      CameraViewPointY: viewpoint.CameraViewPoint?.Y ?? null,
-      CameraViewPointZ: viewpoint.CameraViewPoint?.Z ?? null,
-      CameraDirectionX: viewpoint.CameraDirection?.X ?? null,
-      CameraDirectionY: viewpoint.CameraDirection?.Y ?? null,
-      CameraDirectionZ: viewpoint.CameraDirection?.Z ?? null,
-      CameraUpVectorX: viewpoint.CameraUpVector?.X ?? null,
-      CameraUpVectorY: viewpoint.CameraUpVector?.Y ?? null,
-      CameraUpVectorZ: viewpoint.CameraUpVector?.Z ?? null,
-      FieldOfView: viewpoint.FieldOfView ?? null,
-      ViewToWorldScale: viewpoint.ViewToWorldScale ?? null,
-
-      // Legacy coordinate data for backward compatibility
-      cameraPosX: viewpoint.cameraPosition?.x ?? null,
-      cameraPosY: viewpoint.cameraPosition?.y ?? null,
-      cameraPosZ: viewpoint.cameraPosition?.z ?? null,
-      cameraTargetX: viewpoint.cameraTarget?.x ?? null,
-      cameraTargetY: viewpoint.cameraTarget?.y ?? null,
-      cameraTargetZ: viewpoint.cameraTarget?.z ?? null,
-    };
+    return CoordinateUtils.getCameraFields(viewpoint);
   }
 
   /**

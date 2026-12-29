@@ -26,7 +26,7 @@ const viewpoint = CoordinateUtils.getPrimaryViewpoint(topic);
 
 // Extract specific coordinate values
 const cameraX = CoordinateUtils.getPrimaryViewpointBCFCoordinate(
-    topic, 'camera_world_position', 'x'
+    topic, 'CameraViewPoint', 'X'
 );
 
 // Check for coordinate availability
@@ -37,12 +37,18 @@ if (CoordinateUtils.hasCoordinateData(topic)) {
 
 **Key Methods**:
 - `formatCoordinate(value)` - 3-decimal precision formatting
-- `getPrimaryViewpoint(topic)` - Intelligent viewpoint selection
+- `getPrimaryViewpoint(topic)` - The viewpoint whose values the preview, CSV and Excel show for a topic (rule below)
+- `hasCameraData(viewpoint)` - Whether a viewpoint has camera values worth showing (used for selection)
+- `getCameraViewpoints(topic)` - A topic's viewpoints that pass `hasCameraData`, in original order
+- `selectPrimaryViewpoint(viewpoints)` - `viewpoint.bcfv` (or GUID `viewpoint-generic`) if in the list, otherwise the first
+- `getCameraFields(viewpoint)` - The 18 unformatted camera values as flat fields
 - `getPrimaryViewpointBCFCoordinate(topic, type, axis)` - BCF coordinate access
 - `hasCoordinateData(topic)` - Coordinate availability checking (primary viewpoint of a topic)
 - `viewpointHasCoordinateData(viewpoint)` - Whether a single viewpoint has any camera data (decides if it gets its own export row)
 - `hasAnyComponent(point, keys)` - Whether a point has any non-null component
 - `COORDINATE_FIELDS` - Static list of the 18 camera and legacy coordinate field names, shared by both exporters
+
+**Primary viewpoint rule**: only viewpoints with camera data are considered, and `selectPrimaryViewpoint` picks among them, so an empty `viewpoint.bcfv` does not hide another viewpoint's values. If no viewpoint has camera data, the same pick is made from all of them.
 
 ### PDFUtils (`js/utils/pdf-utils.js`)
 
@@ -57,20 +63,18 @@ const wrappedLines = PDFUtils.wrapTextForPDF(pdf, longText, maxWidth);
 
 // Generate consistent filenames
 const filename = PDFUtils.generatePDFFilename('Project ABC', 'Summary', new Date());
-
-// Safe image addition with error handling
-const success = PDFUtils.addImageToPDF(pdf, imageData, x, y, width, height);
 ```
 
 **Key Methods**:
 - `addStandardizedCoverPage()` - Consistent cover page formatting
-- `wrapTextForPDF()` - Smart text wrapping for PDF constraints
+- `wrapTextForPDF()` - Smart text wrapping for PDF constraints; pass `{ preserveLineBreaks: true }` to keep the text's own line breaks and blank lines (used by the analytics PDF report)
+- `truncateText()` - Cuts text to a length with `...`, preferring a word boundary (also used by the preview table)
+- `sanitizeFilename()` - Filename-safe text, at most 50 characters (also used by the analytics exports)
 - `generatePDFFilename()` - Standardized filename generation
-- `addImageToPDF()` - Error-handling image insertion
 - `calculateImageDimensions()` - Aspect-ratio-preserving image sizing (used by `ImageViewer.loadPDFImageDimensions`)
 - `getImageFormat()` - Maps an image MIME type to the jsPDF format name (`PNG`, `GIF`, `WEBP`, default `JPEG`)
 
-Note: `PDFUtils.addImageToPDF` currently has no callers; `ImageViewer.addImageToPDF` draws its own image plus caption and shares only `calculateImageDimensions`, `getImageFormat` and `truncateText` with it.
+Note: `ImageViewer.addImageToPDF` draws its own image plus caption and shares only `calculateImageDimensions`, `getImageFormat` and `truncateText` with `PDFUtils`.
 
 ### WordUtils (`js/utils/word-utils.js`)
 
@@ -191,7 +195,7 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 **`CSVExporter`** (`js/csv-exporter.js`)
 - `export` validates, calls `collectExportRows`, and joins the CSV text.
 - `collectExportRows` walks files and topics; per topic it adds `buildTopicRow`, then `buildViewpointRows` and `buildCommentRows`.
-- `buildTopicFieldMap` and `buildCameraFieldMap` map field names to values; `extractCameraFields` reads one viewpoint's camera data.
+- `buildTopicFieldMap` and `buildCameraFieldMap` map field names to values; `extractCameraFields` returns `CoordinateUtils.getCameraFields` for one viewpoint.
 - `getRowTypeLabel` and `isFieldHiddenForRow` apply the per-row-type field rules (`COMMENT_FIELDS`, `COMMENT_ROW_HIDDEN_FIELDS`, `VIEWPOINT_ROW_FIELDS`).
 
 **`ExcelExporter`** (`js/excel-exporter.js`)
@@ -199,7 +203,7 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 - Row builders (`buildTopicRow`, `buildViewpointRow`, `buildCommentRow`) build a field map and pass it to `buildRowFromFieldMap`. Camera field maps loop over `CAMERA_VECTORS`, `AXES` and `LEGACY_POINTS`.
 - `formatWorksheet` applies widths and styles through `buildColumnWidths` (data table `COLUMN_WIDTH_GROUPS`, default `DEFAULT_COLUMN_WIDTH`), `findLayoutRows` and the `style...` methods.
 
-**Shared logic** lives in `CoordinateUtils`: the coordinate field list, primary-viewpoint selection and the "does this viewpoint have camera data" test. Do not copy these back into an exporter.
+**Shared logic** lives in `CoordinateUtils`: the coordinate field list, primary-viewpoint selection, reading a viewpoint's camera fields and the "does this viewpoint have camera data" tests. Do not copy these back into an exporter.
 
 **Known difference (not changed):** the Excel topic row formats camera values through `getPrimaryViewpointBCFCoordinate`, which also falls back to legacy field names; the CSV topic row does not. Files that use the older names can show different camera values in the two exports.
 
@@ -209,14 +213,13 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 
 `js/advanced-preview.js` builds the preview table in two steps, each made of small helpers.
 
-**Flattening** (`flattenBCFData`): loops over files and topics and, per topic, adds `createTopicRow`, then `createCommentRows` (oldest first; sorts `topic.comments` in place) and `createViewpointRows` (viewpoints beyond the primary one). Coordinates come from `getTopicCoordinateData`, which uses `getCoordinateViewpoints` + `selectCoordinateViewpoint` to choose the primary viewpoint (`viewpoint.bcfv` first, otherwise the first one with coordinate data) and `extractViewpointCoordinates` to read it. Additional-viewpoint rows use the same selection, so the two stay in sync.
+**Flattening** (`flattenBCFData`): loops over files and topics and, per topic, adds `createTopicRow`, then `createCommentRows` (oldest first; sorts `topic.comments` in place) and `createViewpointRows` (viewpoints beyond the primary one). Coordinates come from `getTopicCoordinateData`, which uses `getCoordinateViewpoints` + `selectCoordinateViewpoint` to choose the primary viewpoint and `extractViewpointCoordinates` to format it. All three delegate to `CoordinateUtils`, so the preview follows the same rule as the exports. Additional-viewpoint rows use the same selection, so the two stay in sync.
 
 **Cell formatting** (`createFormattedCell`): `formatCellByField` picks a formatter (`formatStatusCell`, `formatPriorityCell`, `formatDueDateCell`, `formatCommentTextCell`, `formatCoordinateCell`, `formatDefaultCell`). Formatters return either a finished `{ html }` or partial cell parts; `buildCellHtml` fills in defaults and adds the tooltip attribute. To format a new field, add a case to `formatCellByField`. Coordinate fields are recognised through `CoordinateUtils.COORDINATE_FIELDS`.
 
 **Known issues (not changed in the refactor):**
 - `formatDefaultCell` has a branch that references an undefined `originalValue`; a short value (30 characters or fewer) containing `...` throws a `ReferenceError`. Likely fix: use `stringValue`.
-- The preview's own `getPrimaryViewpoint` is no longer called by anything.
-- The preview's "has coordinates" test differs from `CoordinateUtils.viewpointHasCoordinateData`; unifying them would change which viewpoint rows appear.
+- The preview lists additional viewpoints by `CoordinateUtils.hasCameraData`, the exports by `viewpointHasCoordinateData`, which also accepts viewpoints with no camera; unifying them would change which viewpoint rows appear.
 
 ### Report Builder Structure
 
@@ -353,9 +356,9 @@ function exportToNewFormat(topics) {
     return topics.map(topic => {
         // Always use shared coordinate methods
         const coordinates = {
-            x: CoordinateUtils.getPrimaryViewpointBCFCoordinate(topic, 'camera_world_position', 'x'),
-            y: CoordinateUtils.getPrimaryViewpointBCFCoordinate(topic, 'camera_world_position', 'y'),
-            z: CoordinateUtils.getPrimaryViewpointBCFCoordinate(topic, 'camera_world_position', 'z')
+            x: CoordinateUtils.getPrimaryViewpointBCFCoordinate(topic, 'CameraViewPoint', 'X'),
+            y: CoordinateUtils.getPrimaryViewpointBCFCoordinate(topic, 'CameraViewPoint', 'Y'),
+            z: CoordinateUtils.getPrimaryViewpointBCFCoordinate(topic, 'CameraViewPoint', 'Z')
         };
         
         return {
@@ -458,7 +461,7 @@ describe('CoordinateUtils', () => {
     });
     
     test('hasCoordinateData detects coordinate availability', () => {
-        const topicWithCoords = { viewpoints: [{ coordinates: { x: 1, y: 2, z: 3 } }] };
+        const topicWithCoords = { viewpoints: [{ cameraPosition: { x: 1, y: 2, z: 3 } }] };
         const topicWithoutCoords = { viewpoints: [] };
         
         expect(CoordinateUtils.hasCoordinateData(topicWithCoords)).toBe(true);

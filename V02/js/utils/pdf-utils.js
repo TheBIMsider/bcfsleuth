@@ -133,9 +133,19 @@ class PDFUtils {
    * @param {jsPDF} pdf - PDF document instance
    * @param {string} text - Text to wrap
    * @param {number} maxWidth - Maximum width in mm
+   * @param {Object} [options]
+   * @param {boolean} [options.preserveLineBreaks=false] - Wrap each line of
+   *   the text separately, keeping blank lines
    * @returns {string[]} - Array of wrapped lines
    */
-  static wrapTextForPDF(pdf, text, maxWidth) {
+  static wrapTextForPDF(pdf, text, maxWidth, { preserveLineBreaks = false } = {}) {
+    if (preserveLineBreaks && text) {
+      return text
+        .toString()
+        .split('\n')
+        .flatMap((line) => this.wrapTextForPDF(pdf, line, maxWidth));
+    }
+
     if (!text || text.trim() === '') {
       return [''];
     }
@@ -263,88 +273,6 @@ class PDFUtils {
       return 'WEBP';
     }
     return 'JPEG';
-  }
-
-  /**
-   * Add image to PDF with error handling and fallback
-   * @param {jsPDF} pdf - PDF document instance
-   * @param {string} imageData - Base64 image data
-   * @param {string} imageType - Image MIME type
-   * @param {number} x - X position
-   * @param {number} y - Y position
-   * @param {number} maxWidth - Maximum image width
-   * @param {number} maxHeight - Maximum image height
-   * @returns {Promise<Object>} - {success: boolean, dimensions: {width, height}}
-   */
-  static async addImageToPDF(
-    pdf,
-    imageData,
-    imageType,
-    x,
-    y,
-    maxWidth,
-    maxHeight
-  ) {
-    try {
-      // Determine format for jsPDF
-      const format = PDFUtils.getImageFormat(imageType);
-
-      // Get image dimensions using temporary image element
-      const img = new Image();
-      const dimensions = await new Promise((resolve) => {
-        img.onload = () => {
-          const calculated = this.calculateImageDimensions(
-            img.width,
-            img.height,
-            maxWidth,
-            maxHeight
-          );
-          resolve(calculated);
-        };
-
-        img.onerror = () => {
-          resolve({ width: maxWidth * 0.8, height: maxHeight * 0.8 });
-        };
-
-        img.src = `data:${imageType};base64,${imageData}`;
-      });
-
-      // Center the image if it's smaller than available space
-      const imageX = x + (maxWidth - dimensions.width) / 2;
-      const imageY = y + (maxHeight - dimensions.height) / 2;
-
-      // Add image to PDF
-      pdf.addImage(
-        `data:${imageType};base64,${imageData}`,
-        format,
-        imageX,
-        imageY,
-        dimensions.width,
-        dimensions.height
-      );
-
-      return { success: true, dimensions };
-    } catch (error) {
-      console.warn('Error adding image to PDF:', error);
-
-      // Add placeholder rectangle if image fails
-      pdf.setFillColor(240, 240, 240);
-      pdf.rect(x, y, maxWidth, maxHeight, 'F');
-
-      // Add error text
-      pdf.setFontSize(12);
-      pdf.setTextColor(100, 100, 100);
-      pdf.text('Image not available', x + maxWidth / 2, y + maxHeight / 2, {
-        align: 'center',
-        baseline: 'middle',
-      });
-      pdf.setTextColor(0, 0, 0); // Reset text color
-
-      return {
-        success: false,
-        dimensions: { width: maxWidth, height: maxHeight },
-      };
-    }
   }
 
   /**
