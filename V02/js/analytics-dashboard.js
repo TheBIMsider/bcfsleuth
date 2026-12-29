@@ -248,7 +248,13 @@ class AnalyticsDashboard {
           referenceLinks: topic.referenceLinks || [],
 
           // Calculated fields
-          isOverdue: this.isOverdue(topic.dueDate),
+          // Judged on the same day the preview shows
+          isOverdue: this.isOverdue(
+            DateUtils.formatDate(topic.dueDate, {
+              style: 'iso',
+              emptyValue: '',
+            })
+          ),
           ageInDays: this.getAgeInDays(topic.creationDate),
 
           // Store original topic for detailed analysis
