@@ -663,6 +663,29 @@ static trapTab(event, dialog) {
 }
 ```
 
+## js/utils/dialog-utils.js
+
+```javascript
+/**
+ * Ask the user a confirm question
+ * @param {Object} options - title, message, confirmLabel, cancelLabel, danger
+ * @returns {Promise<boolean>} True if confirmed, false if cancelled or Escape
+ */
+static confirm(options) {
+    // Implementation...
+}
+
+/**
+ * Show a dialog with one button per choice
+ * @param {Object} options - title, message, choices ({value, label, danger}),
+ *   cancelLabel
+ * @returns {Promise<*>} The chosen value, or null when cancelled
+ */
+static choose(options) {
+    // Implementation...
+}
+```
+
 ## js/utils/date-utils.js
 
 ```javascript

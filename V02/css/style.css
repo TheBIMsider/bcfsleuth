@@ -3911,6 +3911,25 @@ canvas[role='button']:focus-visible,
   background: var(--bg-tertiary);
 }
 
+/* Confirm and choice dialogs (DialogUtils): body text and button row */
+.dialog-utils .pdf-dialog-content {
+  width: min(520px, 92vw);
+}
+
+.dialog-message {
+  margin: 0;
+  padding: var(--space-lg);
+  color: var(--text-primary);
+  white-space: pre-line;
+  line-height: 1.5;
+}
+
+.dialog-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
 /* PDF Grouping Options */
 .pdf-grouping-options {
   padding: var(--space-lg);
@@ -3998,7 +4017,8 @@ canvas[role='button']:focus-visible,
 }
 
 @media (max-width: 480px) {
-  .pdf-dialog-content {
+  /* Layout pickers go full screen; a short question stays a compact box */
+  .pdf-layout-dialog:not(.dialog-utils) .pdf-dialog-content {
     width: 100vw;
     height: 100vh;
     border-radius: 0;

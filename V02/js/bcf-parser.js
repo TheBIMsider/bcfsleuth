@@ -490,6 +490,17 @@ class BCFParser {
   }
 
   /**
+   * Records a part of a topic that could not be loaded, so the app can warn
+   * that reports are incomplete. Holds only the path, never file content.
+   * @param {Object} topic - Topic the problem belongs to
+   * @param {'viewpoint'|'snapshot'|'comments'|'image-read'} type - What failed
+   * @param {string} path - Path inside the BCF ZIP
+   */
+  static addParseIssue(topic, type, path) {
+    topic._parseIssues.push({ type, path });
+  }
+
+  /**
    * Lists the top-level folder names in the ZIP, in the order they first appear.
    * Folder names are not checked against the GUID format, so non-standard
    * topic IDs (such as zero-padded numbers) are still found.
@@ -664,7 +675,51 @@ class BCFParser {
     this.parseViewpoints(doc, topic);
 
     // Extract detailed coordinate data from .bcfv files
-    await this.extractViewpointCoordinatesFromZip(zip, topicGuid, topic);
+    const viewpointFiles = await this.extractViewpointCoordinatesFromZip(
+      zip,
+      topicGuid,
+      topic
+    );
+
+    this.checkReferencedFiles(zip, topicGuid, topic, viewpointFiles);
+  }
+
+  /**
+   * Records viewpoint and snapshot files that the markup names but the ZIP
+   * does not hold. Images are not decoded here; that happens in the viewer.
+   * @param {JSZip} zip - The BCF ZIP file
+   * @param {string} topicGuid - The topic GUID
+   * @param {Object} topic - Topic with its viewpoints
+   * @param {Array} viewpointFiles - .bcfv files found in the topic folder
+   */
+  static checkReferencedFiles(zip, topicGuid, topic, viewpointFiles) {
+    const names = new Set(viewpointFiles.map((f) => f.name.toLowerCase()));
+    const guids = new Set(viewpointFiles.map((f) => f.guid));
+
+    for (const viewpoint of topic.viewpoints) {
+      const name = this.getReferencedFileName(viewpoint);
+      // A file named after the viewpoint GUID stands in for the referenced one
+      if (name && !names.has(name.toLowerCase()) && !guids.has(viewpoint.guid)) {
+        this.addParseIssue(topic, 'viewpoint', `${topicGuid}/${name}`);
+      }
+
+      const { snapshot } = viewpoint;
+      // The folder is only listed when the named file is missing: listing it
+      // walks every ZIP entry
+      if (
+        snapshot &&
+        !zip.file(`${topicGuid}/${snapshot}`) &&
+        !this.findViewpointImage(
+          zip,
+          topicGuid,
+          topic,
+          viewpoint,
+          this.discoverTopicImageFiles(zip, topicGuid)
+        )
+      ) {
+        this.addParseIssue(topic, 'snapshot', `${topicGuid}/${snapshot}`);
+      }
+    }
   }
 
   /**
@@ -760,6 +815,7 @@ class BCFParser {
       _rawXml: markupXml,
       _topicElement: topicElement,
       _customFields: {},
+      _parseIssues: [],
     };
 
     // Extract BCF 3.0 specific fields if format is 3.0
@@ -808,54 +864,18 @@ class BCFParser {
   static async matchViewpointsToImages(zip, topicGuid, topic, topicImageFiles) {
     for (const viewpoint of topic.viewpoints) {
       try {
-        let imageFile = null;
-        let matchedFilename = null;
-
-        // Method 1: Direct snapshot name match
-        const snapshotName = viewpoint.snapshot;
-        if (snapshotName) {
-          const directPath = `${topicGuid}/${snapshotName}`;
-          imageFile = zip.file(directPath);
-          if (imageFile) {
-            matchedFilename = snapshotName;
-          }
-        }
-
-        // Method 2: Try to find image by viewpoint GUID
-        if (!imageFile && viewpoint.guid) {
-          const guidBasedFiles = topicImageFiles.filter(
-            (f) =>
-              f.filename.toLowerCase().includes(viewpoint.guid.toLowerCase()) ||
-              f.filename
-                .toLowerCase()
-                .includes(viewpoint.guid.toLowerCase().replace(/-/g, ''))
-          );
-
-          if (guidBasedFiles.length > 0) {
-            imageFile = guidBasedFiles[0].file;
-            matchedFilename = guidBasedFiles[0].filename;
-          }
-        }
-
-        // Method 3: Try filename pattern matching (Snapshot_*, snapshot_*, etc.)
-        if (!imageFile && snapshotName) {
-          const match = this.findImageBySnapshotPattern(
-            topic,
-            snapshotName,
-            topicImageFiles
-          );
-          if (match) {
-            imageFile = match.file;
-            matchedFilename = match.filename;
-          }
-        }
-
-        // Extract and store image data if match found
-        if (imageFile && matchedFilename) {
+        const match = this.findViewpointImage(
+          zip,
+          topicGuid,
+          topic,
+          viewpoint,
+          topicImageFiles
+        );
+        if (match) {
           await this.extractAndStoreImageData(
             viewpoint,
-            imageFile,
-            matchedFilename
+            match.file,
+            match.filename
           );
         }
       } catch (error) {
@@ -863,8 +883,44 @@ class BCFParser {
           `Error extracting image for viewpoint ${viewpoint.guid}:`,
           error
         );
+        this.addParseIssue(
+          topic,
+          'image-read',
+          `${topicGuid}/${viewpoint.snapshot || viewpoint.guid}`
+        );
       }
     }
+  }
+
+  /**
+   * Find the image file of a viewpoint: by snapshot name, then by viewpoint
+   * GUID, then by a partial snapshot name
+   * @param {JSZip} zip - The BCF ZIP file
+   * @param {string} topicGuid - The topic GUID for path construction
+   * @param {Object} topic - Topic holding the viewpoint
+   * @param {Object} viewpoint - Viewpoint to find an image for
+   * @param {Array} topicImageFiles - Array of discovered image files
+   * @returns {{file: Object, filename: string}|null} The match, or null
+   */
+  static findViewpointImage(zip, topicGuid, topic, viewpoint, topicImageFiles) {
+    const snapshotName = viewpoint.snapshot;
+    const direct = snapshotName && zip.file(`${topicGuid}/${snapshotName}`);
+    if (direct) return { file: direct, filename: snapshotName };
+
+    if (viewpoint.guid) {
+      const guid = viewpoint.guid.toLowerCase();
+      const byGuid = topicImageFiles.find((f) => {
+        const name = f.filename.toLowerCase();
+        return name.includes(guid) || name.includes(guid.replace(/-/g, ''));
+      });
+      if (byGuid) return byGuid;
+    }
+
+    if (!snapshotName) return null;
+    return (
+      this.findImageBySnapshotPattern(topic, snapshotName, topicImageFiles) ||
+      null
+    );
   }
 
   /**
@@ -933,10 +989,17 @@ class BCFParser {
 
     try {
       const commentsXml = await commentsFile.async('text');
+      if (!commentsXml.trim()) return;
+
+      // DOMParser does not throw on bad XML, so look for its error element
       const doc = new DOMParser().parseFromString(commentsXml, 'text/xml');
+      if (doc.querySelector('parsererror')) {
+        this.addParseIssue(topic, 'comments', `${topicGuid}/comments.bcf`);
+      }
       this.collectComments(doc, topic, existingCommentGuids, false);
     } catch (error) {
       console.warn(`Error parsing comments for topic ${topicGuid}:`, error);
+      this.addParseIssue(topic, 'comments', `${topicGuid}/comments.bcf`);
     }
   }
 
@@ -1164,13 +1227,14 @@ class BCFParser {
    * @param {JSZip} zip - The BCF ZIP file
    * @param {string} topicGuid - The topic GUID
    * @param {Object} topic - The topic object containing viewpoints
+   * @returns {Promise<Array>} The .bcfv files found in the topic folder
    */
   static async extractViewpointCoordinatesFromZip(zip, topicGuid, topic) {
     // Discover all .bcfv files in this topic folder
     const allBcfvFiles = this.discoverViewpointFiles(zip, topicGuid);
 
     if (allBcfvFiles.length === 0) {
-      return;
+      return allBcfvFiles;
     }
 
     // Process each .bcfv file and create/update viewpoints
@@ -1178,6 +1242,7 @@ class BCFParser {
 
     // Generate final coordinate extraction summary
     this.logCoordinateExtractionSummary(topic);
+    return allBcfvFiles;
   }
 
   /**
@@ -1207,6 +1272,14 @@ class BCFParser {
   }
 
   /**
+   * @param {Object} viewpoint - Viewpoint from markup
+   * @returns {string|undefined} File name of the .bcfv it references, if any
+   */
+  static getReferencedFileName(viewpoint) {
+    return viewpoint.viewpointFile?.split('/').pop().trim();
+  }
+
+  /**
    * Find the markup viewpoint that a .bcfv file belongs to. The file name is
    * checked first because most files are not named after the viewpoint GUID
    * (for example viewpoint.bcfv). The GUID is the fallback, for viewpoints
@@ -1217,8 +1290,7 @@ class BCFParser {
    * @returns {Object|undefined} Matching viewpoint, if any
    */
   static findViewpointForFile(topic, bcfvFile, allBcfvFiles) {
-    const referenced = (vp) =>
-      vp.viewpointFile?.split('/').pop().trim().toLowerCase();
+    const referenced = (vp) => this.getReferencedFileName(vp)?.toLowerCase();
     const fileName = bcfvFile.name.toLowerCase();
     const byFileName = topic.viewpoints.find(
       (vp) => referenced(vp) === fileName
@@ -1279,6 +1351,7 @@ class BCFParser {
             `❌ XML parsing error for ${bcfvFile.guid}:`,
             parserError.textContent
           );
+          this.addParseIssue(topic, 'viewpoint', bcfvFile.path);
           continue;
         }
 
@@ -1302,6 +1375,7 @@ class BCFParser {
           `⚠️ Error extracting coordinates from ${bcfvFile.path}:`,
           error
         );
+        this.addParseIssue(topic, 'viewpoint', bcfvFile.path);
       }
     }
   }

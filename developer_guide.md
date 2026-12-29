@@ -120,6 +120,17 @@ if (e.key === 'Tab') FocusUtils.trapTab(e, dialogElement);
 
 `trapTab(event, dialog)` keeps Tab and Shift+Tab inside the open dialog and any toast messages. Each dialog also moves focus to its close button on open, returns it to the opener on close, and closes on Escape.
 
+### DialogUtils (`js/utils/dialog-utils.js`)
+
+**Purpose**: Modal confirm and choice dialogs, used instead of `confirm()` and `prompt()`.
+
+```javascript
+const ok = await DialogUtils.confirm({ title: 'Delete', message: 'Sure?', danger: true });
+const pick = await DialogUtils.choose({ title, message, choices: [{ value: 'new', label: 'Import new only' }] });
+```
+
+`confirm` resolves `true` or `false`; `choose` resolves the chosen value, or `null` when cancelled. Escape, the close button and the backdrop cancel. Focus starts on the first choice, or on Cancel for a `danger` choice. Text is set with `textContent`, so file and template names are not parsed as HTML. Callers must `await` the answer before acting.
+
 ### DateUtils (`js/utils/date-utils.js`)
 
 **Purpose**: Shared date formatting and the overdue rule.
@@ -300,6 +311,8 @@ No method in `V02/js` is over 100 lines. Each original method stays as a short o
 
 **`BCFParser.parseComments`**: `collectComments(doc, topic, existingGuids, trackNewGuids)` walks the comment elements of a document and `buildComment(commentEl, commentGuid)` builds one comment object (field aliases, custom fields). It runs once for `markup.bcf` and once for `comments.bcf`. Duplicate comments are skipped by GUID, and GUIDs from `comments.bcf` are deliberately not added to the seen set, as before.
 
+**Parse issues**: parts of a loaded topic that cannot be read are recorded with `BCFParser.addParseIssue(topic, type, path)` (path inside the ZIP only, never content) on the topic (`topic._parseIssues`). Types: `viewpoint` (missing or unreadable `.bcfv`), `snapshot` (named image not found, checked at load by `checkReferencedFiles`), `comments` (unreadable `comments.bcf`) and `image-read` (found later by the Image Viewer, which extracts images lazily). `BCFSleuthApp.reportPartialData` shows counts only.
+
 **`BCFParser.parseExtensions`**: `extractEnumerationValues(doc, keyword)` replaces four copies of the same loop, one each for status, type, priority and label.
 
 **`AdvancedPreview.applyFilters`**: filters rows with `rowMatchesFilters` (`matchesSearch`, `matchesTopicDropdowns`, `matchesDueDateFilter`), then `isRowVisibleByExpansion`, then resets the page and re-renders. `sortData` compares through `compareRows` (`compareDates`, `compareNumbers`, `compareStrings`), with the field lists in the top-level constants `NUMERIC_SORT_FIELDS` and `DATE_SORT_FIELDS`.
@@ -312,7 +325,7 @@ Old and new versions were compared in node harnesses (parser in jsdom) with iden
 
 `BCF_SIZE_LIMITS` in `js/bcf-parser.js` sets two per-file limits: 500 MB file size and 1 GB unpacked size.
 
-`BCFParser.parse(file, onOversize)` checks `file.size` before `JSZip.loadAsync`, then the sum of the unpacked sizes the ZIP header declares (`getUnpackedSize`) before any entry is read. Over a limit it calls `await onOversize({ name, actualBytes, limitBytes, measure })`. `true` loads the file; `false`, or no callback, throws. The parser builds no UI: `BCFSleuthApp.confirmOversizeFile` supplies the `confirm()` prompt.
+`BCFParser.parse(file, onOversize)` checks `file.size` before `JSZip.loadAsync`, then the sum of the unpacked sizes the ZIP header declares (`getUnpackedSize`) before any entry is read. Over a limit it calls `await onOversize({ name, actualBytes, limitBytes, measure })`. `true` loads the file; `false`, or no callback, throws. The parser builds no UI: `BCFSleuthApp.confirmOversizeFile` supplies the dialog (`DialogUtils.confirm`).
 
 `processFiles` handles one file at a time through `processFile`, so a rejected or broken file is reported in a toast and the rest of the batch continues. If nothing parses, `handleNothingParsed` returns to the upload screen.
 

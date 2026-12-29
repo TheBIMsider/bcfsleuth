@@ -240,7 +240,26 @@ class ImageViewer {
         console.warn('Error in lazy image extraction, using fallback:', error);
         await this.fallbackImageExtraction(topicsNeedingExtraction);
       }
+
+      this.reportUnreadableImages(topicsNeedingExtraction);
     }
+  }
+
+  /**
+   * Warns when snapshot files are present but could not be read
+   * @param {Array} topics - Topics whose images were just extracted
+   */
+  reportUnreadableImages(topics) {
+    const count = topics
+      .flatMap((topic) => topic._parseIssues)
+      .filter((issue) => issue.type === 'image-read').length;
+    if (count === 0) return;
+
+    this.app.showUserFeedback(
+      `${count} snapshot image(s) could not be read and are not shown.`,
+      'warning',
+      0
+    );
   }
 
   /**
@@ -1407,7 +1426,7 @@ class ImageViewer {
   /**
    * Download all filtered images as individual files
    */
-  downloadAllImages() {
+  async downloadAllImages() {
 
     if (this.filteredImages.length === 0) {
       this.app.showUserFeedback('No images to download. Please check your filters.', 'warning');
@@ -1428,7 +1447,12 @@ class ImageViewer {
       `\n\n💡 Tip: Use "Download as ZIP" for faster bulk downloads.` +
       `\n\nContinue with individual downloads?`;
 
-    if (!confirm(confirmMessage)) {
+    const confirmed = await DialogUtils.confirm({
+      title: 'Download images',
+      message: confirmMessage,
+      confirmLabel: 'Download All',
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -1475,9 +1499,9 @@ class ImageViewer {
 
   /**
    * Validate and confirm ZIP download request
-   * @returns {boolean} - True if download should proceed, false if cancelled
+   * @returns {Promise<boolean>} - True if download should proceed, false if cancelled
    */
-  validateZipDownload() {
+  async validateZipDownload() {
     if (this.filteredImages.length === 0) {
       this.app.showUserFeedback('No images to download. Please check your filters.', 'warning');
       return false;
@@ -1499,7 +1523,11 @@ class ImageViewer {
       `\n✅ Much faster than downloading individual files` +
       `\n\nProceed with ZIP creation?`;
 
-    return confirm(confirmMessage);
+    return DialogUtils.confirm({
+      title: 'Create ZIP archive',
+      message: confirmMessage,
+      confirmLabel: 'Create ZIP',
+    });
   }
 
   /**
@@ -1575,7 +1603,7 @@ class ImageViewer {
   async downloadImagesAsZip() {
 
     // Validate download request
-    if (!this.validateZipDownload()) {
+    if (!(await this.validateZipDownload())) {
       return;
     }
 

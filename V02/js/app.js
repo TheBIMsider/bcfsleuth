@@ -1274,6 +1274,7 @@ class BCFSleuthApp {
       );
       this.parsedData.push(bcfData);
       this.reportTopicIssues(bcfData);
+      this.reportPartialData(bcfData);
     } catch (error) {
       // The parser has already logged the error to the console
       this.showUserFeedback(`${file.name}: ${error.message}`, 'error');
@@ -1306,20 +1307,51 @@ class BCFSleuthApp {
   }
 
   /**
+   * Warns, with counts only, when parts of loaded topics could not be read
+   * @param {Object} bcfData - Parsed file
+   */
+  reportPartialData(bcfData) {
+    const issues = bcfData.topics.flatMap((topic) => topic._parseIssues);
+    const labels = {
+      viewpoint: 'viewpoint file(s) missing or unreadable',
+      snapshot: 'snapshot image(s) missing',
+      comments: 'comments file(s) unreadable',
+    };
+    const counts = Object.entries(labels)
+      .map(([type, label]) => {
+        const count = issues.filter((i) => i.type === type).length;
+        return count > 0 ? `${count} ${label}` : null;
+      })
+      .filter(Boolean);
+    if (counts.length === 0) return;
+
+    this.debugLog('Parse issues:', issues);
+    this.showUserFeedback(
+      `${bcfData.filename}: ${counts.join(', ')}. Reports may lack those coordinates, images or comments.`,
+      'warning',
+      0 // stays until closed: the report is missing data
+    );
+  }
+
+  /**
    * Warns that a file is over a size limit and asks whether to load it anyway
    * @param {Object} info - { name, actualBytes, limitBytes, measure }
-   * @returns {boolean} True to load the file, false to skip it
+   * @returns {Promise<boolean>} True to load the file, false to skip it
    */
   confirmOversizeFile({ name, actualBytes, limitBytes, measure }) {
     const actual = BCFParser.formatSize(actualBytes);
     const limit = BCFParser.formatSize(limitBytes);
 
-    return confirm(
-      `${name}\n\n${measure} is ${actual}, over the ${limit} limit.\n\n` +
+    return DialogUtils.confirm({
+      title: 'Large file',
+      message:
+        `${name}\n\n${measure} is ${actual}, over the ${limit} limit.\n\n` +
         'The whole file and its snapshots are held in browser memory, so processing may be slow, ' +
-        'or the tab may freeze or crash and lose any unsaved work in it.\n\n' +
-        'Select OK to load it anyway, or Cancel to skip this file.'
-    );
+        'or the tab may freeze or crash and lose any unsaved work in it.',
+      confirmLabel: 'Load Anyway',
+      cancelLabel: 'Skip File',
+      danger: true,
+    });
   }
 
   /**
