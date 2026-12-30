@@ -1215,7 +1215,7 @@ class AnalyticsDashboard {
       'beforeend',
       `
         <div class="chart-error">
-          <div class="chart-error-icon">⚠️</div>
+          <div class="chart-error-icon" aria-hidden="true">⚠️</div>
           <div class="chart-error-text">Chart Unavailable</div>
           <div class="chart-error-details">${HtmlUtils.escape(message)}</div>
         </div>
@@ -1285,7 +1285,7 @@ class AnalyticsDashboard {
       'beforebegin',
       `
         <div class="chart-error" id="analytics-error" role="alert">
-          <div class="chart-error-icon">❌</div>
+          <div class="chart-error-icon" aria-hidden="true">❌</div>
           <div class="chart-error-text">Analytics Error</div>
           <div class="chart-error-details">${HtmlUtils.escape(message)}</div>
         </div>

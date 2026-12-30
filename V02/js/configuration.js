@@ -373,13 +373,19 @@ class ConfigurationManager {
             </div>
           </div>
           <div class="template-actions">
-            <button class="btn btn-primary btn-sm" data-action="apply">
+            <button class="btn btn-primary btn-sm" data-action="apply" aria-label="Apply template: ${this.escapeHtml(
+              template.name
+            )}">
               Apply
             </button>
-            <button class="btn btn-secondary btn-sm" data-action="edit">
+            <button class="btn btn-secondary btn-sm" data-action="edit" aria-label="Edit template: ${this.escapeHtml(
+              template.name
+            )}">
               Edit
             </button>
-            <button class="btn btn-secondary btn-sm btn-danger" data-action="delete">
+            <button class="btn btn-secondary btn-sm btn-danger" data-action="delete" aria-label="Delete template: ${this.escapeHtml(
+              template.name
+            )}">
               Delete
             </button>
           </div>
