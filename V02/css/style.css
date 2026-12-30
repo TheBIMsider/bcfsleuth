@@ -2794,6 +2794,21 @@ select:focus,
   outline-offset: 2px;
 }
 
+/* Links had no focus style at all (the reset above removed the default).
+   The file input is invisible (opacity 0), so its drop zone shows the ring. */
+a:focus-visible,
+.drop-zone:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* The header is primary-coloured, so its focus ring is white */
+.help-button:focus-visible,
+.about-button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
 /* Ensure text remains selectable */
 .tab-button,
 .pagination-button,
