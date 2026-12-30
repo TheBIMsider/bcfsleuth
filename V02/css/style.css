@@ -1185,7 +1185,7 @@ tr.row-type-viewpoint:hover {
   content: '';
   position: absolute;
   top: -6px;
-  left: var(--arrow-left, 15px);
+  left: 15px;
   border-left: 6px solid transparent;
   border-right: 6px solid transparent;
   border-bottom: 6px solid var(--bg-primary);
@@ -1195,7 +1195,7 @@ tr.row-type-viewpoint:hover {
   content: '';
   position: absolute;
   top: -7px;
-  left: calc(var(--arrow-left, 15px) - 1px);
+  left: 14px;
   border-left: 7px solid transparent;
   border-right: 7px solid transparent;
   border-bottom: 7px solid var(--gray-300);

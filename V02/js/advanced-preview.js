@@ -1568,14 +1568,6 @@ class AdvancedPreview {
     document.body.appendChild(tooltip);
     this.tooltip = tooltip;
 
-    // The pointer can move onto the tooltip to scroll long text
-    tooltip.addEventListener('mouseenter', () =>
-      clearTimeout(this.tooltipTimer)
-    );
-    tooltip.addEventListener('mouseleave', () => this.scheduleHideTooltip());
-    // Keep focus on the cell, so dragging the scrollbar does not close it
-    tooltip.addEventListener('mousedown', (e) => e.preventDefault());
-
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') this.hideTooltip();
     });
@@ -1593,7 +1585,7 @@ class AdvancedPreview {
     const hide = () => this.hideTooltip();
 
     cell.addEventListener('mouseenter', show);
-    cell.addEventListener('mouseleave', () => this.scheduleHideTooltip());
+    cell.addEventListener('mouseleave', hide);
     cell.addEventListener('focus', show);
     cell.addEventListener('blur', hide);
     cell.addEventListener('click', show); // Reopens after Escape
@@ -1626,7 +1618,6 @@ class AdvancedPreview {
    * @param {HTMLTableCellElement} cell - Cell whose full text to show
    */
   showTooltip(cell) {
-    clearTimeout(this.tooltipTimer);
     const fullText = cell.getAttribute('data-full-text');
     if (!fullText || !fullText.trim()) return;
 
@@ -1667,10 +1658,6 @@ class AdvancedPreview {
     this.tooltip.classList.toggle('above', above);
     this.tooltip.style.left = `${left}px`;
     this.tooltip.style.top = `${clamp(top, clientHeight - height - gap)}px`;
-    this.tooltip.style.setProperty(
-      '--arrow-left',
-      `${Math.max(8, Math.min(rect.left - left + 15, width - 22))}px`
-    );
   }
 
   /**
@@ -1689,14 +1676,7 @@ class AdvancedPreview {
     );
   }
 
-  /** Hide after a moment, so the pointer can cross the gap to the tooltip */
-  scheduleHideTooltip() {
-    clearTimeout(this.tooltipTimer);
-    this.tooltipTimer = setTimeout(() => this.hideTooltip(), 150);
-  }
-
   hideTooltip() {
-    clearTimeout(this.tooltipTimer);
     this.tooltip?.classList.remove('show');
     this.tooltipCell?.removeAttribute('aria-describedby');
     this.tooltipCell = null;
