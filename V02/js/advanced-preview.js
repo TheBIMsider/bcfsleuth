@@ -1539,47 +1539,147 @@ class AdvancedPreview {
     return `<td class="${cssClass}">${value}</td>`;
   }
 
-  // Updated setupTooltips method
+  /**
+   * Make each truncated cell show its full text on hover, keyboard focus or
+   * tap. Runs after every table render, because the cells are rebuilt.
+   */
   setupTooltips() {
-    // Remove any existing tooltip
-    const existingTooltip = document.querySelector('.custom-tooltip');
-    if (existingTooltip) {
-      existingTooltip.remove();
+    if (!this.tooltip) this.createTooltip();
+    this.hideTooltip(); // The cell it belonged to may be gone
+
+    document
+      .querySelectorAll('.advanced-table .expandable[data-full-text]')
+      .forEach((cell) => this.bindTooltipCell(cell));
+  }
+
+  /**
+   * Build the one tooltip shared by all cells and bind the listeners that live
+   * as long as the page.
+   */
+  createTooltip() {
+    const tooltip = document.createElement('div');
+    tooltip.id = 'preview-cell-tooltip';
+    tooltip.className = 'custom-tooltip';
+    tooltip.setAttribute('role', 'tooltip');
+    // Arrows sit outside the box, so the scrolling part is a child
+    const text = document.createElement('div');
+    text.className = 'custom-tooltip-text';
+    tooltip.appendChild(text);
+    document.body.appendChild(tooltip);
+    this.tooltip = tooltip;
+
+    // The pointer can move onto the tooltip to scroll long text
+    tooltip.addEventListener('mouseenter', () =>
+      clearTimeout(this.tooltipTimer)
+    );
+    tooltip.addEventListener('mouseleave', () => this.scheduleHideTooltip());
+    // Keep focus on the cell, so dragging the scrollbar does not close it
+    tooltip.addEventListener('mousedown', (e) => e.preventDefault());
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') this.hideTooltip();
+    });
+    // Fixed position: follow the cell when the page or table moves
+    window.addEventListener('scroll', () => this.positionTooltip(), true);
+    window.addEventListener('resize', () => this.positionTooltip());
+  }
+
+  /**
+   * @param {HTMLTableCellElement} cell - Cell with a data-full-text attribute
+   */
+  bindTooltipCell(cell) {
+    cell.tabIndex = 0;
+    const show = () => this.showTooltip(cell);
+    const hide = () => this.hideTooltip();
+
+    cell.addEventListener('mouseenter', show);
+    cell.addEventListener('mouseleave', () => this.scheduleHideTooltip());
+    cell.addEventListener('focus', show);
+    cell.addEventListener('blur', hide);
+    cell.addEventListener('click', show); // Reopens after Escape
+    cell.addEventListener('keydown', (e) => this.handleTooltipKey(e, cell));
+  }
+
+  /**
+   * Enter or Space reopens the tooltip; the arrow keys scroll long text.
+   * @param {KeyboardEvent} e - Key event from a truncated cell
+   * @param {HTMLTableCellElement} cell - The cell listening
+   */
+  handleTooltipKey(e, cell) {
+    if (e.target !== cell) return; // Leave the expand button alone
+
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      this.showTooltip(cell);
+      return;
     }
 
-    // Create new tooltip element
-    const tooltip = document.createElement('div');
-    tooltip.className = 'custom-tooltip';
-    document.body.appendChild(tooltip);
+    const step = { ArrowDown: 40, ArrowUp: -40 }[e.key];
+    const text = this.tooltip.firstElementChild;
+    if (step && this.tooltipCell && text.scrollHeight > text.clientHeight) {
+      e.preventDefault();
+      text.scrollTop += step;
+    }
+  }
 
-    // Find all expandable cells with data
-    const expandableCells = document.querySelectorAll(
-      '.advanced-table .expandable[data-full-text]'
+  /**
+   * @param {HTMLTableCellElement} cell - Cell whose full text to show
+   */
+  showTooltip(cell) {
+    clearTimeout(this.tooltipTimer);
+    const fullText = cell.getAttribute('data-full-text');
+    if (!fullText || !fullText.trim()) return;
+
+    if (this.tooltipCell !== cell) {
+      this.hideTooltip();
+      this.tooltip.firstElementChild.textContent = fullText;
+      this.tooltip.firstElementChild.scrollTop = 0;
+      this.tooltipCell = cell;
+      cell.setAttribute('aria-describedby', this.tooltip.id);
+    }
+    this.tooltip.classList.add('show');
+    this.positionTooltip();
+  }
+
+  /**
+   * Place the tooltip below its cell, or above when there is no room, and keep
+   * it inside the viewport.
+   */
+  positionTooltip() {
+    if (!this.tooltipCell) return;
+
+    const gap = 8;
+    const { clientWidth, clientHeight } = document.documentElement;
+    const rect = this.tooltipCell.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = this.tooltip;
+    const clamp = (value, max) => Math.max(gap, Math.min(value, max));
+
+    const left = clamp(rect.left, clientWidth - width - gap);
+    const above =
+      rect.bottom + gap + height > clientHeight - gap &&
+      rect.top - gap - height >= gap;
+    const top = above ? rect.top - gap - height : rect.bottom + gap;
+
+    this.tooltip.classList.toggle('above', above);
+    this.tooltip.style.left = `${left}px`;
+    this.tooltip.style.top = `${clamp(top, clientHeight - height - gap)}px`;
+    this.tooltip.style.setProperty(
+      '--arrow-left',
+      `${Math.max(8, Math.min(rect.left - left + 15, width - 22))}px`
     );
+  }
 
-    expandableCells.forEach((cell) => {
+  /** Hide after a moment, so the pointer can cross the gap to the tooltip */
+  scheduleHideTooltip() {
+    clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = setTimeout(() => this.hideTooltip(), 150);
+  }
 
-      // Mouse enter - show tooltip
-      cell.addEventListener('mouseenter', (e) => {
-        const fullText = e.target.getAttribute('data-full-text');
-
-        if (fullText && fullText.trim()) {
-          tooltip.textContent = fullText;
-          tooltip.classList.add('show');
-
-          // Simple positioning - just below the cell
-          const rect = e.target.getBoundingClientRect();
-          tooltip.style.left = rect.left + 'px';
-          tooltip.style.top = rect.bottom + 8 + 'px';
-
-        }
-      });
-
-      // Mouse leave - hide tooltip
-      cell.addEventListener('mouseleave', () => {
-        tooltip.classList.remove('show');
-      });
-    });
+  hideTooltip() {
+    clearTimeout(this.tooltipTimer);
+    this.tooltip?.classList.remove('show');
+    this.tooltipCell?.removeAttribute('aria-describedby');
+    this.tooltipCell = null;
   }
 
   // ADD THESE NEW METHODS at the end of the AdvancedPreview class
