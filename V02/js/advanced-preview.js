@@ -481,25 +481,36 @@ class AdvancedPreview {
     const allColumns = [...baseColumns, ...additionalColumns];
 
     headersRow.innerHTML = allColumns
-      .map(
-        (col) => `
-      <th ${col.sortable ? `data-sort="${this.escapeHtml(col.field)}"` : ''} ${
-          col.sortable ? 'style="cursor: pointer;"' : ''
-        }>
-        ${this.escapeHtml(col.label)}
-        ${col.sortable ? '<span class="sort-indicator">↕</span>' : ''}
-      </th>
-    `
-      )
+      .map((col) => this.createHeaderCell(col))
       .join('');
 
-    // Re-attach sort event listeners
+    // Re-attach sort event listeners. Listening on the cell keeps the whole
+    // header clickable; Enter and Space on its button bubble up as clicks.
     headersRow.querySelectorAll('th[data-sort]').forEach((header) => {
       header.addEventListener('click', (e) => {
         const field = e.currentTarget.dataset.sort;
         this.sortData(field);
       });
     });
+  }
+
+  /**
+   * Markup for one header cell. Sortable columns hold a button so they can be
+   * sorted from the keyboard.
+   * @param {{field: string, label: string, sortable: boolean}} col - Column
+   * @returns {string} The th element
+   */
+  createHeaderCell({ field, label, sortable }) {
+    if (!sortable) return `<th>${this.escapeHtml(label)}</th>`;
+
+    return `
+      <th data-sort="${this.escapeHtml(field)}" style="cursor: pointer;">
+        <button type="button" class="sort-button">
+          ${this.escapeHtml(label)}
+          <span class="sort-indicator" aria-hidden="true">↕</span>
+        </button>
+      </th>
+    `;
   }
 
   getFieldHeaderMapping() {
@@ -952,18 +963,27 @@ class AdvancedPreview {
   }
 
   updateSortIndicators() {
+    document.querySelectorAll('th[data-sort]').forEach((header) => {
+      header.removeAttribute('aria-sort');
+    });
     document.querySelectorAll('.sort-indicator').forEach((indicator) => {
       indicator.classList.remove('active');
       indicator.textContent = '↕';
     });
 
     const activeHeader = document.querySelector(
-      `[data-sort="${this.sortField}"] .sort-indicator`
+      `th[data-sort="${this.sortField}"]`
     );
-    if (activeHeader) {
-      activeHeader.classList.add('active');
-      activeHeader.textContent = this.sortDirection === 'asc' ? '↑' : '↓';
-    }
+    if (!activeHeader) return;
+
+    const ascending = this.sortDirection === 'asc';
+    activeHeader.setAttribute(
+      'aria-sort',
+      ascending ? 'ascending' : 'descending'
+    );
+    const indicator = activeHeader.querySelector('.sort-indicator');
+    indicator.classList.add('active');
+    indicator.textContent = ascending ? '↑' : '↓';
   }
 
   renderAdvancedTable() {
