@@ -1598,7 +1598,7 @@ tr.row-type-viewpoint:hover {
 
 .field-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: var(--space-sm);
   margin-top: var(--space-md);
   transition: all 0.3s ease;
@@ -1616,7 +1616,7 @@ tr.row-type-viewpoint:hover {
 /* Default state - expanded */
 .field-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: var(--space-sm);
   margin-top: var(--space-md);
 }
@@ -1694,6 +1694,15 @@ tr.row-type-viewpoint:hover {
 }
 
 /* Results heading is an h2 for heading order; keep the old h3 size */
+.results-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
 .results-heading {
   font-size: 1.17em;
 }
@@ -2111,7 +2120,7 @@ tr.row-type-viewpoint:hover {
 /* User Preferences */
 .preferences-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
   gap: var(--space-md);
   margin-bottom: var(--space-lg);
 }
@@ -4016,7 +4025,7 @@ header .container {
 /* PDF Layout Options */
 .pdf-layout-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
   gap: var(--space-lg);
   padding: var(--space-lg);
 }
@@ -5618,6 +5627,42 @@ canvas[role='button']:focus-visible,
 .feedback-close:hover,
 .feedback-close:focus-visible {
   color: var(--text-primary);
+}
+
+/* Narrow screens: names from BCF files and templates can be long and unbroken.
+ * Let them wrap, and let their boxes shrink, so the page never scrolls sideways. */
+.info-item {
+  gap: var(--space-sm);
+}
+
+.info-item,
+.info-item span,
+.saved-templates,
+.template-creation,
+.template-info,
+.history-info,
+#selected-files li span:first-child,
+.control-group {
+  min-width: 0;
+}
+
+.info-item span,
+#selected-files li span:first-child,
+.template-name,
+.template-description,
+.history-filename,
+.history-template {
+  overflow-wrap: anywhere;
+}
+
+.history-meta,
+.template-meta {
+  flex-wrap: wrap;
+}
+
+.control-group,
+.control-input {
+  max-width: 100%;
 }
 
 /* 

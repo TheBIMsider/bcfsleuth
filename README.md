@@ -71,7 +71,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 ### ⚙️ **Enterprise Configuration**
 - **Template System**: Save field selection templates including coordinate options for consistent team exports
 - **Coordinate Controls**: Section-level selection for all 18 coordinate fields with smart defaults
-- **User Preferences**: Customize defaults for format, pagination, and interface settings
+- **User Preferences**: Set the default table page size
 - **Processing History**: See your recent CSV and Excel exports, stored only in your browser
 - **Team Collaboration**: Import/export templates via JSON for standardization
 
@@ -109,13 +109,14 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 
 1. **[Open BCFSleuth V2.2](https://thebimsider.github.io/bcfsleuth/V02/)**
 2. **Drag & Drop** your BCF file (supports all versions: 2.0, 2.1, 3.0)
-3. **Configure Fields** (optional): Enable viewpoint coordinate fields in Configuration tab for spatial analysis
+3. **Configure Fields** (optional): Enable viewpoint coordinate fields under Export Options for spatial analysis
 4. **Explore Your Data**:
    - **Analytics tab**: View interactive charts and create custom analysis
    - **Advanced Preview**: Sort, filter, and expand comments and viewpoints in your BCF data
    - **Image Viewer**: Browse all images with professional lightbox viewing
    - **Configuration**: Set up templates and preferences for your workflow
 5. **Generate Reports**: Export as CSV, Excel, PDF, or Word with embedded charts, images, and coordinate data
+6. **Start Over**: Click "Load Other Files" to work with different files without reloading the page
 
 ## Privacy & Security
 

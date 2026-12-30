@@ -137,23 +137,25 @@ const pick = await DialogUtils.choose({ title, message, choices: [{ value: 'new'
 
 ```javascript
 DateUtils.formatDate(topic.creationDate, { style: 'iso', emptyValue: '' });
+DateUtils.formatDate(topic.creationDate, { style: 'local' }); // on-screen YYYY-MM-DD, local day
 DateUtils.isOverdue(topic.dueDate); // true when due before the start of today
 DateUtils.getDateStamp(); // today as YYYY-MM-DD (UTC), for filenames
 DateUtils.sortCommentsByDate(topic.comments); // oldest first, in place
 ```
 
-`formatDate(dateString, { style, emptyValue, errorValue, warnOnError })` takes `style` `'date'` (default, locale date), `'iso'` (YYYY-MM-DD) or `'dateTime'`. The views and exports deliberately differ, so each class keeps its own `formatDate` method that passes its options:
+`formatDate(dateString, { style, emptyValue, errorValue, warnOnError })` takes `style` `'date'` (default, locale date), `'iso'` (YYYY-MM-DD, UTC day), `'local'` (YYYY-MM-DD, local day) or `'localTime'` (`'local'` plus the locale time). Screens use the local styles; exports keep theirs. The views and exports deliberately differ, so each class keeps its own `formatDate` method that passes its options:
 
 | Caller | Style | Missing date | Formatting throws |
 |---|---|---|---|
-| `AdvancedPreview` | `iso` | `''` | original string |
+| `AdvancedPreview` | `local` | `''` | original string |
 | `CSVExporter` | `iso` | `''` | original string, with warning |
 | `ExcelExporter` | `date` | `''` | original string, with warning |
-| `BCFSleuthApp` | `date` | `'Unknown'` | `'Invalid Date'` |
-| `ImageViewer` | `date` | `'Unknown Date'` | `'Invalid Date'` |
-| `ConfigurationManager` | `dateTime` | not checked | `'Unknown date'` |
+| `BCFSleuthApp` | `local` | `'Unknown'` | `'Invalid Date'` |
+| `ImageViewer.formatDate` (PDF and Word reports) | `date` | `'Unknown Date'` | `'Invalid Date'` |
+| `ImageViewer.formatDisplayDate` (cards, lightbox, details) | `local` | `'Unknown Date'` | `'Invalid Date'` |
+| `ConfigurationManager` | `localTime` | not checked | `'Unknown date'` |
 
-Only `iso` throws on an unparseable date; the locale styles return "Invalid Date".
+An unparseable date throws for every style except `date`, which returns "Invalid Date".
 
 ### ZoomUtils (`js/utils/zoom-utils.js`)
 
@@ -378,6 +380,10 @@ No method in `V02/js` is over 100 lines. Each original method stays as a short o
 **`ImageViewer.populateFilterOptions`**: `collectFilterValues` gathers the unique values and `sortByPreferredOrder` applies the status and priority orders (`STATUS_ORDER`, `PRIORITY_ORDER`).
 
 Old and new versions were compared in node harnesses (parser in jsdom) with identical results. Methods of 80-90 lines remain in `analytics-dashboard.js`, `image-viewer.js` and `app.js` for a later pass.
+
+### Loading Other Files
+
+`BCFSleuthApp.loadOtherFiles` returns to the upload screen without a page reload. It clears the app's own file state, then calls `reset()` on `AdvancedPreview`, `ImageViewer` and `AnalyticsDashboard`. A module that starts keeping per-file state must clear it in its `reset()`.
 
 ## File Size Limits
 

@@ -9,11 +9,7 @@ class ConfigurationManager {
 
     // Default preferences
     this.defaultPreferences = {
-      defaultExportFormat: 'excel',
       defaultPageSize: 25,
-      rememberFieldSelections: true,
-      showTooltips: true,
-      autoSaveSession: true,
       theme: 'auto',
     };
 
@@ -106,25 +102,6 @@ class ConfigurationManager {
     });
 
     this.setupTemplateListListener();
-    this.setupHistoryListListener();
-  }
-
-  /**
-   * Handles the Reprocess button on history entries. The listener sits on the
-   * list because its items are rebuilt whenever the history changes.
-   */
-  setupHistoryListListener() {
-    const list = document.getElementById('processing-history');
-    if (!list) return;
-
-    list.addEventListener('click', (e) => {
-      const button = e.target.closest('[data-action="reprocess"]');
-      if (!button) return;
-
-      this.reprocessFromHistory(
-        button.closest('.history-item').dataset.historyId
-      );
-    });
   }
 
   /**
@@ -201,7 +178,6 @@ class ConfigurationManager {
       customFilename: filename || '{project_name}_BCF_Export_{date}',
       createdDate: new Date().toISOString(),
       lastUsed: new Date().toISOString(),
-      exportFormat: this.getCurrentExportFormat(),
     };
 
     this.templates.push(template);
@@ -254,7 +230,6 @@ class ConfigurationManager {
     template.selectedFields = selectedFields;
     template.customFilename = filename || '{project_name}_BCF_Export_{date}';
     template.lastUsed = new Date().toISOString();
-    template.exportFormat = this.getCurrentExportFormat();
 
     this.saveToStorage();
     this.displayTemplates();
@@ -395,9 +370,6 @@ class ConfigurationManager {
               <span class="last-used">Last used: ${this.formatDate(
                 template.lastUsed
               )}</span>
-              <span class="export-format">${this.escapeHtml(
-                template.exportFormat || 'excel'
-              )}</span>
             </div>
           </div>
           <div class="template-actions">
@@ -425,16 +397,9 @@ class ConfigurationManager {
 
   savePreferences() {
     const preferences = {
-      defaultExportFormat: document.getElementById('default-export-format')
-        .value,
       defaultPageSize: parseInt(
         document.getElementById('default-page-size').value
       ),
-      rememberFieldSelections: document.getElementById(
-        'remember-field-selections'
-      ).checked,
-      showTooltips: document.getElementById('show-tooltips').checked,
-      autoSaveSession: document.getElementById('auto-save-session').checked,
     };
 
     this.preferences = { ...this.defaultPreferences, ...preferences };
@@ -476,24 +441,10 @@ class ConfigurationManager {
   loadPreferencesIntoUI() {
     const prefs = { ...this.defaultPreferences, ...this.preferences };
 
-    const defaultExportFormat = document.getElementById(
-      'default-export-format'
-    );
     const defaultPageSize = document.getElementById('default-page-size');
-    const rememberFieldSelections = document.getElementById(
-      'remember-field-selections'
-    );
-    const showTooltips = document.getElementById('show-tooltips');
-    const autoSaveSession = document.getElementById('auto-save-session');
 
-    if (defaultExportFormat)
-      defaultExportFormat.value = prefs.defaultExportFormat;
     if (defaultPageSize)
       defaultPageSize.value = prefs.defaultPageSize.toString();
-    if (rememberFieldSelections)
-      rememberFieldSelections.checked = prefs.rememberFieldSelections;
-    if (showTooltips) showTooltips.checked = prefs.showTooltips;
-    if (autoSaveSession) autoSaveSession.checked = prefs.autoSaveSession;
   }
 
   // ==========================================
@@ -559,11 +510,6 @@ class ConfigurationManager {
               item.templateUsed
             )}</div>
           </div>
-          <div class="history-actions">
-            <button class="btn btn-secondary btn-sm" data-action="reprocess">
-              Reprocess
-            </button>
-          </div>
         </div>
       `
       )
@@ -623,14 +569,8 @@ class ConfigurationManager {
         selectedFields: template.selectedFields,
         customFilename: template.customFilename,
         createdDate: template.createdDate,
-        exportFormat: template.exportFormat || 'excel',
         // Note: We don't export lastUsed as that's device-specific
       })),
-      preferences: {
-        // Export relevant preferences that make sense to share
-        defaultExportFormat: this.preferences.defaultExportFormat,
-        customFilenameDefaults: this.preferences.customFilenameDefaults,
-      },
     };
 
     try {
@@ -840,7 +780,6 @@ class ConfigurationManager {
             '{project_name}_BCF_Export_{date}',
           createdDate: importedTemplate.createdDate || new Date().toISOString(),
           lastUsed: new Date().toISOString(), // Set to now for imported templates
-          exportFormat: importedTemplate.exportFormat || 'excel',
         };
 
         this.templates.push(newTemplate);
@@ -920,15 +859,6 @@ class ConfigurationManager {
     this.loadPreferencesIntoUI();
   }
 
-  getCurrentExportFormat() {
-    // Try to determine current export format preference
-    const defaultFormat = document.getElementById('default-export-format');
-    if (defaultFormat) {
-      return defaultFormat.value;
-    }
-    return this.preferences.defaultExportFormat || 'excel';
-  }
-
   clearTemplateForm() {
     document.getElementById('template-name').value = '';
     document.getElementById('template-description').value = '';
@@ -941,7 +871,7 @@ class ConfigurationManager {
 
   formatDate(dateString) {
     return DateUtils.formatDate(dateString, {
-      style: 'dateTime',
+      style: 'localTime',
       errorValue: 'Unknown date',
     });
   }
@@ -1130,9 +1060,5 @@ class ConfigurationManager {
     if (confirmed) {
       this.exitEditMode();
     }
-  }
-
-  reprocessFromHistory(historyId) {
-    this.app.showUserFeedback('Reprocessing from history will be implemented in a future update', 'info');
   }
 }

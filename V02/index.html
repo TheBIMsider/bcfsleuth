@@ -90,7 +90,12 @@
 
       <!-- Results Section -->
       <section id="results-section" class="card hidden">
-        <h2 class="results-heading">BCF Analysis Results</h2>
+        <div class="results-header">
+          <h2 class="results-heading">BCF Analysis Results</h2>
+          <button type="button" id="load-other-files" class="btn btn-secondary">
+            Load Other Files
+          </button>
+        </div>
 
         <div id="project-info" class="info-grid">
           <div class="info-item">
@@ -856,7 +861,8 @@
             <div class="config-section">
               <h3>Export Templates</h3>
               <p class="section-description">
-                Save and manage field selection combinations for quick reuse
+                Save and manage field selection combinations for quick reuse.
+                Templates use the fields checked under Export Options, below.
               </p>
 
               <div class="template-management">
@@ -972,16 +978,6 @@
 
               <div class="preferences-grid">
                 <div class="pref-group">
-                  <label for="default-export-format"
-                    >Default Export Format:</label
-                  >
-                  <select id="default-export-format">
-                    <option value="excel">Excel (.xlsx)</option>
-                    <option value="csv">CSV</option>
-                  </select>
-                </div>
-
-                <div class="pref-group">
                   <label for="default-page-size"
                     >Default Table Page Size:</label
                   >
@@ -990,31 +986,6 @@
                     <option value="50" selected>50 rows</option>
                     <option value="100">100 rows</option>
                   </select>
-                </div>
-
-                <div class="pref-group">
-                  <label>
-                    <input
-                      type="checkbox"
-                      id="remember-field-selections"
-                      checked
-                    />
-                    Remember field selections between sessions
-                  </label>
-                </div>
-
-                <div class="pref-group">
-                  <label>
-                    <input type="checkbox" id="show-tooltips" checked />
-                    Show tooltips in advanced preview
-                  </label>
-                </div>
-
-                <div class="pref-group">
-                  <label>
-                    <input type="checkbox" id="auto-save-session" checked />
-                    Auto-save session data
-                  </label>
                 </div>
               </div>
 
@@ -1288,6 +1259,10 @@
                     download reports in multiple formats
                   </li>
                 </ol>
+                <p>
+                  To start over with different files, click
+                  <strong>Load Other Files</strong> above the results.
+                </p>
                 <div class="help-tip">
                   <strong>💡 Pro Tip:</strong> Start with the Simple Preview tab
                   for a quick overview, then move to Advanced Preview for
@@ -1339,8 +1314,8 @@
                   <h5>⚙️ Configuration</h5>
                   <p>
                     Manage export templates, set user preferences, and view your
-                    processing history. Enable viewpoint coordinate fields (18
-                    available) and save field selections as templates for
+                    processing history. Check the fields you want under Export
+                    Options, below the tab, and save them as a template for
                     consistent exports.
                   </p>
                 </div>
@@ -1374,7 +1349,7 @@
                   <li>
                     <strong>Viewpoint Coordinates:</strong> Camera positions,
                     directions, and properties (18 coordinate fields available
-                    in Configuration)
+                    in Export Options)
                   </li>
                   <li>
                     <strong>Metadata:</strong> Status, priority, assignments,
@@ -1510,9 +1485,10 @@
                 <div class="faq-item">
                   <h5>❓ I don't see viewpoint coordinate fields</h5>
                   <p>
-                    Coordinate fields are unchecked by default. Go to
-                    Configuration tab and look for "Viewpoint Coordinates (18
-                    fields)" section to enable them. Not all BCF files contain
+                    Coordinate fields are unchecked by default. To enable them,
+                    look for the "Viewpoint Coordinates" section under Export
+                    Options, which is shown below the Simple Preview, Advanced
+                    Preview and Configuration tabs. Not all BCF files contain
                     coordinate data.
                   </p>
                 </div>
