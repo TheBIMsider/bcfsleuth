@@ -749,6 +749,12 @@ class ImageViewer {
   toggleNoMatches(show) {
     const message = document.getElementById('no-image-matches');
     if (message) message.hidden = !show;
+
+    // The counts are hidden along with the gallery, so say why it is empty
+    const status = document.getElementById('image-matches-status');
+    if (status) {
+      status.textContent = show ? 'No images match the current filters.' : '';
+    }
   }
 
   /**
@@ -763,9 +769,21 @@ class ImageViewer {
     if (this.filteredImages.length > 0) {
       bulkActions.style.display = 'block';
       bulkCount.textContent = `${this.filteredImages.length} images available`;
+      const button = document.getElementById('bulk-download-all');
+      if (button) button.textContent = `💾 ${this.getBulkDownloadLabel()}`;
     } else {
       bulkActions.style.display = 'none';
     }
+  }
+
+  /**
+   * @returns {string} - "Download Selected" while the filters or search leave
+   *   some images out, otherwise "Download All"
+   */
+  getBulkDownloadLabel() {
+    return this.filteredImages.length < this.allImages.length
+      ? 'Download Selected'
+      : 'Download All';
   }
 
   /**
@@ -946,25 +964,30 @@ class ImageViewer {
             </button>
           </div>
 
-          <!-- Image Container -->
-          <div class="lightbox-image-container">
-            <img id="lightbox-image" class="lightbox-image" alt="BCF Image" />
+          <div class="lightbox-stage">
+            <!-- Image Container -->
+            <div class="lightbox-image-container">
+              <img id="lightbox-image" class="lightbox-image" alt="BCF Image" />
             
-            <!-- Navigation Arrows -->
-            <button class="lightbox-nav lightbox-prev" data-action="prev" aria-label="Previous image" title="Previous (←)">
-              ‹
-            </button>
-            <button class="lightbox-nav lightbox-next" data-action="next" aria-label="Next image" title="Next (→)">
-              ›
-            </button>
+              <!-- Navigation Arrows -->
+              <button class="lightbox-nav lightbox-prev" data-action="prev" aria-label="Previous image" title="Previous (←)">
+                ‹
+              </button>
+              <button class="lightbox-nav lightbox-next" data-action="next" aria-label="Next image" title="Next (→)">
+                ›
+              </button>
 
-            <!-- Zoom Controls -->
-            <div class="lightbox-zoom-controls">
-              <button data-action="zoom-in" aria-label="Zoom in" title="Zoom In (+)">🔍+</button>
-              <button data-action="zoom-out" aria-label="Zoom out" title="Zoom Out (-)">🔍-</button>
-              <button data-action="zoom-reset" aria-label="Reset zoom" title="Reset Zoom (0)">⌂</button>
-              <button data-action="fit" aria-label="Fit to screen" title="Fit to Screen (F)">⊞</button>
+              <!-- Zoom Controls -->
+              <div class="lightbox-zoom-controls">
+                <button data-action="zoom-in" aria-label="Zoom in" title="Zoom In (+)">🔍+</button>
+                <button data-action="zoom-out" aria-label="Zoom out" title="Zoom Out (-)">🔍-</button>
+                <button data-action="zoom-reset" aria-label="Reset zoom" title="Reset Zoom (0)">⌂</button>
+                <button data-action="fit" aria-label="Fit to screen" title="Fit to Screen (F)">⊞</button>
+              </div>
             </div>
+
+            <!-- Image details, opened by the Details button -->
+            <div class="lightbox-details" id="lightbox-details" role="region" aria-label="Image details" tabindex="0" hidden></div>
           </div>
 
           <!-- Image Actions -->
@@ -972,7 +995,7 @@ class ImageViewer {
             <button class="lightbox-action-btn" data-action="download" aria-label="Download image" title="Download Image">
               💾 Download
             </button>
-            <button class="lightbox-action-btn" data-action="info" aria-label="Image details" title="Show Image Details">
+            <button class="lightbox-action-btn" data-action="info" aria-label="Image details" aria-expanded="false" aria-controls="lightbox-details" title="Show Image Details">
               ℹ️ Details
             </button>
             <div class="lightbox-counter" id="lightbox-counter">
@@ -986,6 +1009,7 @@ class ImageViewer {
     // Insert lightbox into DOM
     document.body.insertAdjacentHTML('beforeend', lightboxHTML);
     this.bindLightboxActions();
+    ZoomUtils.enablePan(document.getElementById('lightbox-image'));
 
     // Setup keyboard navigation
     this.setupLightboxKeyboard();
@@ -1015,7 +1039,7 @@ class ImageViewer {
       'zoom-reset': () => this.resetZoom(),
       fit: () => this.fitToScreen(),
       download: () => this.downloadCurrentImage(),
-      info: () => this.showImageInfo(),
+      info: () => this.toggleImageInfo(),
     };
 
     lightbox.addEventListener('click', (e) => {
@@ -1052,6 +1076,8 @@ class ImageViewer {
   handleLightboxKeydown(e) {
     const lightbox = this.getOpenLightbox();
     if (!lightbox) return;
+    // Leave browser shortcuts such as Ctrl+F, Ctrl+plus and Ctrl+0 alone
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     if (e.key === 'Escape') {
       this.closeLightbox();
@@ -1083,6 +1109,7 @@ class ImageViewer {
    * @param {WheelEvent} e
    */
   handleLightboxWheel(e) {
+    if (e.ctrlKey || e.metaKey) return; // browser zoom
     const imageContainer = this.getOpenLightbox()?.querySelector(
       '.lightbox-image-container'
     );
@@ -1178,6 +1205,10 @@ class ImageViewer {
       imageIndex + 1
     } of ${this.lightboxImages.length}`;
 
+    if (DetailsPanel.isOpen(document.getElementById('lightbox-details'))) {
+      this.renderImageInfo();
+    }
+
     // Reset zoom when changing images
     this.resetZoom();
 
@@ -1250,6 +1281,7 @@ class ImageViewer {
 
     // Reset zoom
     this.resetZoom();
+    this.setImageInfoOpen(false);
 
     this.lightboxOpener?.focus();
     this.lightboxOpener = null;
@@ -1275,8 +1307,7 @@ class ImageViewer {
       );
     }
 
-    lightboxImage.style.transform = `scale(${this.currentZoom})`;
-    lightboxImage.style.cursor = this.currentZoom > 1 ? 'grab' : 'default';
+    ZoomUtils.apply(lightboxImage, this.currentZoom);
   }
 
   /**
@@ -1287,8 +1318,7 @@ class ImageViewer {
     if (!lightboxImage) return;
 
     this.currentZoom = 1;
-    lightboxImage.style.transform = 'scale(1)';
-    lightboxImage.style.cursor = 'default';
+    ZoomUtils.reset(lightboxImage);
   }
 
   /**
@@ -1311,8 +1341,7 @@ class ImageViewer {
     const scale = Math.min(scaleX, scaleY, 1); // Don't zoom beyond 100%
 
     this.currentZoom = scale;
-    lightboxImage.style.transform = `scale(${scale})`;
-    lightboxImage.style.cursor = scale > 1 ? 'grab' : 'default';
+    ZoomUtils.apply(lightboxImage, scale);
   }
 
   /**
@@ -1329,32 +1358,48 @@ class ImageViewer {
   }
 
   /**
-   * Show detailed information about current image
+   * Show or hide the details of the current image inside the lightbox
    */
-  showImageInfo() {
-    if (this.currentLightboxIndex < 0 || !this.lightboxImages) {
-      return;
-    }
+  toggleImageInfo() {
+    const panel = document.getElementById('lightbox-details');
+    const open = !DetailsPanel.isOpen(panel);
+    if (open) this.renderImageInfo();
+    this.setImageInfoOpen(open);
+    this.resetZoom(); // the picture area changed size
+  }
 
-    const image = this.lightboxImages[this.currentLightboxIndex];
+  /**
+   * @param {boolean} open - True to show the details panel
+   */
+  setImageInfoOpen(open) {
+    const panel = document.getElementById('lightbox-details');
+    const button = document.querySelector(
+      '#bcf-image-lightbox [data-action="info"]'
+    );
+    if (panel && button) DetailsPanel.setOpen(panel, button, open);
+  }
 
-    const info = [
-      `Topic: ${image.title}`,
-      `Status: ${image.status}`,
-      image.priority && `Priority: ${image.priority}`,
-      `Author: ${image.author}`,
-      `Created: ${this.formatDate(image.creationDate)}`,
-      `Project: ${image.projectName}`,
-      `Source: ${image.sourceFile}`,
-      `BCF Version: ${image.bcfVersion}`,
-      `Topic GUID: ${image.topicGuid}`,
-      `Viewpoint: ${image.viewpointIndex}`,
-      `Comments: ${image.commentsCount}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+  /**
+   * Fill the details panel for the current image
+   */
+  renderImageInfo() {
+    const image = this.lightboxImages?.[this.currentLightboxIndex];
+    const panel = document.getElementById('lightbox-details');
+    if (!image || !panel) return;
 
-    this.app.showUserFeedback(info, 'info', 0);
+    DetailsPanel.render(panel, [
+      ['Topic', image.title],
+      ['Status', image.status],
+      ['Priority', image.priority],
+      ['Author', image.author],
+      ['Created', this.formatDate(image.creationDate)],
+      ['Project', image.projectName],
+      ['Source', image.sourceFile],
+      ['BCF Version', image.bcfVersion],
+      ['Topic GUID', image.topicGuid],
+      ['Viewpoint', image.viewpointIndex],
+      ['Comments', image.commentsCount],
+    ]);
   }
 
   // This method is now implemented above in the complete lightbox section
@@ -1363,8 +1408,11 @@ class ImageViewer {
   /**
    * Download individual image with intelligent filename
    * @param {number} imageIndex - Index of image in filteredImages array
+   * @param {Object} [options]
+   * @param {boolean} [options.announce] - False to skip the success message, so a
+   *   bulk download does not stack one message per image
    */
-  downloadImage(imageIndex) {
+  downloadImage(imageIndex, { announce = true } = {}) {
 
     // Validate image index
     if (imageIndex < 0 || imageIndex >= this.filteredImages.length) {
@@ -1392,8 +1440,9 @@ class ImageViewer {
 
       FileUtils.downloadBlob(blob, filename);
 
-      // Show success feedback
-      this.showDownloadFeedback(`Downloaded: ${filename}`);
+      if (announce) {
+        this.app.showUserFeedback(`Downloaded: ${filename}`, 'success');
+      }
     } catch (error) {
       console.error('Error downloading image:', error);
       this.app.showUserFeedback('Error downloading image: ' + error.message, 'error');
@@ -1492,7 +1541,7 @@ class ImageViewer {
     const confirmed = await DialogUtils.confirm({
       title: 'Download images',
       message: confirmMessage,
-      confirmLabel: 'Download All',
+      confirmLabel: this.getBulkDownloadLabel(),
     });
     if (!confirmed) {
       return;
@@ -1519,8 +1568,9 @@ class ImageViewer {
     if (currentIndex >= this.filteredImages.length) {
       // All downloads complete
       this.hideDownloadProgress();
-      this.showDownloadFeedback(
-        `✅ Downloaded ${this.filteredImages.length} images successfully!`
+      this.app.showUserFeedback(
+        `Downloaded ${this.filteredImages.length} images successfully!`,
+        'success'
       );
       return;
     }
@@ -1530,7 +1580,7 @@ class ImageViewer {
 
     try {
       // Download current image
-      this.downloadImage(currentIndex);
+      this.downloadImage(currentIndex, { announce: false });
 
       // Continue with next image after short delay
       setTimeout(() => {
@@ -1657,7 +1707,7 @@ class ImageViewer {
 
     // Hide progress and show success
     this.hideDownloadProgress();
-    this.showDownloadFeedback(`✅ ZIP archive downloaded: ${zipFilename}`);
+    this.app.showUserFeedback(`ZIP archive downloaded: ${zipFilename}`, 'success');
   }
 
   /**
@@ -1847,35 +1897,6 @@ class ImageViewer {
   }
 
   /**
-   * Show temporary download feedback message
-   * @param {string} message - Feedback message
-   */
-  showDownloadFeedback(message) {
-    // Remove existing feedback
-    const existing = document.getElementById('download-feedback');
-    if (existing) {
-      existing.remove();
-    }
-
-    const feedbackHTML = `
-      <div id="download-feedback" class="download-feedback">
-        ${this.escapeHtml(message)}
-      </div>
-    `;
-
-    document.body.insertAdjacentHTML('beforeend', feedbackHTML);
-
-    // Auto-remove after 3 seconds
-    setTimeout(() => {
-      const feedback = document.getElementById('download-feedback');
-      if (feedback) {
-        feedback.style.opacity = '0';
-        setTimeout(() => feedback.remove(), 300);
-      }
-    }, 3000);
-  }
-
-  /**
    * Generate PDF report with images and metadata - Simplified Version
    */
   async generatePDFReport() {
@@ -1940,7 +1961,7 @@ class ImageViewer {
 
       // Hide progress and show success
       this.hideDownloadProgress();
-      this.showDownloadFeedback(`✅ PDF report generated: ${filename}`);
+      this.app.showUserFeedback(`PDF report generated: ${filename}`, 'success');
     } catch (error) {
       if (run.cancelled) {
         return;
@@ -1995,7 +2016,7 @@ class ImageViewer {
 
       // Hide progress and show success
       this.hideDownloadProgress();
-      this.showDownloadFeedback(`✅ Word document generated: ${filename}`);
+      this.app.showUserFeedback(`Word document generated: ${filename}`, 'success');
     } catch (error) {
       if (run.cancelled) {
         return;

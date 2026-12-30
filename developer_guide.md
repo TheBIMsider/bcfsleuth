@@ -155,6 +155,29 @@ DateUtils.sortCommentsByDate(topic.comments); // oldest first, in place
 
 Only `iso` throws on an unparseable date; the locale styles return "Invalid Date".
 
+### ZoomUtils (`js/utils/zoom-utils.js`)
+
+**Purpose**: Zoom and drag-to-pan for the picture or chart in both lightboxes.
+
+```javascript
+ZoomUtils.enablePan(element); // once per element
+ZoomUtils.apply(element, 1.6); // zoom, keeping the current position
+ZoomUtils.reset(element); // back to 100%, centered
+```
+
+The element is moved with a CSS transform inside its parent and stops at the edges of its content (letterboxed images are measured by their own proportions). It gets the `can-pan` class, which shows the grab cursor, only while the zoomed content is larger than the parent. Both lightboxes leave Ctrl, Meta and Alt key combinations to the browser.
+
+### DetailsPanel (`js/utils/details-panel.js`)
+
+**Purpose**: The label and value list behind **Details** (image lightbox) and **Chart Info** (chart lightbox).
+
+```javascript
+DetailsPanel.render(panel, [['Status', 'Open'], ['Author', 'Ana']]);
+DetailsPanel.setOpen(panel, button, !DetailsPanel.isOpen(panel));
+```
+
+Values are set with `textContent` and empty ones are left out. `setOpen` also keeps the button's `aria-expanded` in step. The panel sits with the picture inside `.lightbox-stage`: below it on larger screens, covering it on phones, so the chart is not resized there. On phones the CSS and `COMPACT_LIGHTBOX_QUERY` in `analytics-dashboard.js` must use the same media query.
+
 ### ColorManager (`js/utils/color-manager.js`)
 
 **Purpose**: Professional color management with accessibility
@@ -166,13 +189,16 @@ const statusColors = ColorManager.getDistinctColors(['Open', 'Closed'], 'status'
 // Status-specific colors
 const colors = ColorManager.getStatusColors(['Open', 'In Progress', 'Closed']);
 
-// Chart.js compatible palette
-const chartColors = ColorManager.generateChartPalette(5);
+// Ordered ranges, light to dark
+const bandColors = ColorManager.getSequentialColors(5);
 ```
 
 **Key Methods**:
 - `getDistinctColors(values, context)` - Smart color assignment
-- `getStatusColors(statuses)` - Status-optimized colors
+- `getStatusColors(statuses)` - Map of status to color; no two statuses share a color until the spare colors run out
+- `getSequentialColors(count)` - Light-to-dark blues for ordered categories
+- `isLightColor(color)` - Whether dark text reads better than white on a color
+- `SERIES_COLORS` - Colors for the single-series charts (timeline, author)
 - `getPriorityColors(priorities)` - Priority-optimized colors
 - `generateChartPalette(count)` - Chart.js compatible colors
 

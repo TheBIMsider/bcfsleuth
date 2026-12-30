@@ -133,8 +133,10 @@ Processing typically takes less than 2 seconds per file.
 2. **Full-Screen Charts**: Click any chart to open in lightbox mode
    - Use mouse wheel to zoom in/out
    - Press arrow keys to navigate between charts
+   - Drag a zoomed chart to move around it
    - Press ESC to close lightbox
-   - Click the download icon to save chart as PNG
+   - Choose **Export PNG** to save the chart, with its title, on a white background
+   - Choose **Chart Info** to show details about the chart, and again to hide them
 
    Use the **Project** and **Date Range** filters above the charts to narrow what they show. If no topics match, choose **Clear filters**.
 
@@ -149,12 +151,13 @@ Processing typically takes less than 2 seconds per file.
 1. **Browse Images**: View all extracted images in a grid layout
 2. **Full-Screen Viewing**: Click any image to open in lightbox
    - Use arrow keys or click arrows to navigate
-   - Mouse wheel or +/- keys to zoom
+   - Mouse wheel or +/- keys to zoom, then drag to move around
+   - Choose **Details** to show the topic information, and again to hide it. On phones it covers the image until closed
    - ESC to close
 3. **Download Images**:
    - **Single**: Click download icon on any image
-   - **Multiple**: Select images and use "Download Selected"
-   - **All**: Use "Download All as ZIP" for complete collection
+   - **All**: Use "Download All" for every image, or "Download as ZIP" for one ZIP file
+   - **Some**: Filter or search first. The button then reads "Download Selected", and it, the ZIP and the reports use only the images shown
 4. **Generate Reports**: Create professional documents with embedded images
 
 ### Configuring Viewpoint Coordinate Data

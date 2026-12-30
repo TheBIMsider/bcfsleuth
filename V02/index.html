@@ -84,7 +84,7 @@
       <section id="status-section" class="card hidden">
         <div id="processing-status">
           <div class="spinner hidden"></div>
-          <p id="status-text">Ready to process files...</p>
+          <p id="status-text" role="status">Ready to process files...</p>
         </div>
       </section>
 
@@ -344,7 +344,7 @@
 
               <!-- Pagination -->
               <div class="pagination-container">
-                <div class="pagination-info">
+                <div class="pagination-info" role="status">
                   Showing <span id="showing-start">0</span> to
                   <span id="showing-end">0</span> of
                   <span id="total-filtered">0</span> items
@@ -505,7 +505,7 @@
             >
               <div class="bulk-actions-header">
                 <h4>Bulk Download</h4>
-                <span class="bulk-count" id="bulk-download-count"
+                <span class="bulk-count" id="bulk-download-count" role="status"
                   >0 images selected</span
                 >
               </div>
@@ -555,6 +555,9 @@
               </div>
             </div>
 
+            <!-- Stays on the page so screen readers hear the text put into it -->
+            <p class="visually-hidden" id="image-matches-status" role="status"></p>
+
             <!-- No Matches Message (data is loaded but the filters exclude it all) -->
             <div class="no-images-message" id="no-image-matches" hidden>
               <div class="no-images-content">
@@ -577,7 +580,7 @@
               id="image-pagination"
               style="display: none"
             >
-              <div class="pagination-info">
+              <div class="pagination-info" role="status">
                 Showing <span id="images-showing-start">0</span> to
                 <span id="images-showing-end">0</span> of
                 <span id="images-total-filtered">0</span> images
@@ -1069,7 +1072,7 @@
           <div class="field-selection">
             <h4>
               Select Fields to Export
-              <span class="field-count" id="field-count"
+              <span class="field-count" id="field-count" role="status"
                 >0 of 25 fields selected</span
               >
             </h4>
@@ -1599,62 +1602,74 @@
           </button>
         </div>
 
-        <!-- Chart Container -->
-        <div class="lightbox-image-container">
-          <!-- Large Chart Canvas -->
-          <canvas id="lightbox-chart-canvas" class="lightbox-image"></canvas>
-          <!-- Screen reader table of the chart shown -->
-          <div id="chart-lightbox-data" class="visually-hidden"></div>
+        <div class="lightbox-stage">
+          <!-- Chart Container -->
+          <div class="lightbox-image-container">
+            <!-- Large Chart Canvas -->
+            <canvas id="lightbox-chart-canvas" class="lightbox-image"></canvas>
+            <!-- Screen reader table of the chart shown -->
+            <div id="chart-lightbox-data" class="visually-hidden"></div>
 
-          <!-- Navigation Arrows for Chart Types -->
-          <button
-            class="lightbox-nav lightbox-prev"
-            data-action="prev"
-            aria-label="Previous chart"
-            title="Previous Chart (←)"
-          >
-            ‹
-          </button>
-          <button
-            class="lightbox-nav lightbox-next"
-            data-action="next"
-            aria-label="Next chart"
-            title="Next Chart (→)"
-          >
-            ›
-          </button>
+            <!-- Navigation Arrows for Chart Types -->
+            <button
+              class="lightbox-nav lightbox-prev"
+              data-action="prev"
+              aria-label="Previous chart"
+              title="Previous Chart (←)"
+            >
+              ‹
+            </button>
+            <button
+              class="lightbox-nav lightbox-next"
+              data-action="next"
+              aria-label="Next chart"
+              title="Next Chart (→)"
+            >
+              ›
+            </button>
 
-          <!-- Zoom Controls (reusing image viewer styles) -->
-          <div class="lightbox-zoom-controls">
-            <button
-              data-action="zoom-in"
-              aria-label="Zoom in"
-              title="Zoom In (+)"
-            >
-              🔍+
-            </button>
-            <button
-              data-action="zoom-out"
-              aria-label="Zoom out"
-              title="Zoom Out (-)"
-            >
-              🔍-
-            </button>
-            <button
-              data-action="zoom-reset"
-              aria-label="Reset zoom"
-              title="Reset Zoom (0)"
-            >
-              ⌂
-            </button>
-            <button
-              data-action="fit"
-              aria-label="Fit to screen"
-              title="Fit to Screen (F)"
-            >
-              ⊞
-            </button>
+            <!-- Zoom Controls (reusing image viewer styles) -->
+            <div class="lightbox-zoom-controls">
+              <button
+                data-action="zoom-in"
+                aria-label="Zoom in"
+                title="Zoom In (+)"
+              >
+                🔍+
+              </button>
+              <button
+                data-action="zoom-out"
+                aria-label="Zoom out"
+                title="Zoom Out (-)"
+              >
+                🔍-
+              </button>
+              <button
+                data-action="zoom-reset"
+                aria-label="Reset zoom"
+                title="Reset Zoom (0)"
+              >
+                ⌂
+              </button>
+              <button
+                data-action="fit"
+                aria-label="Fit to screen"
+                title="Fit to Screen (F)"
+              >
+                ⊞
+              </button>
+            </div>
           </div>
+
+          <!-- Chart details, opened by Chart Info -->
+          <div
+            class="lightbox-details"
+            id="chart-lightbox-details"
+            role="region"
+            aria-label="Chart details"
+            tabindex="0"
+            hidden
+          ></div>
         </div>
 
         <!-- Chart Actions -->
@@ -1671,6 +1686,8 @@
             class="lightbox-action-btn"
             data-action="info"
             aria-label="Chart info"
+            aria-expanded="false"
+            aria-controls="chart-lightbox-details"
             title="Show Chart Data Details"
           >
             ℹ️ Chart Info
@@ -1686,6 +1703,8 @@
     <script src="js/utils/html-utils.js"></script>
     <script src="js/utils/file-utils.js"></script>
     <script src="js/utils/focus-utils.js"></script>
+    <script src="js/utils/zoom-utils.js"></script>
+    <script src="js/utils/details-panel.js"></script>
     <script src="js/utils/dialog-utils.js"></script>
     <script src="js/utils/date-utils.js"></script>
     <script src="js/utils/coordinate-utils.js"></script>

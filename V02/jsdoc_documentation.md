@@ -257,9 +257,27 @@ const ColorManager = {
     /**
      * Gets status-specific colors for BCF status values
      * @param {Array<string>} statuses - Array of status strings
-     * @returns {Array<string>} Array of colors optimized for status visualization
+     * @returns {Object} Map of status to color, unique until the spare colors run out
      */
     getStatusColors(statuses) {
+        // Implementation...
+    },
+
+    /**
+     * Colors for ordered categories, spread from light to dark
+     * @param {number} count - Number of colors needed
+     * @returns {Array<string>} Array of hex color strings
+     */
+    getSequentialColors(count) {
+        // Implementation...
+    },
+
+    /**
+     * Whether dark text reads better than white text on a color
+     * @param {string} color - Six-digit hex color
+     * @returns {boolean}
+     */
+    isLightColor(color) {
         // Implementation...
     },
 
@@ -695,6 +713,67 @@ static downloadBlob(blob, filename) {
  * @returns {void}
  */
 static trapTab(event, dialog) {
+    // Implementation...
+}
+```
+
+## js/utils/zoom-utils.js
+
+```javascript
+/**
+ * Zoom an element and keep its offset within reach
+ * @param {HTMLElement} element - Image or canvas
+ * @param {number} zoom - Scale factor, 1 is 100%
+ */
+static apply(element, zoom) {
+    // Implementation...
+}
+
+/**
+ * Return an element to 100% in the middle
+ * @param {HTMLElement} element - Image or canvas
+ */
+static reset(element) {
+    // Implementation...
+}
+
+/**
+ * Let the user drag a zoomed element. Call once per element.
+ * @param {HTMLElement} element - Image or canvas
+ */
+static enablePan(element) {
+    // Implementation...
+}
+```
+
+## js/utils/details-panel.js
+
+```javascript
+/**
+ * Fill the panel, replacing what it held
+ * @param {HTMLElement} panel - Panel element
+ * @param {Array<[string, *]>} rows - Label and value pairs, shown as plain text;
+ *   rows with an empty value are left out
+ */
+static render(panel, rows) {
+    // Implementation...
+}
+
+/**
+ * Show or hide the panel
+ * @param {HTMLElement} panel - Panel element
+ * @param {HTMLElement} button - Button that toggles it
+ * @param {boolean} open - True to show
+ */
+static setOpen(panel, button, open) {
+    // Implementation...
+}
+
+/**
+ * @param {HTMLElement|null} panel - Panel element
+ * @returns {boolean} True when the panel is showing
+ */
+static isOpen(panel) {
     // Implementation...
 }
 ```

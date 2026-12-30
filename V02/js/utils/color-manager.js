@@ -82,6 +82,41 @@ class ColorManager {
   };
 
   /**
+   * Light-to-dark blues for ordered ranges, such as comment count bands
+   */
+  static SEQUENTIAL_PALETTE = [
+    '#bfdbfe',
+    '#93c5fd',
+    '#3b82f6',
+    '#1d4ed8',
+    '#1e3a8a',
+  ];
+
+  /**
+   * Colors for the charts that show a single series
+   */
+  static SERIES_COLORS = {
+    timeline: { line: '#2563eb', fill: 'rgba(37, 99, 235, 0.1)' },
+    author: { fill: '#0ea5e9', border: '#0284c7' },
+  };
+
+  /**
+   * Stand-ins for statuses with no color of their own, or whose color is taken
+   */
+  static SPARE_STATUS_COLORS = [
+    '#ca8a04', // Amber
+    '#ea580c', // Orange
+    '#0891b2', // Cyan
+    '#db2777', // Pink
+    '#65a30d', // Lime
+    '#7c2d12', // Brown
+    '#1f2937', // Near black
+    '#0f766e', // Teal
+    '#a21caf', // Fuchsia
+    '#94a3b8', // Light slate
+  ];
+
+  /**
    * Get distinct colors for any array of values
    * Uses the status or priority colors when the context says so
    * @param {Array} values - Array of values to assign colors to
@@ -123,12 +158,37 @@ class ColorManager {
   }
 
   /**
-   * Get colors specifically for status values
+   * Get colors specifically for status values. No two statuses share a color
+   * until the spare colors run out.
    * @param {Array} statuses - Array of status values
    * @returns {Object} - Map of status -> color
    */
   static getStatusColors(statuses) {
-    return this.getDistinctColors(statuses, 'status');
+    const colorMap = {};
+    const used = new Set();
+    const assign = (status, color) => {
+      colorMap[status] = color;
+      used.add(color);
+    };
+
+    // Known statuses claim their usual color first
+    statuses.forEach((status) => {
+      const preferred =
+        this.STATUS_COLORS[String(status).toLowerCase().trim()];
+      if (preferred && !used.has(preferred)) assign(status, preferred);
+    });
+
+    statuses
+      .filter((status) => !colorMap[status])
+      .forEach((status, index) => {
+        const spare = this.SPARE_STATUS_COLORS;
+        assign(
+          status,
+          spare.find((color) => !used.has(color)) || spare[index % spare.length]
+        );
+      });
+
+    return colorMap;
   }
 
   /**
@@ -154,6 +214,33 @@ class ColorManager {
     }
 
     return colors;
+  }
+
+  /**
+   * Colors for ordered categories, spread from light to dark
+   * @param {number} count - Number of colors needed
+   * @returns {Array} - Array of color strings
+   */
+  static getSequentialColors(count) {
+    const palette = this.SEQUENTIAL_PALETTE;
+    const step = count > 1 ? (palette.length - 1) / (count - 1) : 0;
+    return Array.from(
+      { length: count },
+      (_, index) => palette[Math.round(index * step)]
+    );
+  }
+
+  /**
+   * Whether dark text reads better than white text on a color
+   * @param {string} color - Six-digit hex color
+   * @returns {boolean}
+   */
+  static isLightColor(color) {
+    const value = parseInt(color.slice(1), 16);
+    const red = value >> 16;
+    const green = (value >> 8) & 0xff;
+    const blue = value & 0xff;
+    return 0.299 * red + 0.587 * green + 0.114 * blue > 150;
   }
 
   /**
