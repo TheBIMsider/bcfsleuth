@@ -96,6 +96,8 @@ Once uploaded, BCFSleuth automatically:
 
 Processing typically takes less than 2 seconds per file.
 
+To work with different files, click **Load Other Files** beside the results heading. It returns you to the upload screen without reloading the page and resets every view and filter. Templates, preferences and processing history are kept.
+
 ### Working with Your Data
 
 #### Basic Data Review (Simple Preview Tab)
@@ -121,6 +123,7 @@ Processing typically takes less than 2 seconds per file.
    - Camera type (Perspective/Orthogonal)
 8. **Adjust View**: Change table pagination (25/50/100 rows per page)
 9. **Read Shortened Text**: A cell marked with a small blue dot holds more text than it shows. Hover over it, Tab to it or tap it to see the full text. Press Escape to close it; the up and down arrow keys scroll very long text
+10. **Dates**: Shown as YYYY-MM-DD for your local day, here and elsewhere on screen. Exported files keep their own date formats
 
 #### Visual Analytics (Analytics Dashboard Tab)
 1. **View Charts**: Five interactive charts automatically generate from your data:
@@ -162,7 +165,9 @@ Processing typically takes less than 2 seconds per file.
 
 ### Configuring Viewpoint Coordinate Data
 
-#### Field Selection (Configuration Tab)
+#### Field Selection (Export Options)
+The field checkboxes are under **Export Options**, shown below the Simple Preview, Advanced Preview and Configuration tabs.
+
 1. **Viewpoint Coordinates Section**: Find the dedicated "Viewpoint Coordinates (18 fields)" section
 2. **Section Control**: Use the section checkbox to select/deselect all coordinate fields at once
 3. **Individual Fields**: Expand the section to select specific coordinate fields:
@@ -196,7 +201,7 @@ Processing typically takes less than 2 seconds per file.
    - **CSV**: Universal format with complete coordinate data
    - **Excel**: Professional formatted spreadsheets with coordinate columns
 
-2. **Select Fields**: Use the Configuration tab to:
+2. **Select Fields**: Under Export Options:
    - Choose standard BCF fields plus viewpoint coordinates
    - Select all 18 coordinate fields or specific subsets
    - Save coordinate selections as templates
@@ -336,7 +341,8 @@ With the keyboard, Tab moves to the selected tab; the Left, Right, Home and End 
 **Configuration**
 - Export template management including coordinate field selection
 - Viewpoint coordinate section with 18 field options
-- User preferences and defaults
+- Default table page size
+- Export Options below the tab, so you can see which fields a template saves or applies
 - Processing history and tracking
 - Team collaboration features
 

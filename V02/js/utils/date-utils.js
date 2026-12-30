@@ -43,19 +43,33 @@ class DateUtils {
   }
 
   /**
+   * YYYY-MM-DD for the local day, as shown on screen
+   * @param {Date} date - Date to print
+   * @returns {string}
+   * @throws {RangeError} If the date is invalid
+   */
+  static toLocalDay(date) {
+    if (isNaN(date.getTime())) throw new RangeError('Invalid date');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  }
+
+  /**
    * Format a date string.
    * @param {string} dateString - Date to format, usually ISO 8601 from BCF XML
    * @param {Object} [options]
-   * @param {'date'|'iso'|'dateTime'} [options.style='date'] - 'date' is the
-   *   locale date, 'iso' is YYYY-MM-DD (UTC), 'dateTime' is locale date and time
+   * @param {'date'|'iso'|'local'|'localTime'} [options.style='date'] - For
+   *   screens: 'local' is YYYY-MM-DD (local day), 'localTime' adds the locale
+   *   time. For exports: 'date' is the locale date, 'iso' is YYYY-MM-DD (UTC)
    * @param {string} [options.emptyValue] - Returned for a missing date; when
    *   omitted, missing dates are formatted like any other value
    * @param {string} [options.errorValue] - Returned if formatting throws; when
    *   omitted, the original string is returned
    * @param {boolean} [options.warnOnError=false] - Log a console warning if
    *   formatting throws
-   * @returns {string} Formatted date. Only the 'iso' style throws on an
-   *   unparseable date; the locale styles produce "Invalid Date" instead
+   * @returns {string} Formatted date. An unparseable date throws for every
+   *   style except 'date', which produces "Invalid Date" instead
    */
   static formatDate(dateString, options = {}) {
     const { style = 'date', emptyValue, errorValue, warnOnError } = options;
@@ -67,8 +81,9 @@ class DateUtils {
         return new Date(dateString).toISOString().split('T')[0];
       }
       const date = DateUtils.parseLocal(dateString);
-      if (style === 'dateTime') {
-        return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
+      if (style === 'local') return DateUtils.toLocalDay(date);
+      if (style === 'localTime') {
+        return `${DateUtils.toLocalDay(date)} ${date.toLocaleTimeString()}`;
       }
       return date.toLocaleDateString();
     } catch {

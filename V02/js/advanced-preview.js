@@ -168,6 +168,20 @@ class AdvancedPreview {
       collapseAll.addEventListener('click', () => this.collapseAllTopics());
   }
 
+  /**
+   * Forget the loaded files: rows, expanded topics, sort, filters and search.
+   * The page size is a preference, so it is kept.
+   */
+  reset() {
+    this.allTableData = [];
+    this.expandedTopics.clear();
+    this.sortField = null;
+    this.sortDirection = 'asc';
+    this.currentTab = 'simple';
+    this.hideTooltip();
+    this.clearFilters();
+  }
+
   // Update data from BCF parser
   updateData(parsedData) {
     this.allTableData = this.flattenBCFData(parsedData);
@@ -467,9 +481,9 @@ class AdvancedPreview {
 
     if (!headersRow) return;
 
-    // Always include Type and Title columns, then add selected fields
+    // Always include the row number and Title columns, then add selected fields
     const baseColumns = [
-      { field: 'type', label: 'Type', sortable: true },
+      { field: 'type', label: '#', sortable: true },
       { field: 'title', label: 'Title', sortable: true },
     ];
 
@@ -765,9 +779,7 @@ class AdvancedPreview {
     const dayFromToday = (offset) => {
       const date = new Date();
       date.setDate(date.getDate() + offset);
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
-      return `${date.getFullYear()}-${month}-${day}`;
+      return DateUtils.toLocalDay(date);
     };
     return due >= dayFromToday(firstDay) && due <= dayFromToday(lastDay);
   }
@@ -1272,7 +1284,7 @@ class AdvancedPreview {
   // Utility methods
   formatDate(dateString) {
     return DateUtils.formatDate(dateString, {
-      style: 'iso',
+      style: 'local',
       emptyValue: '',
     });
   }

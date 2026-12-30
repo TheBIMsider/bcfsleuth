@@ -115,6 +115,18 @@ class ImageViewer {
   }
 
   /**
+   * Forget the loaded files: images, sort order, filters and search
+   */
+  reset() {
+    this.parsedData = null;
+    this.allImages = [];
+    this.sortBy = 'date';
+    const sortSelect = document.getElementById('image-sort');
+    if (sortSelect) sortSelect.value = this.sortBy;
+    this.clearFilters();
+  }
+
+  /**
    * Reset every filter and the search box, then show all images again
    */
   clearFilters() {
@@ -807,7 +819,7 @@ class ImageViewer {
           image.priority
         )} priority</span>`
       : '';
-    const formattedDate = this.formatDate(image.creationDate);
+    const formattedDate = this.formatDisplayDate(image.creationDate);
 
     return `
       <div class="image-card" data-image-index="${globalIndex}">
@@ -861,8 +873,18 @@ class ImageViewer {
 
   // Utility methods and lightbox functionality will be added in the next step
 
+  /** Date as printed in the PDF and Word reports */
   formatDate(dateString) {
     return DateUtils.formatDate(dateString, {
+      emptyValue: 'Unknown Date',
+      errorValue: 'Invalid Date',
+    });
+  }
+
+  /** Date as shown on screen: cards, lightbox and details */
+  formatDisplayDate(dateString) {
+    return DateUtils.formatDate(dateString, {
+      style: 'local',
       emptyValue: 'Unknown Date',
       errorValue: 'Invalid Date',
     });
@@ -1196,7 +1218,7 @@ class ImageViewer {
       .replace(/\s+/g, '-')}`;
 
     document.getElementById('lightbox-author').textContent = image.author;
-    document.getElementById('lightbox-date').textContent = this.formatDate(
+    document.getElementById('lightbox-date').textContent = this.formatDisplayDate(
       image.creationDate
     );
 
@@ -1392,7 +1414,7 @@ class ImageViewer {
       ['Status', image.status],
       ['Priority', image.priority],
       ['Author', image.author],
-      ['Created', this.formatDate(image.creationDate)],
+      ['Created', this.formatDisplayDate(image.creationDate)],
       ['Project', image.projectName],
       ['Source', image.sourceFile],
       ['BCF Version', image.bcfVersion],

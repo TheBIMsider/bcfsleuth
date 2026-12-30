@@ -169,6 +169,19 @@ class AnalyticsDashboard {
   }
 
   /**
+   * Forget the loaded files: data, charts, filters and the custom report
+   */
+  reset() {
+    clearTimeout(this.chartUpdateTimeout);
+    this.allData = [];
+    this.allTopics = [];
+    this.filteredData = [];
+    this.destroyExistingCharts();
+    this.hideCustomReportBuilder();
+    this.clearFilters();
+  }
+
+  /**
    * Reset the Project and Date Range filters and redraw the charts
    */
   clearFilters() {
@@ -299,7 +312,7 @@ class AnalyticsDashboard {
           // Judged on the same day the preview shows
           isOverdue: this.isOverdue(
             DateUtils.formatDate(topic.dueDate, {
-              style: 'iso',
+              style: 'local',
               emptyValue: '',
             })
           ),

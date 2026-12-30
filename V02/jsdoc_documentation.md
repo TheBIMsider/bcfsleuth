@@ -808,8 +808,9 @@ static choose(options) {
  * Format a date string.
  * @param {string} dateString - Date to format, usually ISO 8601 from BCF XML
  * @param {Object} [options]
- * @param {'date'|'iso'|'dateTime'} [options.style='date'] - 'date' is the
- *   locale date, 'iso' is YYYY-MM-DD (UTC), 'dateTime' is locale date and time
+ * @param {'date'|'iso'|'local'|'localTime'} [options.style='date'] - For
+ *   screens: 'local' is YYYY-MM-DD (local day), 'localTime' adds the locale
+ *   time. For exports: 'date' is the locale date, 'iso' is YYYY-MM-DD (UTC)
  * @param {string} [options.emptyValue] - Returned for a missing date; when
  *   omitted, missing dates are formatted like any other value
  * @param {string} [options.errorValue] - Returned if formatting throws; when

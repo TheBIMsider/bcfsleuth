@@ -103,6 +103,36 @@ class BCFSleuthApp {
     this.setupFieldSelectionControlListeners();
     this.setupTabListeners();
     this.setupExportOptionsLinkListener();
+    document
+      .getElementById('load-other-files')
+      ?.addEventListener('click', () => this.loadOtherFiles());
+  }
+
+  /**
+   * Drops the loaded files and returns to the upload screen. Every view and
+   * filter goes back to its starting state; templates, preferences and history
+   * are kept. The field checkboxes are rebuilt when the next files are processed.
+   */
+  loadOtherFiles() {
+    this.selectedFiles = [];
+    this.parsedData = [];
+
+    // Without this, choosing the same file again would not fire 'change'
+    document.getElementById('file-input').value = '';
+    document.getElementById('selected-files').innerHTML = '';
+    document.getElementById('file-list').classList.add('hidden');
+    document.getElementById('preview-tbody').innerHTML = '';
+    // Warnings about the previous files stay up until closed
+    document.getElementById('feedback-container')?.replaceChildren();
+
+    this.switchToTab('simple');
+    this.advancedPreview?.reset();
+    this.imageViewer?.reset();
+    this.analyticsDashboard?.reset();
+
+    this.showSection('upload-section');
+    window.scrollTo(0, 0);
+    document.getElementById('file-input').focus();
   }
 
   /**
@@ -1534,6 +1564,7 @@ class BCFSleuthApp {
 
   formatDate(dateString) {
     return DateUtils.formatDate(dateString, {
+      style: 'local',
       emptyValue: 'Unknown',
       errorValue: 'Invalid Date',
     });
@@ -1802,10 +1833,11 @@ class BCFSleuthApp {
     });
     document.getElementById(`${tabName}-tab`).classList.add('active');
 
-    // Show/hide export controls based on tab
+    // Show/hide export controls based on tab. Configuration needs them too: its
+    // templates save and apply the field checkboxes
     const exportControls = document.getElementById('main-export-controls');
     if (exportControls) {
-      if (tabName === 'simple' || tabName === 'advanced') {
+      if (['simple', 'advanced', 'configuration'].includes(tabName)) {
         exportControls.style.display = 'block';
       } else {
         exportControls.style.display = 'none';
