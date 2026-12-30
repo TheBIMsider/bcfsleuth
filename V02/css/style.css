@@ -1679,13 +1679,9 @@ tr.row-type-viewpoint:hover {
   color: var(--text-muted);
 }
 
-/* These two keep their earlier sizes, whatever the heading level */
+/* Keeps its earlier size, whatever the heading level */
 .gallery-status h4 {
   font-size: 1.17em;
-}
-
-.custom-report-results h5 {
-  font-size: 0.67em;
 }
 
 .gallery-status .spinner {
@@ -4333,6 +4329,37 @@ canvas[role='button']:focus-visible,
   border-radius: var(--radius-md);
   padding: var(--space-lg);
   background: var(--bg-secondary);
+}
+
+/* Select All / Clear All take their own row above the field checkboxes */
+.report-field-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.custom-report-results h5 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--space-sm);
+}
+
+.field-analysis-section,
+.cross-analysis-section {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--border);
+}
+
+.custom-report-results .distribution {
+  margin-top: var(--space-sm);
+}
+
+/* The global reset removes list padding, which leaves bullets outside the box */
+.custom-report-results ul {
+  padding-left: var(--space-lg);
 }
 
 /* Chart Loading State */
