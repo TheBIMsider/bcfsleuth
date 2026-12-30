@@ -3534,12 +3534,73 @@ header .container {
   cursor: default;
 }
 
-.lightbox-image[style*='scale'] {
+/* Set by ZoomUtils only while the zoomed picture can be dragged.
+   The ID selector outranks the chart lightbox's default cursor. */
+.lightbox-image.can-pan,
+#chart-lightbox .lightbox-image.can-pan {
   cursor: grab;
+  touch-action: none;
 }
 
-.lightbox-image:active {
+.lightbox-image.panning,
+#chart-lightbox .lightbox-image.panning {
   cursor: grabbing;
+  transition: none;
+}
+
+/* Holds the picture and the details panel between the header and action bar */
+.lightbox-stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Details panel below the picture */
+.lightbox-details {
+  flex-shrink: 0;
+  max-height: 40%;
+  overflow-y: auto;
+  padding: var(--space-sm) var(--space-lg);
+  background: var(--bg-primary);
+  border-top: 1px solid var(--border);
+}
+
+.lightbox-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-xs) var(--space-md);
+  margin: 0;
+}
+
+.lightbox-details dt {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.lightbox-details dd {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Phones have no room for both, so the panel covers the picture until it is
+   closed. The picture keeps its size underneath. */
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) {
+  .lightbox-details {
+    position: absolute;
+    inset: 0;
+    max-height: none;
+    border-top: none;
+    z-index: 10003; /* above the zoom and arrow buttons */
+  }
+}
+
+/* Lets the picture shrink when the details panel opens */
+#bcf-image-lightbox .lightbox-image-container {
+  min-height: 0;
 }
 
 /* Navigation Arrows */
@@ -3692,7 +3753,6 @@ header .container {
   .lightbox-zoom-controls {
     top: var(--space-sm);
     right: var(--space-sm);
-    flex-direction: column;
   }
 
   .lightbox-zoom-controls button {
@@ -3841,22 +3901,6 @@ header .container {
   margin-bottom: var(--space-lg);
 }
 
-/* Download Feedback Toast */
-.download-feedback {
-  position: fixed;
-  bottom: var(--space-xl);
-  right: var(--space-xl);
-  background: var(--success);
-  color: white;
-  padding: var(--space-md) var(--space-lg);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xl);
-  z-index: 10001;
-  transition: opacity 0.3s ease;
-  max-width: 400px;
-  word-wrap: break-word;
-}
-
 /* Mobile Responsive */
 @media (max-width: 768px) {
   .bulk-actions-header {
@@ -3878,13 +3922,6 @@ header .container {
     margin: var(--space-md);
     min-width: auto;
     width: calc(100vw - 2 * var(--space-md));
-  }
-
-  .download-feedback {
-    bottom: var(--space-md);
-    right: var(--space-md);
-    left: var(--space-md);
-    max-width: none;
   }
 }
 
@@ -4785,16 +4822,14 @@ canvas[role='button']:focus-visible,
   }
 
   #chart-lightbox .lightbox-zoom-controls {
-    flex-direction: column;
-    top: var(--space-md);
-    right: var(--space-md);
+    top: var(--space-sm);
+    right: var(--space-sm);
   }
 
   #chart-lightbox .lightbox-zoom-controls button {
     width: 35px;
     height: 35px;
     font-size: 0.75rem;
-    margin-bottom: 2px;
   }
 }
 
@@ -4839,6 +4874,102 @@ canvas[role='button']:focus-visible,
 #chart-lightbox .lightbox-image-container {
   flex: 1;
   min-height: 0; /* Important for flex growth */
+}
+
+/* Phones: keep the controls above and below the chart so they never cover it.
+   Must follow the chart lightbox rules above to override their padding. */
+@media (max-width: 768px) {
+  #chart-lightbox .lightbox-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+
+  #chart-lightbox .lightbox-image-container {
+    padding: 56px 8px;
+  }
+
+  #chart-lightbox .lightbox-nav,
+  #chart-lightbox .lightbox-nav:hover {
+    top: auto;
+    bottom: var(--space-sm);
+    transform: none;
+  }
+}
+
+/* Phones turned sideways: height is scarce, so shrink the header and footer and
+   move the controls into the side margins. Must follow the phone rules above.
+   analytics-dashboard.js uses the same query (COMPACT_LIGHTBOX_QUERY). */
+@media (orientation: landscape) and (max-height: 500px) {
+  #chart-lightbox .lightbox-content,
+  #bcf-image-lightbox .lightbox-content {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+
+  #chart-lightbox .lightbox-header,
+  #chart-lightbox .lightbox-actions,
+  #bcf-image-lightbox .lightbox-header,
+  #bcf-image-lightbox .lightbox-actions {
+    padding: var(--space-xs) var(--space-md);
+  }
+
+  #chart-lightbox .lightbox-info,
+  #bcf-image-lightbox .lightbox-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+  }
+
+  #chart-lightbox .lightbox-title,
+  #bcf-image-lightbox .lightbox-title {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  #chart-lightbox .lightbox-meta,
+  #bcf-image-lightbox .lightbox-meta {
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    gap: var(--space-sm);
+  }
+
+  #chart-lightbox .lightbox-image-container,
+  #bcf-image-lightbox .lightbox-image-container {
+    padding: 4px 96px;
+  }
+
+  #chart-lightbox .lightbox-zoom-controls,
+  #bcf-image-lightbox .lightbox-zoom-controls {
+    flex-direction: column;
+    top: var(--space-xs);
+    right: var(--space-xs);
+  }
+
+  #chart-lightbox .lightbox-zoom-controls button,
+  #bcf-image-lightbox .lightbox-zoom-controls button {
+    width: 35px;
+    height: 35px;
+  }
+
+  #chart-lightbox .lightbox-nav,
+  #chart-lightbox .lightbox-nav:hover {
+    top: auto;
+    bottom: var(--space-xs);
+    transform: none;
+  }
+
+  /* Left of the zoom column, so neither covers the other */
+  #chart-lightbox .lightbox-next,
+  #bcf-image-lightbox .lightbox-next {
+    right: 52px;
+  }
 }
 
 .landing-logo {

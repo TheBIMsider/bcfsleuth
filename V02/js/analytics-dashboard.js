@@ -1,5 +1,9 @@
 // BCFSleuth Analytics Dashboard - Chart.js charts, custom analytics, and chart/report export
 
+/** Phone layouts of the chart lightbox, upright or sideways; matches style.css */
+const COMPACT_LIGHTBOX_QUERY =
+  '(max-width: 768px), (orientation: landscape) and (max-height: 500px)';
+
 /** Column headings of the data table that each chart has for screen readers */
 const CHART_TABLE_HEADINGS = {
   status: ['Status', 'Topics'],
@@ -199,7 +203,7 @@ class AnalyticsDashboard {
       'zoom-reset': () => this.resetChartZoom(),
       fit: () => this.fitChartToScreen(),
       export: () => this.exportCurrentChart(),
-      info: () => this.showChartDetails(),
+      info: () => this.toggleChartDetails(),
     };
 
     lightbox.addEventListener('click', (e) => {
@@ -712,6 +716,7 @@ class AnalyticsDashboard {
 
     this.charts.status = new Chart(ctx, {
       type: 'doughnut',
+      plugins: [this.sliceCountPlugin()],
       data: {
         labels: labels,
         datasets: [
@@ -727,6 +732,7 @@ class AnalyticsDashboard {
         ...this.chartDefaults,
         plugins: {
           ...this.chartDefaults.plugins,
+          legend: this.buildPieLegend(),
           title: {
             display: false,
           },
@@ -745,6 +751,59 @@ class AnalyticsDashboard {
         },
       },
     });
+  }
+
+  /**
+   * Legend for the pie charts, with each entry's count so it can be matched to
+   * its slice without relying on color
+   * @returns {Object} - Chart.js legend options
+   */
+  buildPieLegend() {
+    const legend = this.chartDefaults.plugins.legend;
+    return {
+      ...legend,
+      labels: {
+        ...legend.labels,
+        generateLabels: (chart) =>
+          Chart.overrides[chart.config.type].plugins.legend.labels
+            .generateLabels(chart)
+            .map((item) => ({
+              ...item,
+              text: `${item.text} (${chart.data.datasets[0].data[item.index]})`,
+            })),
+      },
+    };
+  }
+
+  /**
+   * Chart.js plugin that writes each slice's count on the slice. Slices too
+   * thin to hold a number are left to the legend and tooltip.
+   * @returns {Object} - Chart.js plugin
+   */
+  sliceCountPlugin() {
+    return {
+      id: 'sliceCount',
+      afterDatasetsDraw: (chart) => {
+        const { ctx } = chart;
+        const { data, backgroundColor } = chart.data.datasets[0];
+
+        ctx.save();
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        chart.getDatasetMeta(0).data.forEach((arc, index) => {
+          if (!chart.getDataVisibility(index) || arc.circumference < 0.25) {
+            return;
+          }
+          const { x, y } = arc.tooltipPosition();
+          ctx.fillStyle = ColorManager.isLightColor(backgroundColor[index])
+            ? '#111827'
+            : '#ffffff';
+          ctx.fillText(data[index], x, y);
+        });
+        ctx.restore();
+      },
+    };
   }
 
   /**
@@ -881,11 +940,11 @@ class AnalyticsDashboard {
           {
             label: 'Topics Created',
             data: data,
-            borderColor: '#2563eb',
-            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+            borderColor: ColorManager.SERIES_COLORS.timeline.line,
+            backgroundColor: ColorManager.SERIES_COLORS.timeline.fill,
             fill: true,
             tension: 0.3,
-            pointBackgroundColor: '#2563eb',
+            pointBackgroundColor: ColorManager.SERIES_COLORS.timeline.line,
             pointBorderColor: '#ffffff',
             pointBorderWidth: 2,
             pointRadius: 4,
@@ -952,9 +1011,9 @@ class AnalyticsDashboard {
           {
             label: 'Topics Created',
             data: data,
-            backgroundColor: '#0ea5e9',
+            backgroundColor: ColorManager.SERIES_COLORS.author.fill,
             borderWidth: 1,
-            borderColor: '#0284c7',
+            borderColor: ColorManager.SERIES_COLORS.author.border,
           },
         ],
       },
@@ -1026,11 +1085,12 @@ class AnalyticsDashboard {
 
     const labels = Object.keys(commentRanges);
     const data = Object.values(commentRanges);
-    // Use ColorManager for consistent comment range colors
-    const backgroundColors = ColorManager.generateChartPalette(labels.length);
+    // The ranges are ordered, so shade light to dark
+    const backgroundColors = ColorManager.getSequentialColors(labels.length);
 
     this.charts.comments = new Chart(ctx, {
       type: 'pie',
+      plugins: [this.sliceCountPlugin()],
       data: {
         labels: labels,
         datasets: [
@@ -1046,6 +1106,7 @@ class AnalyticsDashboard {
         ...this.chartDefaults,
         plugins: {
           ...this.chartDefaults.plugins,
+          legend: this.buildPieLegend(),
           tooltip: {
             ...this.chartDefaults.plugins.tooltip,
             callbacks: {
@@ -2890,6 +2951,8 @@ class AnalyticsDashboard {
       if (!lightbox || !lightbox.classList.contains('active')) {
         return;
       }
+      // Leave browser shortcuts such as Ctrl+F, Ctrl+plus and Ctrl+0 alone
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       switch (e.key) {
         case 'Escape':
@@ -2926,6 +2989,9 @@ class AnalyticsDashboard {
           break;
       }
     });
+
+    const lightboxCanvas = document.getElementById('lightbox-chart-canvas');
+    if (lightboxCanvas) ZoomUtils.enablePan(lightboxCanvas);
 
     this.chartKeyboardSetup = true;
   }
@@ -2964,6 +3030,7 @@ class AnalyticsDashboard {
     lightbox.classList.add('active');
     document.body.style.overflow = 'hidden';
     lightbox.querySelector('.lightbox-close')?.focus();
+    this.watchLightboxResize();
 
     // Wait for lightbox to be fully rendered before measuring and creating chart
     setTimeout(() => {
@@ -3007,6 +3074,11 @@ class AnalyticsDashboard {
       .getElementById('chart-lightbox-data')
       .replaceChildren(this.buildChartTable(chartKey, sourceChart));
 
+    // Filled before the chart is drawn, because the panel takes up height
+    if (DetailsPanel.isOpen(document.getElementById('chart-lightbox-details'))) {
+      this.renderChartDetails();
+    }
+
     // Create enlarged chart in lightbox canvas
     this.renderChartInLightbox(chartKey, sourceChart);
 
@@ -3045,10 +3117,17 @@ class AnalyticsDashboard {
       return;
     }
 
-    const { width, height } = this.calculateLightboxSize(containerRect);
+    const compact = window.matchMedia(COMPACT_LIGHTBOX_QUERY).matches;
+    const { width, height } = this.calculateLightboxSize(
+      compact ? this.getInnerSize(container) : containerRect,
+      compact
+    );
     this.applyLightboxCanvasSize(lightboxCanvas, width, height);
 
-    const lightboxConfig = this.buildLightboxChartConfig(sourceChart.config);
+    const lightboxConfig = this.buildLightboxChartConfig(
+      sourceChart.config,
+      compact
+    );
 
     // Create chart
     const ctx = lightboxCanvas.getContext('2d');
@@ -3058,9 +3137,18 @@ class AnalyticsDashboard {
   /**
    * Calculate the lightbox canvas size with a landscape preference
    * @param {{width: number, height: number}} containerRect - Lightbox container size in px
-   * @returns {{width: number, height: number}} - Canvas size in px (at least 600x400)
+   *   (without its padding in the phone layouts)
+   * @param {boolean} compact - True for the phone layout
+   * @returns {{width: number, height: number}} - Canvas size in px, fitted to the container
    */
-  calculateLightboxSize(containerRect) {
+  calculateLightboxSize(containerRect, compact) {
+    if (compact) {
+      // Fill the space the CSS padding leaves between the controls
+      const width = Math.floor(containerRect.width);
+      const height = Math.floor(Math.min(containerRect.height, width * 1.1));
+      return { width: Math.max(1, width), height: Math.max(120, height) };
+    }
+
     const availableWidth = containerRect.width * 0.85;
     const availableHeight = containerRect.height * 0.75;
 
@@ -3089,11 +3177,62 @@ class AnalyticsDashboard {
       }
     }
 
-    // Ensure minimum size
+    // Only guard against a zero-size canvas; a fixed minimum would overflow small screens
     return {
-      width: Math.max(600, targetWidth),
-      height: Math.max(400, targetHeight),
+      width: Math.max(1, targetWidth),
+      height: Math.max(1, targetHeight),
     };
+  }
+
+  /**
+   * Size of an element's content area, without its padding
+   * @param {HTMLElement} element - Element to measure
+   * @returns {{width: number, height: number}} - Size in px
+   */
+  getInnerSize(element) {
+    const style = getComputedStyle(element);
+    return {
+      width:
+        element.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight),
+      height:
+        element.clientHeight -
+        parseFloat(style.paddingTop) -
+        parseFloat(style.paddingBottom),
+    };
+  }
+
+  /**
+   * Redraw the open lightbox chart after the window is resized or the phone rotated
+   */
+  watchLightboxResize() {
+    this.unwatchLightboxResize();
+    this.lightboxResizeHandler = () => {
+      clearTimeout(this.lightboxResizeTimer);
+      this.lightboxResizeTimer = setTimeout(
+        () => this.redrawLightboxChart(),
+        150 // Wait until the rotation or resize has settled
+      );
+    };
+    window.addEventListener('resize', this.lightboxResizeHandler);
+  }
+
+  /**
+   * Draw the current lightbox chart again to fit the space it now has
+   */
+  redrawLightboxChart() {
+    const chartKey = this.chartOrder[this.currentChartIndex];
+    this.renderChartInLightbox(chartKey, this.charts[chartKey]);
+    this.resetChartZoom();
+  }
+
+  /**
+   * Stop redrawing on resize, for when the lightbox closes
+   */
+  unwatchLightboxResize() {
+    clearTimeout(this.lightboxResizeTimer);
+    window.removeEventListener('resize', this.lightboxResizeHandler);
   }
 
   /**
@@ -3114,31 +3253,42 @@ class AnalyticsDashboard {
   /**
    * Build the Chart.js configuration for the lightbox from a source chart's config
    * @param {Object} sourceConfig - Source Chart.js config (type and data are reused)
-   * @returns {Object} - Chart.js config with larger fonts and no animation
+   * @param {boolean} compact - True for the phone layout (smaller text and padding)
+   * @returns {Object} - Chart.js config with fonts sized for the screen and no animation
    */
-  buildLightboxChartConfig(sourceConfig) {
-    // Create configuration optimized for lightbox
-    const lightboxConfig = {
+  buildLightboxChartConfig(sourceConfig, compact) {
+    const fontSize = compact ? 11 : 14;
+    // Start from the source options so indexAxis, scales and tooltip callbacks match the card
+    const sourceOptions = sourceConfig.options || {};
+    const sourcePlugins = sourceOptions.plugins || {};
+    const sourceLegend = sourcePlugins.legend || {};
+
+    return {
       type: sourceConfig.type,
       data: JSON.parse(JSON.stringify(sourceConfig.data)),
+      plugins: sourceConfig.plugins,
       options: {
+        ...sourceOptions,
         responsive: false,
         maintainAspectRatio: false,
         animation: false, // Disable animation for faster rendering
         layout: {
-          padding: 30,
+          padding: compact ? 4 : 30,
         },
+        scales: this.buildLightboxScales(sourceOptions.scales, fontSize),
         plugins: {
+          ...sourcePlugins,
           legend: {
-            display: true,
-            position: 'bottom',
+            ...sourceLegend,
             labels: {
-              font: { size: 16 },
-              padding: 25,
+              ...sourceLegend.labels,
+              font: { size: compact ? 12 : 16 },
+              padding: compact ? 10 : 25,
               usePointStyle: true,
             },
           },
           tooltip: {
+            ...sourcePlugins.tooltip,
             titleFont: { size: 16 },
             bodyFont: { size: 14 },
             padding: 12,
@@ -3146,27 +3296,26 @@ class AnalyticsDashboard {
         },
       },
     };
+  }
 
-    // Add scales for charts that support them
-    if (['bar', 'line'].includes(sourceConfig.type)) {
-      lightboxConfig.options.scales = {
-        y: {
-          beginAtZero: true,
-          ticks: {
-            font: { size: 14 },
-            maxTicksLimit: 8,
-          },
-        },
-        x: {
-          ticks: {
-            font: { size: 14 },
-            maxTicksLimit: 10,
-          },
-        },
+  /**
+   * Copy the source chart's scales and enlarge their tick fonts for the lightbox.
+   * Axis direction and bounds come from the source, so horizontal bars stay horizontal.
+   * @param {Object|undefined} sourceScales - Scales from the source chart options
+   * @param {number} fontSize - Tick font size in px
+   * @returns {Object|undefined} - Scales for the lightbox config, or undefined if the source has none
+   */
+  buildLightboxScales(sourceScales, fontSize) {
+    if (!sourceScales) return undefined;
+
+    const scales = {};
+    Object.entries(sourceScales).forEach(([axisId, scale]) => {
+      scales[axisId] = {
+        ...scale,
+        ticks: { ...scale.ticks, font: { size: fontSize } },
       };
-    }
-
-    return lightboxConfig;
+    });
+    return scales;
   }
 
   /**
@@ -3232,6 +3381,9 @@ class AnalyticsDashboard {
     // Restore background scrolling
     document.body.style.overflow = '';
 
+    this.unwatchLightboxResize();
+    this.setChartDetailsOpen(false);
+
     // Destroy lightbox chart to free memory
     if (this.lightboxChart) {
       this.lightboxChart.destroy();
@@ -3265,10 +3417,7 @@ class AnalyticsDashboard {
       );
     }
 
-    // Apply zoom with proper centering
-    lightboxCanvas.style.transform = `scale(${this.currentZoom})`;
-    lightboxCanvas.style.transformOrigin = 'center center';
-    lightboxCanvas.style.cursor = this.currentZoom > 1 ? 'grab' : 'default';
+    ZoomUtils.apply(lightboxCanvas, this.currentZoom);
   }
 
   /**
@@ -3279,9 +3428,7 @@ class AnalyticsDashboard {
     if (!lightboxCanvas) return;
 
     this.currentZoom = 1;
-    lightboxCanvas.style.transform = 'scale(1)';
-    lightboxCanvas.style.transformOrigin = 'center center';
-    lightboxCanvas.style.cursor = 'default';
+    ZoomUtils.reset(lightboxCanvas);
   }
 
   /**
@@ -3303,8 +3450,67 @@ class AnalyticsDashboard {
     const scale = Math.min(scaleX, scaleY, 1); // Don't zoom beyond 100%
 
     this.currentZoom = scale;
-    lightboxCanvas.style.transform = `scale(${scale})`;
-    lightboxCanvas.style.cursor = scale > 1 ? 'grab' : 'default';
+    ZoomUtils.apply(lightboxCanvas, scale);
+  }
+
+  /**
+   * Render the lightbox chart as a PNG card: title, subtitle and chart on a white background.
+   * Light colors are used so the image reads the same in dark and light mode.
+   * @param {Chart} chart - Lightbox Chart.js instance
+   * @param {string} chartKey - Chart type key, used for the title
+   * @returns {string} PNG data URL
+   */
+  renderLightboxPNG(chart, chartKey) {
+    const scale = 2; // keeps text sharp when the image is enlarged
+    const padding = 40;
+    const headerHeight = 96;
+    const source = chart.canvas;
+    const width = source.width + padding * 2;
+    const height = source.height + headerHeight + padding;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+    this.drawLightboxPNGHeader(ctx, chartKey, padding, source.width);
+
+    // Chart colors are switched only for the draw and restored straight after
+    this.applyChartColors(chart, ColorManager.getChartTextColors(true));
+    try {
+      ctx.drawImage(source, padding, headerHeight);
+    } finally {
+      this.applyChartColors(chart);
+    }
+
+    return canvas.toDataURL('image/png');
+  }
+
+  /**
+   * Draw the title and subtitle lines at the top of the lightbox PNG
+   * @param {CanvasRenderingContext2D} ctx - Export canvas context (already scaled)
+   * @param {string} chartKey - Chart type key
+   * @param {number} padding - Left margin in px
+   * @param {number} maxWidth - Longest a line may be; longer text is condensed to fit
+   */
+  drawLightboxPNGHeader(ctx, chartKey, padding, maxWidth) {
+    const subtitle = [
+      this.getChartTypeDescription(chartKey),
+      `${this.getChartDataCount(chartKey)} items`,
+      this.getAppliedFiltersDescription(),
+    ].join('  |  ');
+
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#111827';
+    ctx.font = 'bold 22px Arial, sans-serif';
+    ctx.fillText(this.getChartTitle(chartKey), padding, 24, maxWidth);
+
+    ctx.fillStyle = '#4b5563';
+    ctx.font = '15px Arial, sans-serif';
+    ctx.fillText(subtitle, padding, 58, maxWidth);
   }
 
   /**
@@ -3329,7 +3535,7 @@ class AnalyticsDashboard {
       )}_${timestamp}.png`;
 
       // Get chart image data
-      const imageData = this.getLightChartImage(this.lightboxChart);
+      const imageData = this.renderLightboxPNG(this.lightboxChart, chartKey);
 
       // Create download link
       const link = document.createElement('a');
@@ -3351,29 +3557,44 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Show detailed information about current chart
+   * Show or hide the details of the current chart inside the lightbox
    */
-  showChartDetails() {
-    if (this.currentChartIndex < 0 || !this.chartOrder) {
-      return;
-    }
+  toggleChartDetails() {
+    const panel = document.getElementById('chart-lightbox-details');
+    const open = !DetailsPanel.isOpen(panel);
+    if (open) this.renderChartDetails();
+    this.setChartDetailsOpen(open);
+    this.redrawLightboxChart(); // the chart area changed size
+  }
 
-    const chartKey = this.chartOrder[this.currentChartIndex];
-    const chartTitle = this.getChartTitle(chartKey);
-    const dataCount = this.getChartDataCount(chartKey);
-    const chartType = this.getChartTypeDescription(chartKey);
+  /**
+   * @param {boolean} open - True to show the details panel
+   */
+  setChartDetailsOpen(open) {
+    const panel = document.getElementById('chart-lightbox-details');
+    const button = document.querySelector(
+      '#chart-lightbox [data-action="info"]'
+    );
+    if (panel && button) DetailsPanel.setOpen(panel, button, open);
+  }
 
-    const info = [
-      `Chart: ${chartTitle}`,
-      `Type: ${chartType}`,
-      `Data Points: ${dataCount}`,
-      `Project Filter: ${this.filters.project || 'All Projects'}`,
-      `Date Range: ${this.getDateRangeDescription()}`,
-      `Total Topics Analyzed: ${this.filteredData.length}`,
-      `Generated: ${new Date().toLocaleString()}`,
-    ].join('\n');
+  /**
+   * Fill the details panel for the current chart
+   */
+  renderChartDetails() {
+    const panel = document.getElementById('chart-lightbox-details');
+    const chartKey = this.chartOrder?.[this.currentChartIndex];
+    if (!panel || !chartKey) return;
 
-    this.app.showUserFeedback(info, 'info', 0);
+    DetailsPanel.render(panel, [
+      ['Chart', this.getChartTitle(chartKey)],
+      ['Type', this.getChartTypeDescription(chartKey)],
+      ['Data Points', this.getChartDataCount(chartKey)],
+      ['Project Filter', this.filters.project || 'All Projects'],
+      ['Date Range', this.getDateRangeDescription()],
+      ['Total Topics Analyzed', this.filteredData.length],
+      ['Generated', new Date().toLocaleString()],
+    ]);
   }
 
   /**
