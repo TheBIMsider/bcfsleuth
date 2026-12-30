@@ -821,7 +821,7 @@ class ImageViewer {
       : '';
     const formattedDate = this.formatDisplayDate(image.creationDate);
     // Tells apart the same button on different cards for screen readers
-    const imageName = `${this.escapeHtml(image.title)}, view ${Number(
+    const imageName = `${this.escapeHtml(image.title)}, viewpoint ${Number(
       image.viewpointIndex
     )}`;
 
@@ -851,7 +851,7 @@ class ImageViewer {
             loading="lazy"
           />
           <div class="image-count-badge">
-            View ${image.viewpointIndex}
+            Viewpoint ${image.viewpointIndex}
           </div>
         </button>
 

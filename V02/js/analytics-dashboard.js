@@ -1540,7 +1540,7 @@ class AnalyticsDashboard {
     pdf.setFontSize(11);
     pdf.setFont('helvetica', 'normal');
     const summaryLines = [
-      `Total Topics: ${stats.totalTopics}`,
+      `Matching Topics: ${stats.totalTopics}`,
       `Total Comments: ${stats.totalComments}`,
       `Total Projects: ${stats.totalProjects}`,
       `Average Comments per Topic: ${stats.avgComments}`,
@@ -3075,7 +3075,7 @@ class AnalyticsDashboard {
     document.getElementById('chart-lightbox-type').textContent = chartType;
     document.getElementById(
       'chart-lightbox-data-count'
-    ).textContent = `${dataCount} items`;
+    ).textContent = `${dataCount} data points`;
     document.getElementById('chart-lightbox-filters').textContent = filtersInfo;
 
     // Update counter
@@ -3512,7 +3512,7 @@ class AnalyticsDashboard {
   drawLightboxPNGHeader(ctx, chartKey, padding, maxWidth) {
     const subtitle = [
       this.getChartTypeDescription(chartKey),
-      `${this.getChartDataCount(chartKey)} items`,
+      `${this.getChartDataCount(chartKey)} data points`,
       this.getAppliedFiltersDescription(),
     ].join('  |  ');
 
