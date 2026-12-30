@@ -176,6 +176,20 @@ const chartColors = ColorManager.generateChartPalette(5);
 - `getPriorityColors(priorities)` - Priority-optimized colors
 - `generateChartPalette(count)` - Chart.js compatible colors
 
+### ThemeManager (`js/utils/theme-manager.js`)
+
+**Purpose**: Light / Dark / System theme selection from the header dropdown
+
+```javascript
+ThemeManager.getChoice(); // 'system', 'light' or 'dark'
+ThemeManager.setChoice('dark'); // apply and remember
+```
+
+- Loaded in `<head>`, unlike the other scripts, so the saved choice applies before the first paint (the CSP rules out an inline script)
+- The choice has its own `localStorage` key, `bcfsleuth_theme`, separate from `bcfsleuth_config`
+- `<html data-theme>` is always `light` or `dark`, with System already resolved. Style dark mode with `:where([data-theme='dark'])`, not `@media (prefers-color-scheme: dark)`, which would ignore the user's choice. `:where()` adds no specificity
+- A `themechange` event fires on `document` each time a theme is applied; redraw anything CSS cannot restyle, such as chart canvases
+
 ## Optimized Method Structure
 
 ### BCF Parser Optimization

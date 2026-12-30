@@ -290,6 +290,12 @@ Processing typically takes less than 2 seconds per file.
 
 ## User Interface Guide
 
+### Light and Dark Themes
+
+The dropdown at the top right of the app sets the theme. **System** (the default) follows your operating system, including changes made while the app is open. **Light** and **Dark** keep that theme whatever the system setting is. The choice is remembered in this browser, and clearing the processing history does not reset it.
+
+PDF, Word, Excel and CSV files look the same in either theme. **Export Charts (PNG)** saves the chart cards as they appear on screen.
+
 ### Main Interface Tabs
 
 **Simple Preview**
@@ -414,7 +420,7 @@ BCFSleuth operates with complete client-side processing:
 - **Zero Transmission**: No coordinate or project data sent to external servers
 - **No Registration**: No accounts or logins required
 - **Complete Privacy**: Charts, analytics, and coordinate analysis generated locally
-- **Secure Storage**: Templates and coordinate preferences stored locally only
+- **Secure Storage**: Templates, coordinate preferences and the theme choice stored locally only
 
 ---
 
