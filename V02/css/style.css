@@ -615,6 +615,15 @@ main {
   font-size: 0.875rem;
 }
 
+.preview-summary .btn {
+  margin-top: var(--space-xs);
+}
+
+/* The table scrolls sideways on narrow screens, so a centred message could be out of view */
+#preview-tbody .table-empty-cell {
+  text-align: left;
+}
+
 .table-container {
   overflow-x: auto;
   margin: var(--space-md) 0;
