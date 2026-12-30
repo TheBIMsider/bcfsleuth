@@ -1219,6 +1219,7 @@ tr.row-type-viewpoint:hover {
 
 /* Status Badges */
 .status-badge {
+  white-space: nowrap; /* "IN PROGRESS" must not split into two boxes */
   padding: 2px 6px;
   border-radius: var(--radius-sm);
   font-size: 0.75rem;
@@ -1254,6 +1255,7 @@ tr.row-type-viewpoint:hover {
 
 /* Priority Badges */
 .priority-badge {
+  white-space: nowrap;
   padding: 2px 6px;
   border-radius: var(--radius-sm);
   font-size: 0.75rem;
