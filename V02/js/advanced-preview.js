@@ -507,7 +507,7 @@ class AdvancedPreview {
     if (!sortable) return `<th>${this.escapeHtml(label)}</th>`;
 
     return `
-      <th data-sort="${this.escapeHtml(field)}" style="cursor: pointer;">
+      <th data-sort="${this.escapeHtml(field)}">
         <button type="button" class="sort-button">
           ${this.escapeHtml(label)}
           <span class="sort-indicator" aria-hidden="true">↕</span>
@@ -1651,6 +1651,10 @@ class AdvancedPreview {
     const gap = 8;
     const { clientWidth, clientHeight } = document.documentElement;
     const rect = this.tooltipCell.getBoundingClientRect();
+    if (!this.isInView(this.tooltipCell, rect)) {
+      this.hideTooltip();
+      return;
+    }
     const { offsetWidth: width, offsetHeight: height } = this.tooltip;
     const clamp = (value, max) => Math.max(gap, Math.min(value, max));
 
@@ -1666,6 +1670,22 @@ class AdvancedPreview {
     this.tooltip.style.setProperty(
       '--arrow-left',
       `${Math.max(8, Math.min(rect.left - left + 15, width - 22))}px`
+    );
+  }
+
+  /**
+   * @param {HTMLTableCellElement} cell - A preview table cell
+   * @param {DOMRect} rect - The cell's bounding box
+   * @returns {boolean} False once scrolled out of the table box or window
+   */
+  isInView(cell, rect) {
+    const box = cell.closest('.table-wrapper').getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    return (
+      rect.bottom > Math.max(box.top, 0) &&
+      rect.top < Math.min(box.bottom, clientHeight) &&
+      rect.right > Math.max(box.left, 0) &&
+      rect.left < Math.min(box.right, clientWidth)
     );
   }
 
