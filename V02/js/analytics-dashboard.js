@@ -530,16 +530,14 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Redraw charts when the system color scheme or contrast setting changes,
+   * Redraw charts when the theme or the system contrast setting changes,
    * since canvas text does not pick up CSS changes
    */
   bindThemeListeners() {
-    ['(prefers-color-scheme: dark)', '(prefers-contrast: more)'].forEach(
-      (query) =>
-        window
-          .matchMedia(query)
-          .addEventListener('change', () => this.refreshChartTheme())
-    );
+    document.addEventListener('themechange', () => this.refreshChartTheme());
+    window
+      .matchMedia('(prefers-contrast: more)')
+      .addEventListener('change', () => this.refreshChartTheme());
   }
 
   /**

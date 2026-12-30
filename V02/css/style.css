@@ -11,6 +11,9 @@
 ==================================================
 */
 :root {
+  /* Native controls and scrollbars follow the theme */
+  color-scheme: light;
+
   /* Primary Color Palette */
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
@@ -37,6 +40,7 @@
   --gray-900: #0f172a;
 
   /* Background & Text Colors */
+  --header-bg: #2466eb;
   --bg-primary: #ffffff;
   --bg-secondary: #f8fafc;
   --bg-tertiary: #f1f5f9;
@@ -100,35 +104,37 @@
     'Liberation Mono', Menlo, monospace;
 }
 
-/* Dark Mode Support */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-primary: #0f172a;
-    --bg-secondary: #1e293b;
-    --bg-tertiary: #334155;
-    --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-muted: #a9b7cb;
-    --surface-subtle: #1e293b;
-    --surface-hover: #334155;
-    --surface-header: #1e293b;
-    --surface-strong: #475569;
-    --border: #475569;
-    --border-subtle: #334155;
-    --primary-text: #93c5fd;
-    --danger-text: #fca5a5;
-    --info-panel-bg: linear-gradient(135deg, #0c2a44 0%, #0f3655 100%);
-    --editing-panel-bg: linear-gradient(135deg, #451a03 0%, #5c2a06 100%);
-    --viewpoint-bg: #2b2118;
-    --viewpoint-hover: #4a2f17;
-    --viewpoint-title: #34d399;
-    --chart-text: #cbd5e1;
-    --chart-grid: rgba(255, 255, 255, 0.15);
-    --field-text: #f8fafc;
-    --field-border: #475569;
-    --field-border-hover: #94a3b8;
-    --field-disabled-bg: #1e293b;
-  }
+/* Dark Mode Support
+   ThemeManager sets data-theme from the header choice or the system setting.
+   :where() adds no specificity, so later blocks still override these values. */
+:root:where([data-theme='dark']) {
+  color-scheme: dark;
+  --header-bg: #1e3a8a;
+  --bg-primary: #0f172a;
+  --bg-secondary: #1e293b;
+  --bg-tertiary: #334155;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #a9b7cb;
+  --surface-subtle: #1e293b;
+  --surface-hover: #334155;
+  --surface-header: #1e293b;
+  --surface-strong: #475569;
+  --border: #475569;
+  --border-subtle: #334155;
+  --primary-text: #93c5fd;
+  --danger-text: #fca5a5;
+  --info-panel-bg: linear-gradient(135deg, #0c2a44 0%, #0f3655 100%);
+  --editing-panel-bg: linear-gradient(135deg, #451a03 0%, #5c2a06 100%);
+  --viewpoint-bg: #2b2118;
+  --viewpoint-hover: #4a2f17;
+  --viewpoint-title: #34d399;
+  --chart-text: #cbd5e1;
+  --chart-grid: rgba(255, 255, 255, 0.15);
+  --field-text: #f8fafc;
+  --field-border: #475569;
+  --field-border-hover: #94a3b8;
+  --field-disabled-bg: #1e293b;
 }
 
 /*
@@ -167,7 +173,7 @@ body {
 ==================================================
 */
 header {
-  background: #2466eb;
+  background: var(--header-bg);
   color: white;
   padding: var(--space-2xl) 0;
   text-align: center;
@@ -1706,10 +1712,8 @@ tr.row-type-viewpoint:hover {
 }
 
 /* Dark mode adjustments */
-@media (prefers-color-scheme: dark) {
-  .section-field-count {
-    color: var(--text-muted);
-  }
+:where([data-theme='dark']) .section-field-count {
+  color: var(--text-muted);
 }
 
 /* Mobile responsive adjustments */
@@ -1734,31 +1738,6 @@ tr.row-type-viewpoint:hover {
 
   /* Mobile fix for button overlap */
   @media (max-width: 768px) {
-    .header-content {
-      flex-direction: column;
-      gap: 15px;
-      align-items: center;
-      padding: 15px 10px;
-    }
-
-    .header-text {
-      position: static !important;
-      transform: none !important;
-      order: 1;
-      text-align: center;
-      margin: 0 !important;
-    }
-
-    .help-button {
-      order: 0;
-      margin-bottom: 10px;
-    }
-
-    .about-button {
-      order: 2;
-      margin-top: 10px;
-    }
-
     .header-text h1 {
       font-size: 2rem;
       margin: 0;
@@ -1772,17 +1751,6 @@ tr.row-type-viewpoint:hover {
 
   /* Even smaller screens */
   @media (max-width: 480px) {
-    .header-content {
-      padding: 10px 5px;
-      gap: 10px;
-    }
-
-    .help-button,
-    .about-button {
-      font-size: 12px;
-      padding: 6px 10px;
-    }
-
     .header-text h1 {
       font-size: 1.5rem;
     }
@@ -2562,15 +2530,13 @@ footer a:hover {
   21. DARK MODE ENHANCEMENTS
 ==================================================
 */
-@media (prefers-color-scheme: dark) {
-  .expand-button {
-    color: var(--accent);
-  }
+:where([data-theme='dark']) .expand-button {
+  color: var(--accent);
+}
 
-  .expand-button:hover {
-    background: var(--accent);
-    color: var(--bg-primary);
-  }
+:where([data-theme='dark']) .expand-button:hover {
+  background: var(--accent);
+  color: var(--bg-primary);
 }
 
 /* 
@@ -2677,33 +2643,31 @@ footer a:hover {
   }
 
   /* The values above are for a light page; dark mode needs its own full set */
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --primary-text: #9ecbff;
-      --danger-text: #ff9999;
-      --text-primary: #ffffff;
-      --text-secondary: #eeeeee;
-      --text-muted: #cccccc;
-      --bg-primary: #000000;
-      --bg-secondary: #000000;
-      --bg-tertiary: #1a1a1a;
-      --surface-subtle: #111111;
-      --surface-header: #1a1a1a;
-      --surface-hover: #333333;
-      --surface-strong: #444444;
-      --border: #cccccc;
-      --border-subtle: #888888;
-      --info-panel-bg: #000000;
-      --editing-panel-bg: #1a1200;
-      --viewpoint-bg: #111111;
-      --viewpoint-hover: #333333;
-      --chart-text: #ffffff;
-      --chart-grid: rgba(255, 255, 255, 0.4);
-      --field-text: #ffffff;
-      --field-border: #cccccc;
-      --field-border-hover: #ffffff;
-      --field-disabled-bg: #111111;
-    }
+  :root:where([data-theme='dark']) {
+    --primary-text: #9ecbff;
+    --danger-text: #ff9999;
+    --text-primary: #ffffff;
+    --text-secondary: #eeeeee;
+    --text-muted: #cccccc;
+    --bg-primary: #000000;
+    --bg-secondary: #000000;
+    --bg-tertiary: #1a1a1a;
+    --surface-subtle: #111111;
+    --surface-header: #1a1a1a;
+    --surface-hover: #333333;
+    --surface-strong: #444444;
+    --border: #cccccc;
+    --border-subtle: #888888;
+    --info-panel-bg: #000000;
+    --editing-panel-bg: #1a1200;
+    --viewpoint-bg: #111111;
+    --viewpoint-hover: #333333;
+    --chart-text: #ffffff;
+    --chart-grid: rgba(255, 255, 255, 0.4);
+    --field-text: #ffffff;
+    --field-border: #cccccc;
+    --field-border-hover: #ffffff;
+    --field-disabled-bg: #111111;
   }
 
   .btn {
@@ -4469,14 +4433,12 @@ canvas[role='button']:focus-visible,
 }
 
 /* Dark Mode Support for Charts */
-@media (prefers-color-scheme: dark) {
-  .chart-container {
-    background: var(--bg-secondary);
-  }
+:where([data-theme='dark']) .chart-container {
+  background: var(--bg-secondary);
+}
 
-  .chart-loading-spinner {
-    border-top-color: var(--accent);
-  }
+:where([data-theme='dark']) .chart-loading-spinner {
+  border-top-color: var(--accent);
 }
 
 /* Print Styles for Analytics */
@@ -4879,16 +4841,73 @@ canvas[role='button']:focus-visible,
   font-size: 1rem;
 }
 
-/* Responsive adjustments for about button */
-@media (max-width: 768px) {
-  .about-button {
-    padding: 6px 8px;
-    font-size: 12px;
-    gap: 4px;
+/* Help and About sit together on the left, the theme dropdown on the right */
+.header-nav {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.help-button,
+.about-button,
+.theme-select {
+  min-height: 2.5rem;
+}
+
+/* Darkened, not lightened, so white text keeps its contrast on the header */
+.theme-select {
+  background: rgba(0, 0, 0, 0.15);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-sm);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.theme-select:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+/* The open list is drawn on its own surface, not on the header */
+.theme-select option {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+/* Narrow screens: controls in one row, title on its own line below.
+   Below 900px the centered title would run into the buttons. */
+@media (max-width: 900px) {
+  header .container {
+    padding: 0 4px;
   }
 
-  .about-icon {
-    font-size: 14px;
+  .header-content {
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-xs);
+    padding: 0;
+  }
+
+  .header-text {
+    position: static;
+    transform: none;
+    order: 1;
+    width: 100%;
+  }
+
+  .help-button,
+  .about-button,
+  .theme-select {
+    min-height: 2.25rem;
+    font-size: 0.8rem;
+  }
+
+  .help-button,
+  .about-button {
+    padding: 0 var(--space-sm);
+    gap: 4px;
   }
 }
 
@@ -5215,11 +5234,6 @@ canvas[role='button']:focus-visible,
 
 /* Mobile Responsive Design */
 @media (max-width: 768px) {
-  .header-content {
-    flex-direction: column;
-    text-align: center;
-  }
-
   .help-modal-content {
     width: 100vw;
     height: 100vh;
