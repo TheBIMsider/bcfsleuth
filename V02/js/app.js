@@ -137,13 +137,16 @@ class BCFSleuthApp {
 
   /**
    * Binds the "Export Options" link in the preview notice to the scroll helper.
-   * The link keeps its default '#' navigation; this matches the behavior of the
-   * former inline onclick, which did not cancel it.
+   * The default '#' navigation is cancelled because it jumps to the top of the
+   * page and overrides the scroll.
    */
   setupExportOptionsLinkListener() {
     const link = document.getElementById('export-options-link');
     if (link) {
-      link.addEventListener('click', () => scrollToExportOptions());
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        scrollToExportOptions();
+      });
     }
   }
 
