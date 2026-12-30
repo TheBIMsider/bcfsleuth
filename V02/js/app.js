@@ -1057,7 +1057,7 @@ class BCFSleuthApp {
     const standardValues = {
       status: ['Open', 'In Progress', 'Closed', 'ReOpened'],
       type: ['Issue', 'Request', 'Question', 'Remark'],
-      priority: ['Low', 'Normal', 'High', 'Critical'],
+      priority: PriorityUtils.ORDER,
     };
 
     switch (fieldId) {
@@ -1601,11 +1601,15 @@ class BCFSleuthApp {
           .replace(/[^a-z0-9]+/g, '-')}">${this.escapeHtml(
           topic.topicStatus || 'Unknown'
         )}</span></td>
-        <td><span class="priority-badge priority-${(topic.priority || 'normal')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')}">${this.escapeHtml(
-          topic.priority || 'Normal'
-        )}</span></td>
+        <td>${
+          topic.priority
+            ? `<span class="priority-badge priority-${topic.priority
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')}">${this.escapeHtml(
+                topic.priority
+              )}</span>`
+            : ''
+        }</td>
         <td>${this.escapeHtml(topic.creationAuthor || 'Unknown')}</td>
         <td>${this.formatDate(topic.creationDate)}</td>
       `;

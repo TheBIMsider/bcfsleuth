@@ -555,6 +555,17 @@
               </div>
             </div>
 
+            <!-- No Matches Message (data is loaded but the filters exclude it all) -->
+            <div class="no-images-message" id="no-image-matches" hidden>
+              <div class="no-images-content">
+                <h3>No matches</h3>
+                <p>Nothing matches the current filters.</p>
+                <button type="button" class="btn btn-secondary">
+                  Clear filters
+                </button>
+              </div>
+            </div>
+
             <!-- Image Cards Grid -->
             <div class="image-cards-container" id="image-cards-container">
               <!-- Cards will be populated by JavaScript -->
@@ -655,6 +666,13 @@
             <!-- Analytics Controls -->
             <div class="analytics-controls">
               <div class="control-group">
+                <label for="analytics-project-filter">Project:</label>
+                <select id="analytics-project-filter" class="control-input">
+                  <option value="">All Projects</option>
+                </select>
+              </div>
+
+              <div class="control-group">
                 <label for="analytics-date-range">Date Range:</label>
                 <select id="analytics-date-range" class="control-input">
                   <option value="all">All Time</option>
@@ -692,6 +710,17 @@
                     is loaded.</em
                   >
                 </p>
+              </div>
+            </div>
+
+            <!-- No Matches Message (data is loaded but the filters exclude it all) -->
+            <div class="no-analytics-message" id="no-analytics-matches" hidden>
+              <div class="no-analytics-content">
+                <h3>No matches</h3>
+                <p>Nothing matches the current filters.</p>
+                <button type="button" class="btn btn-secondary">
+                  Clear filters
+                </button>
               </div>
             </div>
 
@@ -1660,6 +1689,7 @@
     <script src="js/utils/coordinate-utils.js"></script>
     <script src="js/utils/pdf-utils.js"></script>
     <script src="js/utils/color-manager.js"></script>
+    <script src="js/utils/priority-utils.js"></script>
     <script src="js/utils/word-utils.js"></script>
 
     <!-- Main application scripts (AFTER utilities) -->

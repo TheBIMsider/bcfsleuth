@@ -176,6 +176,17 @@ const chartColors = ColorManager.generateChartPalette(5);
 - `getPriorityColors(priorities)` - Priority-optimized colors
 - `generateChartPalette(count)` - Chart.js compatible colors
 
+### PriorityUtils (`js/utils/priority-utils.js`)
+
+**Purpose**: One priority order, and one rule for missing priorities
+
+- `ORDER` - standard priorities, least to most urgent
+- `rank(priority)` - position in `ORDER` (ignores case), or -1
+- `compare(a, b, asc)` - sort comparator used by the preview and Images tabs; non-standard names follow the standard ones, blanks go last
+- `NOT_SET` - label for missing priorities in totals and charts
+
+A missing priority is never replaced with "Normal": per-topic values stay blank, and totals and charts count the topic as "Not set".
+
 ### ThemeManager (`js/utils/theme-manager.js`)
 
 **Purpose**: Light / Dark / System theme selection from the header dropdown

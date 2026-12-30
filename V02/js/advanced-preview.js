@@ -5,7 +5,6 @@ const NUMERIC_SORT_FIELDS = [
   'topicIndex',
   'serverAssignedId',
   'index',
-  'priority',
   'dueDate',
   'createdDate',
   'modifiedDate',
@@ -13,6 +12,15 @@ const NUMERIC_SORT_FIELDS = [
 
 // Columns sorted as dates (invalid dates sort to the end)
 const DATE_SORT_FIELDS = ['dueDate', 'createdDate', 'modifiedDate'];
+
+// Form control behind each entry of AdvancedPreview.filters
+const FILTER_ELEMENT_IDS = {
+  search: 'search-input',
+  status: 'status-filter',
+  priority: 'priority-filter',
+  assignee: 'assignee-filter',
+  dueDate: 'due-date-filter',
+};
 
 class AdvancedPreview {
   constructor(bcfApp) {
@@ -126,6 +134,8 @@ class AdvancedPreview {
     if (!tableBody) return;
 
     tableBody.addEventListener('click', (e) => {
+      if (e.target.closest('.clear-filters-button')) this.clearFilters();
+
       const button = e.target.closest('.expand-button');
       if (button) this.toggleTopicComments(button.dataset.topicGuid);
     });
@@ -390,15 +400,9 @@ class AdvancedPreview {
     this.updateSelectOptions('status-filter', Array.from(statusValues).sort());
 
     // Update priority filter (with logical order)
-    const priorityOrder = ['Low', 'Medium', 'High', 'Critical'];
-    const sortedPriorities = Array.from(priorityValues).sort((a, b) => {
-      const aIndex = priorityOrder.indexOf(a);
-      const bIndex = priorityOrder.indexOf(b);
-      if (aIndex === -1 && bIndex === -1) return a.localeCompare(b);
-      if (aIndex === -1) return 1;
-      if (bIndex === -1) return -1;
-      return aIndex - bIndex;
-    });
+    const sortedPriorities = Array.from(priorityValues).sort((a, b) =>
+      PriorityUtils.compare(a, b)
+    );
     this.updateSelectOptions('priority-filter', sortedPriorities);
 
     // Update assignee filter
@@ -844,19 +848,26 @@ class AdvancedPreview {
     }
   }
 
+  /**
+   * Reset every filter and the search box, then show all topics again
+   */
+  clearFilters() {
+    Object.entries(FILTER_ELEMENT_IDS).forEach(([filterKey, elementId]) => {
+      this.filters[filterKey] = '';
+      const element = document.getElementById(elementId);
+      if (element) element.value = '';
+    });
+    this.applyFilters();
+
+    // The button that had focus was in the replaced table row
+    document.getElementById('search-input')?.focus();
+  }
+
   removeFilter(filterType) {
     this.filters[filterType] = '';
 
     // Update the corresponding form element
-    const elementMap = {
-      search: 'search-input',
-      status: 'status-filter',
-      priority: 'priority-filter',
-      assignee: 'assignee-filter',
-      dueDate: 'due-date-filter',
-    };
-
-    const element = document.getElementById(elementMap[filterType]);
+    const element = document.getElementById(FILTER_ELEMENT_IDS[filterType]);
     if (element) {
       element.value = '';
     }
@@ -919,6 +930,10 @@ class AdvancedPreview {
     if (aVal == null && bVal == null) return 0;
     if (aVal == null) return asc ? 1 : -1;
     if (bVal == null) return asc ? -1 : 1;
+
+    if (this.sortField === 'priority') {
+      return PriorityUtils.compare(aVal, bVal, asc);
+    }
 
     if (DATE_SORT_FIELDS.includes(this.sortField)) {
       return this.compareDates(aVal, bVal, asc);
@@ -1023,9 +1038,13 @@ class AdvancedPreview {
     const pageData = this.filteredData.slice(startIndex, endIndex);
 
     if (pageData.length === 0) {
-      tbody.innerHTML =
-        '<tr><td colspan="100%" style="text-align: center; padding: 2rem; color: var(--text-muted);">No data matches the current filters</td></tr>';
+      // Only offer to clear filters when there is data behind them
+      const message = this.allTableData.length
+        ? 'No matches. <button type="button" class="btn btn-secondary btn-sm clear-filters-button">Clear filters</button>'
+        : 'No data to show';
+      tbody.innerHTML = `<tr><td colspan="100%" class="table-empty-cell">${message}</td></tr>`;
       this.updatePaginationInfo();
+      this.renderPaginationControls();
       return;
     }
 
@@ -1720,12 +1739,13 @@ class AdvancedPreview {
   }
 
   expandAllTopics() {
-    // Get all topic GUIDs that have comments
-    const topicsWithComments = this.allTableData
-      .filter((row) => row.rowType === 'topic' && row.hasComments)
-      .map((row) => row.topicGuid);
-
-    topicsWithComments.forEach((guid) => this.expandedTopics.add(guid));
+    // The same topics that have an expand button
+    this.allTableData
+      .filter(
+        (row) =>
+          row.rowType === 'topic' && (row.hasComments || row.hasViewpoints)
+      )
+      .forEach((row) => this.expandedTopics.add(row.topicGuid));
     this.applyFilters();
   }
 

@@ -136,6 +136,10 @@ Processing typically takes less than 2 seconds per file.
    - Press ESC to close lightbox
    - Click the download icon to save chart as PNG
 
+   Use the **Project** and **Date Range** filters above the charts to narrow what they show. If no topics match, choose **Clear filters**.
+
+   A topic with no priority is left blank in tables, cards and exports. Charts and summaries count it as **Not set**.
+
 3. **Custom Analytics**: Use the analytics builder to:
    - Select specific fields to analyze
    - Generate custom cross-field reports

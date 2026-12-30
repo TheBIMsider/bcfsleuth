@@ -78,6 +78,7 @@ class ColorManager {
     high: '#dc2626', // Red - urgent
     critical: '#7f1d1d', // Dark red - emergency
     none: '#6b7280', // Gray - unspecified
+    'not set': '#6b7280', // Gray - no priority in the file
   };
 
   /**
