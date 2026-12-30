@@ -54,7 +54,7 @@
         <div id="drop-zone" class="drop-zone">
           <div class="drop-zone-content">
             <div class="upload-icon">📁</div>
-            <h3>Drop BCF files here</h3>
+            <h2>Drop BCF files here</h2>
             <p>or click to browse</p>
             <input
               type="file"
@@ -67,7 +67,7 @@
         </div>
 
         <div id="file-list" class="file-list hidden">
-          <h4>Selected Files:</h4>
+          <h3>Selected Files:</h3>
           <ul id="selected-files"></ul>
           <button id="process-btn" class="btn btn-primary">
             Process Files
@@ -90,7 +90,7 @@
 
       <!-- Results Section -->
       <section id="results-section" class="card hidden">
-        <h3>BCF Analysis Results</h3>
+        <h2 class="results-heading">BCF Analysis Results</h2>
 
         <div id="project-info" class="info-grid">
           <div class="info-item">
@@ -1209,18 +1209,20 @@
                     <label for="field-comment-status">Comment Status</label>
                   </div>
                 </div>
-                <!-- Export Buttons (outside the blue field selection area) -->
-                <div class="export-buttons">
-                  <button id="export-csv" class="btn btn-secondary">
-                    Download CSV
-                  </button>
-                  <button id="export-excel" class="btn btn-primary" disabled>
-                    Download Excel
-                  </button>
-                </div>
               </div>
             </div>
           </div>
+
+          <!-- Export buttons sit outside the blue field selection area -->
+          <div class="export-buttons">
+            <button id="export-csv" class="btn btn-secondary">
+              Download CSV
+            </button>
+            <button id="export-excel" class="btn btn-primary" disabled>
+              Download Excel
+            </button>
+          </div>
+          <p id="export-help" class="export-help" aria-live="polite"></p>
         </div>
       </section>
     </main>

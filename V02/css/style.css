@@ -411,7 +411,7 @@ main {
   opacity: 0.7;
 }
 
-.drop-zone h3 {
+.drop-zone h2 {
   margin-bottom: var(--space-sm);
   color: var(--text-primary);
   font-size: 1.5rem;
@@ -441,7 +441,7 @@ main {
   border-top: 1px solid var(--border);
 }
 
-.file-list h4 {
+.file-list h3 {
   margin-bottom: var(--space-md);
   color: var(--text-primary);
   font-size: 1.25rem;
@@ -1693,6 +1693,37 @@ tr.row-type-viewpoint:hover {
   flex-wrap: wrap;
 }
 
+/* Gallery loading and error placeholders (spans the whole image grid) */
+/* Results heading is an h2 for heading order; keep the old h3 size */
+.results-heading {
+  font-size: 1.17em;
+}
+
+.gallery-status {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 3rem;
+  color: var(--text-muted);
+}
+
+.gallery-status .spinner {
+  margin: 0 auto 1rem auto;
+}
+
+.gallery-status-error {
+  color: var(--danger-text);
+}
+
+.overdue-date {
+  color: var(--danger-text);
+}
+
+.export-help {
+  margin-top: var(--space-sm);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
 /* 
 ==================================================
   15a SECTION CHECKBOX ENHANCEMENTS
@@ -1707,14 +1738,14 @@ tr.row-type-viewpoint:hover {
   gap: 0.5rem;
   margin-bottom: 0.75rem;
   padding: 0.5rem;
-  background-color: #f8f9fa;
+  background-color: var(--surface-subtle);
   border-radius: 0.375rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   transition: background-color 0.2s ease;
 }
 
 .category-header:hover {
-  background-color: #e5e7eb;
+  background-color: var(--surface-hover);
 }
 
 /* Section checkbox styling */
@@ -1735,7 +1766,7 @@ tr.row-type-viewpoint:hover {
 /* Field count styling */
 .section-field-count {
   font-size: 0.875rem;
-  color: #6b7280;
+  color: var(--text-muted);
   font-weight: normal;
   margin-left: 0.25rem;
 }
@@ -1760,11 +1791,6 @@ tr.row-type-viewpoint:hover {
   user-select: none;
   font-size: 0.875rem;
   flex: 1;
-}
-
-/* Dark mode adjustments */
-:where([data-theme='dark']) .section-field-count {
-  color: var(--text-muted);
 }
 
 /* Mobile responsive adjustments */
@@ -2809,13 +2835,6 @@ footer a:hover {
 
 /* Safari-specific fixes */
 @supports (-webkit-appearance: none) {
-  .control-input,
-  .form-group input,
-  .pref-group select {
-    appearance: none;
-    -webkit-appearance: none;
-  }
-
   .advanced-table {
     -webkit-overflow-scrolling: touch;
   }
@@ -3919,6 +3938,7 @@ header .container {
   border-bottom: 1px solid var(--border);
 }
 
+.pdf-dialog-header h2,
 .pdf-dialog-header h3 {
   margin: 0;
   font-size: 1.25rem;
@@ -4574,9 +4594,6 @@ canvas[role='button']:focus-visible,
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
 }
 
 .export-format-group select:hover {

@@ -318,8 +318,8 @@ class ImageViewer {
     if (container) {
       container.style.display = 'grid';
       container.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--text-muted);">
-          <div class="spinner" style="margin: 0 auto 1rem auto;"></div>
+        <div class="gallery-status">
+          <div class="spinner"></div>
           <h3>Extracting Images...</h3>
           <p>Please wait while we extract images from your BCF files.</p>
           <p><em>This only happens once per session.</em></p>
@@ -348,7 +348,7 @@ class ImageViewer {
     if (container) {
       container.style.display = 'grid';
       container.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--danger-text);">
+        <div class="gallery-status gallery-status-error">
           <h3>⚠️ Image Extraction Error</h3>
           <p>There was an error extracting images from your BCF files:</p>
           <p><code>${this.escapeHtml(errorMessage)}</code></p>
@@ -2034,11 +2034,11 @@ class ImageViewer {
   showWordLayoutDialog() {
     return new Promise((resolve) => {
       const dialogHTML = `
-      <div id="word-layout-dialog" class="pdf-layout-dialog" role="dialog" aria-modal="true">
+      <div id="word-layout-dialog" class="pdf-layout-dialog" role="dialog" aria-modal="true" aria-labelledby="word-layout-title">
         <div class="pdf-dialog-overlay" data-dialog-cancel></div>
         <div class="pdf-dialog-content">
           <div class="pdf-dialog-header">
-            <h3>Word Document Layout</h3>
+            <h2 id="word-layout-title">Word Document Layout</h2>
             <button class="pdf-dialog-close" aria-label="Close" data-dialog-cancel>✕</button>
           </div>
           
@@ -2642,11 +2642,11 @@ class ImageViewer {
   showSimplePDFLayoutDialog() {
     return new Promise((resolve) => {
       const dialogHTML = `
-      <div id="pdf-layout-dialog" class="pdf-layout-dialog" role="dialog" aria-modal="true">
+      <div id="pdf-layout-dialog" class="pdf-layout-dialog" role="dialog" aria-modal="true" aria-labelledby="pdf-layout-title">
         <div class="pdf-dialog-overlay" data-dialog-cancel></div>
         <div class="pdf-dialog-content">
           <div class="pdf-dialog-header">
-            <h3>PDF Report Layout</h3>
+            <h2 id="pdf-layout-title">PDF Report Layout</h2>
             <button class="pdf-dialog-close" aria-label="Close" data-dialog-cancel>✕</button>
           </div>
           
