@@ -20,8 +20,8 @@ class AdvancedPreview {
     this.currentTab = 'simple';
     this.currentPage = 1;
     this.pageSize = 25;
-    this.sortField = 'created';
-    this.sortDirection = 'desc';
+    this.sortField = null; // No sort until a column header is used
+    this.sortDirection = 'asc';
     this.filters = {
       search: '',
       status: '',
@@ -481,25 +481,39 @@ class AdvancedPreview {
     const allColumns = [...baseColumns, ...additionalColumns];
 
     headersRow.innerHTML = allColumns
-      .map(
-        (col) => `
-      <th ${col.sortable ? `data-sort="${this.escapeHtml(col.field)}"` : ''} ${
-          col.sortable ? 'style="cursor: pointer;"' : ''
-        }>
-        ${this.escapeHtml(col.label)}
-        ${col.sortable ? '<span class="sort-indicator">↕</span>' : ''}
-      </th>
-    `
-      )
+      .map((col) => this.createHeaderCell(col))
       .join('');
 
-    // Re-attach sort event listeners
+    // Re-attach sort event listeners. Listening on the cell keeps the whole
+    // header clickable; Enter and Space on its button bubble up as clicks.
     headersRow.querySelectorAll('th[data-sort]').forEach((header) => {
       header.addEventListener('click', (e) => {
         const field = e.currentTarget.dataset.sort;
         this.sortData(field);
       });
     });
+
+    // The new cells have no arrow yet, but the rows may already be sorted
+    this.updateSortIndicators();
+  }
+
+  /**
+   * Markup for one header cell. Sortable columns hold a button so they can be
+   * sorted from the keyboard.
+   * @param {{field: string, label: string, sortable: boolean}} col - Column
+   * @returns {string} The th element
+   */
+  createHeaderCell({ field, label, sortable }) {
+    if (!sortable) return `<th>${this.escapeHtml(label)}</th>`;
+
+    return `
+      <th data-sort="${this.escapeHtml(field)}">
+        <button type="button" class="sort-button">
+          ${this.escapeHtml(label)}
+          <span class="sort-indicator" aria-hidden="true">↕</span>
+        </button>
+      </th>
+    `;
   }
 
   getFieldHeaderMapping() {
@@ -619,9 +633,10 @@ class AdvancedPreview {
    */
   applyFilters() {
     const matchingTopics = this.findMatchingTopics();
-    this.filteredData = this.allTableData
+    const visibleRows = this.allTableData
       .filter((row) => matchingTopics.has(row.topicNumber))
       .filter((row) => this.isRowVisibleByExpansion(row));
+    this.filteredData = this.sortRows(visibleRows);
 
     // Reset to first page when filters change
     this.currentPage = 1;
@@ -862,12 +877,33 @@ class AdvancedPreview {
       this.sortDirection = 'asc';
     }
 
-    this.filteredData.sort((a, b) =>
-      this.compareRows(a[this.sortField], b[this.sortField])
-    );
+    this.filteredData = this.sortRows(this.filteredData);
 
     this.updateSortIndicators();
     this.renderAdvancedTable();
+  }
+
+  /**
+   * Order rows by the active sort column. Only topic rows are compared; each
+   * topic's comment and viewpoint rows stay under it in their own order.
+   * @param {Array<Object>} rows - Topic rows and their visible child rows
+   * @returns {Array<Object>} The rows in display order
+   */
+  sortRows(rows) {
+    if (!this.sortField) return rows;
+
+    const childRows = new Map();
+    rows
+      .filter((row) => row.rowType !== 'topic')
+      .forEach((row) => {
+        if (!childRows.has(row.topicNumber)) childRows.set(row.topicNumber, []);
+        childRows.get(row.topicNumber).push(row);
+      });
+
+    return rows
+      .filter((row) => row.rowType === 'topic')
+      .sort((a, b) => this.compareRows(a[this.sortField], b[this.sortField]))
+      .flatMap((topic) => [topic, ...(childRows.get(topic.topicNumber) || [])]);
   }
 
   /**
@@ -952,18 +988,27 @@ class AdvancedPreview {
   }
 
   updateSortIndicators() {
+    document.querySelectorAll('th[data-sort]').forEach((header) => {
+      header.removeAttribute('aria-sort');
+    });
     document.querySelectorAll('.sort-indicator').forEach((indicator) => {
       indicator.classList.remove('active');
       indicator.textContent = '↕';
     });
 
     const activeHeader = document.querySelector(
-      `[data-sort="${this.sortField}"] .sort-indicator`
+      `th[data-sort="${this.sortField}"]`
     );
-    if (activeHeader) {
-      activeHeader.classList.add('active');
-      activeHeader.textContent = this.sortDirection === 'asc' ? '↑' : '↓';
-    }
+    if (!activeHeader) return;
+
+    const ascending = this.sortDirection === 'asc';
+    activeHeader.setAttribute(
+      'aria-sort',
+      ascending ? 'ascending' : 'descending'
+    );
+    const indicator = activeHeader.querySelector('.sort-indicator');
+    indicator.classList.add('active');
+    indicator.textContent = ascending ? '↑' : '↓';
   }
 
   renderAdvancedTable() {
@@ -1494,47 +1539,147 @@ class AdvancedPreview {
     return `<td class="${cssClass}">${value}</td>`;
   }
 
-  // Updated setupTooltips method
+  /**
+   * Make each truncated cell show its full text on hover, keyboard focus or
+   * tap. Runs after every table render, because the cells are rebuilt.
+   */
   setupTooltips() {
-    // Remove any existing tooltip
-    const existingTooltip = document.querySelector('.custom-tooltip');
-    if (existingTooltip) {
-      existingTooltip.remove();
+    if (!this.tooltip) this.createTooltip();
+    this.hideTooltip(); // The cell it belonged to may be gone
+
+    document
+      .querySelectorAll('.advanced-table .expandable[data-full-text]')
+      .forEach((cell) => this.bindTooltipCell(cell));
+  }
+
+  /**
+   * Build the one tooltip shared by all cells and bind the listeners that live
+   * as long as the page.
+   */
+  createTooltip() {
+    const tooltip = document.createElement('div');
+    tooltip.id = 'preview-cell-tooltip';
+    tooltip.className = 'custom-tooltip';
+    tooltip.setAttribute('role', 'tooltip');
+    // Arrows sit outside the box, so the scrolling part is a child
+    const text = document.createElement('div');
+    text.className = 'custom-tooltip-text';
+    tooltip.appendChild(text);
+    document.body.appendChild(tooltip);
+    this.tooltip = tooltip;
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') this.hideTooltip();
+    });
+    // Fixed position: follow the cell when the page or table moves
+    window.addEventListener('scroll', () => this.positionTooltip(), true);
+    window.addEventListener('resize', () => this.positionTooltip());
+  }
+
+  /**
+   * @param {HTMLTableCellElement} cell - Cell with a data-full-text attribute
+   */
+  bindTooltipCell(cell) {
+    cell.tabIndex = 0;
+    const show = () => this.showTooltip(cell);
+    const hide = () => this.hideTooltip();
+
+    cell.addEventListener('mouseenter', show);
+    cell.addEventListener('mouseleave', hide);
+    cell.addEventListener('focus', show);
+    cell.addEventListener('blur', hide);
+    cell.addEventListener('click', show); // Reopens after Escape
+    cell.addEventListener('keydown', (e) => this.handleTooltipKey(e, cell));
+  }
+
+  /**
+   * Enter or Space reopens the tooltip; the arrow keys scroll long text.
+   * @param {KeyboardEvent} e - Key event from a truncated cell
+   * @param {HTMLTableCellElement} cell - The cell listening
+   */
+  handleTooltipKey(e, cell) {
+    if (e.target !== cell) return; // Leave the expand button alone
+
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      this.showTooltip(cell);
+      return;
     }
 
-    // Create new tooltip element
-    const tooltip = document.createElement('div');
-    tooltip.className = 'custom-tooltip';
-    document.body.appendChild(tooltip);
+    const step = { ArrowDown: 40, ArrowUp: -40 }[e.key];
+    const text = this.tooltip.firstElementChild;
+    if (step && this.tooltipCell && text.scrollHeight > text.clientHeight) {
+      e.preventDefault();
+      text.scrollTop += step;
+    }
+  }
 
-    // Find all expandable cells with data
-    const expandableCells = document.querySelectorAll(
-      '.advanced-table .expandable[data-full-text]'
+  /**
+   * @param {HTMLTableCellElement} cell - Cell whose full text to show
+   */
+  showTooltip(cell) {
+    const fullText = cell.getAttribute('data-full-text');
+    if (!fullText || !fullText.trim()) return;
+
+    if (this.tooltipCell !== cell) {
+      this.hideTooltip();
+      this.tooltip.firstElementChild.textContent = fullText;
+      this.tooltip.firstElementChild.scrollTop = 0;
+      this.tooltipCell = cell;
+      cell.setAttribute('aria-describedby', this.tooltip.id);
+    }
+    this.tooltip.classList.add('show');
+    this.positionTooltip();
+  }
+
+  /**
+   * Place the tooltip below its cell, or above when there is no room, and keep
+   * it inside the viewport.
+   */
+  positionTooltip() {
+    if (!this.tooltipCell) return;
+
+    const gap = 8;
+    const { clientWidth, clientHeight } = document.documentElement;
+    const rect = this.tooltipCell.getBoundingClientRect();
+    if (!this.isInView(this.tooltipCell, rect)) {
+      this.hideTooltip();
+      return;
+    }
+    const { offsetWidth: width, offsetHeight: height } = this.tooltip;
+    const clamp = (value, max) => Math.max(gap, Math.min(value, max));
+
+    const left = clamp(rect.left, clientWidth - width - gap);
+    const above =
+      rect.bottom + gap + height > clientHeight - gap &&
+      rect.top - gap - height >= gap;
+    const top = above ? rect.top - gap - height : rect.bottom + gap;
+
+    this.tooltip.classList.toggle('above', above);
+    this.tooltip.style.left = `${left}px`;
+    this.tooltip.style.top = `${clamp(top, clientHeight - height - gap)}px`;
+  }
+
+  /**
+   * @param {HTMLTableCellElement} cell - A preview table cell
+   * @param {DOMRect} rect - The cell's bounding box
+   * @returns {boolean} False once scrolled out of the table box or window
+   */
+  isInView(cell, rect) {
+    const box = cell.closest('.table-wrapper').getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    return (
+      rect.bottom > Math.max(box.top, 0) &&
+      rect.top < Math.min(box.bottom, clientHeight) &&
+      rect.right > Math.max(box.left, 0) &&
+      rect.left < Math.min(box.right, clientWidth)
     );
+  }
 
-    expandableCells.forEach((cell) => {
-
-      // Mouse enter - show tooltip
-      cell.addEventListener('mouseenter', (e) => {
-        const fullText = e.target.getAttribute('data-full-text');
-
-        if (fullText && fullText.trim()) {
-          tooltip.textContent = fullText;
-          tooltip.classList.add('show');
-
-          // Simple positioning - just below the cell
-          const rect = e.target.getBoundingClientRect();
-          tooltip.style.left = rect.left + 'px';
-          tooltip.style.top = rect.bottom + 8 + 'px';
-
-        }
-      });
-
-      // Mouse leave - hide tooltip
-      cell.addEventListener('mouseleave', () => {
-        tooltip.classList.remove('show');
-      });
-    });
+  hideTooltip() {
+    this.tooltip?.classList.remove('show');
+    this.tooltipCell?.removeAttribute('aria-describedby');
+    this.tooltipCell = null;
   }
 
   // ADD THESE NEW METHODS at the end of the AdvancedPreview class

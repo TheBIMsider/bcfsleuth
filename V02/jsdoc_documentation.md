@@ -619,9 +619,27 @@ formatCellByField(row, field, value) {
 buildCellHtml(cell) {
     // Implementation...
 }
+
+/**
+ * Order rows by the active sort column. Only topic rows are compared; each
+ * topic's comment and viewpoint rows stay under it in their own order.
+ * @param {Array<Object>} rows - Topic rows and their visible child rows
+ * @returns {Array<Object>} The rows in display order
+ */
+sortRows(rows) {
+    // Implementation...
+}
+
+/**
+ * Make each truncated cell show its full text on hover, keyboard focus or
+ * tap. Runs after every table render.
+ */
+setupTooltips() {
+    // createTooltip once, then bindTooltipCell per cell
+}
 ```
 
-The remaining helpers (`createTopicRow`, `createCommentRow`, `createViewpointRow`, `formatStatusCell`, `formatPriorityCell`, `formatDueDateCell`, `formatCommentTextCell`, `formatCoordinateCell`, `formatDefaultCell`) have JSDoc in the source.
+The remaining helpers (`createTopicRow`, `createCommentRow`, `createViewpointRow`, `formatStatusCell`, `formatPriorityCell`, `formatDueDateCell`, `formatCommentTextCell`, `formatCoordinateCell`, `formatDefaultCell`, `createHeaderCell` and the tooltip methods) have JSDoc in the source.
 
 ## js/utils/file-utils.js
 
