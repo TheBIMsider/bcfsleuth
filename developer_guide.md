@@ -286,8 +286,11 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 
 **Cell formatting** (`createFormattedCell`): `formatCellByField` picks a formatter (`formatStatusCell`, `formatPriorityCell`, `formatDueDateCell`, `formatCommentTextCell`, `formatCoordinateCell`, `formatDefaultCell`). Formatters return either a finished `{ html }` or partial cell parts; `buildCellHtml` fills in defaults and adds the tooltip attribute. To format a new field, add a case to `formatCellByField`. Coordinate fields are recognised through `CoordinateUtils.COORDINATE_FIELDS`.
 
+**Headers** (`buildAdvancedTableHeaders`): `createHeaderCell` puts a button in each sortable `th`. The click listener is on the `th`, so Enter and Space on the button bubble up to it. `updateSortIndicators` sets the arrow and `aria-sort`, and runs again after the headers are rebuilt.
+
+**Truncated cells** (`setupTooltips`): runs after every table render. `createTooltip` builds the one shared tooltip and its page-level listeners (Escape, scroll, resize) once; `bindTooltipCell` makes each `[data-full-text]` cell focusable and shows the tooltip on hover, focus or tap. `positionTooltip` keeps it in the window, flips it above the cell when there is no room, and hides it once the cell is scrolled out of view (`isInView`).
+
 **Known issues (not changed in the refactor):**
-- `formatDefaultCell` has a branch that references an undefined `originalValue`; a short value (30 characters or fewer) containing `...` throws a `ReferenceError`. Likely fix: use `stringValue`.
 - The preview lists additional viewpoints by `CoordinateUtils.hasCameraData`, the exports by `viewpointHasCoordinateData`, which also accepts viewpoints with no camera; unifying them would change which viewpoint rows appear.
 
 ### Report Builder Structure
@@ -331,7 +334,7 @@ No method in `V02/js` is over 100 lines. Each original method stays as a short o
 
 **`BCFParser.parseExtensions`**: `extractEnumerationValues(doc, keyword)` replaces four copies of the same loop, one each for status, type, priority and label.
 
-**`AdvancedPreview.applyFilters`**: filters by whole topic: `findMatchingTopics` (`matchesSearch` over `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`) picks the topics to keep with their comment and viewpoint rows, then `isRowVisibleByExpansion`, then resets the page and re-renders. `sortData` compares through `compareRows` (`compareDates`, `compareNumbers`, `compareStrings`), with the field lists in the top-level constants `NUMERIC_SORT_FIELDS` and `DATE_SORT_FIELDS`.
+**`AdvancedPreview.applyFilters`**: filters by whole topic: `findMatchingTopics` (`matchesSearch` over `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`) picks the topics to keep with their comment and viewpoint rows, then `isRowVisibleByExpansion`, then `sortRows`, then resets the page and re-renders. `sortRows` orders topic rows only and keeps each topic's child rows under it; it does nothing until a header has been used. It compares through `compareRows` (`compareDates`, `compareNumbers`, `compareStrings`), with the field lists in the top-level constants `NUMERIC_SORT_FIELDS` and `DATE_SORT_FIELDS`.
 
 **`ImageViewer.populateFilterOptions`**: `collectFilterValues` gathers the unique values and `sortByPreferredOrder` applies the status and priority orders (`STATUS_ORDER`, `PRIORITY_ORDER`).
 

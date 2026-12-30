@@ -35,7 +35,7 @@ No installation required - runs entirely in your browser with complete data priv
 - **Export Charts**: Download as PNG or include in comprehensive reports
 
 ### 🔍 Advanced Data Explorer
-- **Sortable Tables**: Click column headers to sort by any field
+- **Sortable Tables**: Click column headers (or use the keyboard) to sort by any field
 - **Multi-Criteria Filtering**: Search, status, priority, assignee, and date filters
 - **Comment Expansion**: View full comment threads with expandable interface
 - **Viewpoint Data**: Display complete camera coordinates and viewpoint information
@@ -106,7 +106,7 @@ Processing typically takes less than 2 seconds per file.
 
 #### Detailed Analysis (Advanced Preview Tab)
 1. **Browse All Data**: View complete topic information in a sortable table
-2. **Sort Columns**: Click any column header to sort (click again to reverse)
+2. **Sort Columns**: Click any column header to sort (click again to reverse), or Tab to it and press Enter or Space. The order is kept while you search, filter and expand topics, and comments and viewpoints stay under their topic
 3. **Search Everything**: Use the search box to find topics across all fields
 4. **Apply Filters**: Use dropdown filters for Status, Priority, Assigned To, and Due Date
 5. **Expand Comments**: Click blue ▶ arrows to read full comment threads
@@ -120,6 +120,7 @@ Processing typically takes less than 2 seconds per file.
    - Field of view and scale information
    - Camera type (Perspective/Orthogonal)
 8. **Adjust View**: Change table pagination (25/50/100 rows per page)
+9. **Read Shortened Text**: A cell marked with a small blue dot holds more text than it shows. Hover over it, Tab to it or tap it to see the full text. Press Escape to close it; the up and down arrow keys scroll very long text
 
 #### Visual Analytics (Analytics Dashboard Tab)
 1. **View Charts**: Five interactive charts automatically generate from your data:
