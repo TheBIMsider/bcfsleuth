@@ -20,8 +20,8 @@ class AdvancedPreview {
     this.currentTab = 'simple';
     this.currentPage = 1;
     this.pageSize = 25;
-    this.sortField = 'created';
-    this.sortDirection = 'desc';
+    this.sortField = null; // No sort until a column header is used
+    this.sortDirection = 'asc';
     this.filters = {
       search: '',
       status: '',
@@ -492,6 +492,9 @@ class AdvancedPreview {
         this.sortData(field);
       });
     });
+
+    // The new cells have no arrow yet, but the rows may already be sorted
+    this.updateSortIndicators();
   }
 
   /**
@@ -630,9 +633,10 @@ class AdvancedPreview {
    */
   applyFilters() {
     const matchingTopics = this.findMatchingTopics();
-    this.filteredData = this.allTableData
+    const visibleRows = this.allTableData
       .filter((row) => matchingTopics.has(row.topicNumber))
       .filter((row) => this.isRowVisibleByExpansion(row));
+    this.filteredData = this.sortRows(visibleRows);
 
     // Reset to first page when filters change
     this.currentPage = 1;
@@ -873,12 +877,33 @@ class AdvancedPreview {
       this.sortDirection = 'asc';
     }
 
-    this.filteredData.sort((a, b) =>
-      this.compareRows(a[this.sortField], b[this.sortField])
-    );
+    this.filteredData = this.sortRows(this.filteredData);
 
     this.updateSortIndicators();
     this.renderAdvancedTable();
+  }
+
+  /**
+   * Order rows by the active sort column. Only topic rows are compared; each
+   * topic's comment and viewpoint rows stay under it in their own order.
+   * @param {Array<Object>} rows - Topic rows and their visible child rows
+   * @returns {Array<Object>} The rows in display order
+   */
+  sortRows(rows) {
+    if (!this.sortField) return rows;
+
+    const childRows = new Map();
+    rows
+      .filter((row) => row.rowType !== 'topic')
+      .forEach((row) => {
+        if (!childRows.has(row.topicNumber)) childRows.set(row.topicNumber, []);
+        childRows.get(row.topicNumber).push(row);
+      });
+
+    return rows
+      .filter((row) => row.rowType === 'topic')
+      .sort((a, b) => this.compareRows(a[this.sortField], b[this.sortField]))
+      .flatMap((topic) => [topic, ...(childRows.get(topic.topicNumber) || [])]);
   }
 
   /**
