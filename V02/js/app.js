@@ -197,8 +197,8 @@ class BCFSleuthApp {
   }
 
   /**
-   * Attaches click handlers that switch preview tabs. Falls back to any
-   * `.tab-button` when none are inside `.preview-tabs`.
+   * Attaches click and arrow key handlers that switch preview tabs. Falls back
+   * to any `.tab-button` when none are inside `.preview-tabs`.
    */
   setupTabListeners() {
     let tabButtons = document.querySelectorAll('.preview-tabs .tab-button');
@@ -216,8 +216,36 @@ class BCFSleuthApp {
             this.switchToTab(tabName);
           }
         });
+        button.addEventListener('keydown', (e) =>
+          this.handleTabKeydown(e, Array.from(tabButtons))
+        );
       }
     });
+  }
+
+  /**
+   * Moves between tabs with Left, Right, Home and End, selecting the tab
+   * that receives focus.
+   * @param {KeyboardEvent} event - Keydown event on a tab button
+   * @param {HTMLElement[]} tabs - Tab buttons in display order
+   * @returns {void}
+   */
+  handleTabKeydown(event, tabs) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+    const current = tabs.indexOf(event.currentTarget);
+    const targets = {
+      ArrowLeft: current - 1,
+      ArrowRight: current + 1,
+      Home: 0,
+      End: tabs.length - 1,
+    };
+    if (!(event.key in targets)) return;
+
+    event.preventDefault();
+    const tab = tabs[(targets[event.key] + tabs.length) % tabs.length];
+    tab.focus();
+    this.switchToTab(tab.dataset.tab);
   }
 
   initializeFieldSelection() {
@@ -1855,11 +1883,14 @@ class BCFSleuthApp {
    * This method handles the logic for switching between tabs
    */
   switchToTab(tabName) {
-    // Update tab buttons
+    // Update tab buttons. Only the selected tab is in the Tab order; arrow keys
+    // reach the others
     document.querySelectorAll('.tab-button').forEach((button) => {
-      button.classList.remove('active');
+      const isSelected = button.dataset.tab === tabName;
+      button.classList.toggle('active', isSelected);
+      button.setAttribute('aria-selected', String(isSelected));
+      button.tabIndex = isSelected ? 0 : -1;
     });
-    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
 
     // Update tab content
     document.querySelectorAll('.tab-content').forEach((content) => {

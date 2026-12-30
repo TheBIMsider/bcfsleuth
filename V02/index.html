@@ -114,24 +114,69 @@
         <!-- Enhanced Data Preview with Tabs -->
         <div id="data-preview" class="data-preview">
           <!-- Tab Navigation -->
-          <div class="preview-tabs">
-            <button class="tab-button active" data-tab="simple">
+          <div class="preview-tabs" role="tablist" aria-label="Data views">
+            <button
+              class="tab-button active"
+              id="simple-tab-button"
+              data-tab="simple"
+              role="tab"
+              aria-selected="true"
+              aria-controls="simple-tab"
+            >
               Simple Preview
             </button>
-            <button class="tab-button" data-tab="advanced">
+            <button
+              class="tab-button"
+              id="advanced-tab-button"
+              data-tab="advanced"
+              role="tab"
+              aria-selected="false"
+              aria-controls="advanced-tab"
+              tabindex="-1"
+            >
               Advanced Preview
             </button>
-            <button class="tab-button" data-tab="image-viewer">
+            <button
+              class="tab-button"
+              id="image-viewer-tab-button"
+              data-tab="image-viewer"
+              role="tab"
+              aria-selected="false"
+              aria-controls="image-viewer-tab"
+              tabindex="-1"
+            >
               Image Viewer
             </button>
-            <button class="tab-button" data-tab="analytics">Analytics</button>
-            <button class="tab-button" data-tab="configuration">
+            <button
+              class="tab-button"
+              id="analytics-tab-button"
+              data-tab="analytics"
+              role="tab"
+              aria-selected="false"
+              aria-controls="analytics-tab"
+              tabindex="-1"
+            >Analytics</button>
+            <button
+              class="tab-button"
+              id="configuration-tab-button"
+              data-tab="configuration"
+              role="tab"
+              aria-selected="false"
+              aria-controls="configuration-tab"
+              tabindex="-1"
+            >
               Configuration
             </button>
           </div>
 
           <!-- Simple Preview Tab (Your existing preview enhanced) -->
-          <div class="tab-content active" id="simple-tab">
+          <div
+            class="tab-content active"
+            id="simple-tab"
+            role="tabpanel"
+            aria-labelledby="simple-tab-button"
+            tabindex="0"
+          >
             <div class="simple-preview">
               <h4>Quick Preview (First 5 Topics)</h4>
               <div class="table-container">
@@ -155,7 +200,12 @@
           </div>
 
           <!-- Advanced Preview Tab -->
-          <div class="tab-content" id="advanced-tab">
+          <div
+            class="tab-content"
+            id="advanced-tab"
+            role="tabpanel"
+            aria-labelledby="advanced-tab-button"
+          >
             <!-- Preview Field Connection Notice -->
             <div class="preview-notice">
               <div class="notice-content">
@@ -338,7 +388,12 @@
         </div>
 
         <!-- Image Viewer Tab -->
-        <div class="tab-content" id="image-viewer-tab">
+        <div
+            class="tab-content"
+            id="image-viewer-tab"
+            role="tabpanel"
+            aria-labelledby="image-viewer-tab-button"
+          >
           <div class="image-viewer-content">
             <!-- Image Viewer Header -->
             <div class="image-viewer-header">
@@ -521,6 +576,7 @@
                   class="pagination-button"
                   id="images-first-page"
                   title="First page"
+                  aria-label="Go to first page"
                 >
                   ⟨⟨
                 </button>
@@ -528,6 +584,7 @@
                   class="pagination-button"
                   id="images-prev-page"
                   title="Previous page"
+                  aria-label="Go to previous page"
                 >
                   ⟨
                 </button>
@@ -538,6 +595,7 @@
                   class="pagination-button"
                   id="images-next-page"
                   title="Next page"
+                  aria-label="Go to next page"
                 >
                   ⟩
                 </button>
@@ -545,6 +603,7 @@
                   class="pagination-button"
                   id="images-last-page"
                   title="Last page"
+                  aria-label="Go to last page"
                 >
                   ⟩⟩
                 </button>
@@ -554,7 +613,12 @@
         </div>
 
         <!-- Analytics Tab -->
-        <div class="tab-content" id="analytics-tab">
+        <div
+            class="tab-content"
+            id="analytics-tab"
+            role="tabpanel"
+            aria-labelledby="analytics-tab-button"
+          >
           <div class="analytics-content">
             <!-- Analytics Header -->
             <div class="analytics-header">
@@ -749,7 +813,12 @@
         </div>
 
         <!-- ADD THIS NEW CONFIGURATION TAB -->
-        <div class="tab-content" id="configuration-tab">
+        <div
+            class="tab-content"
+            id="configuration-tab"
+            role="tabpanel"
+            aria-labelledby="configuration-tab-button"
+          >
           <div class="configuration-content">
             <!-- Export Templates Section -->
             <div class="config-section">
@@ -1130,10 +1199,15 @@
     <!-- Help Center Modal -->
     <div id="help-modal" class="help-modal hidden">
       <div class="help-modal-overlay"></div>
-      <div class="help-modal-content">
+      <div
+        class="help-modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="help-modal-title"
+      >
         <!-- Help Modal Header -->
         <div class="help-modal-header">
-          <h3>BCFSleuth Help Guide <span class="app-version">v2.2.0</span></h3>
+          <h3><span id="help-modal-title">BCFSleuth Help Guide</span> <span class="app-version">v2.2.0</span></h3>
           <div class="help-header-actions">
             <a
               href="https://thebimsider.github.io/bcfsleuth/Docs/"
@@ -1144,7 +1218,13 @@
             >
               📖 Full Docs
             </a>
-            <button class="help-modal-close" id="help-modal-close">✕</button>
+            <button
+              class="help-modal-close"
+              id="help-modal-close"
+              aria-label="Close help"
+            >
+              ✕
+            </button>
           </div>
         </div>
         <!-- Help Modal Body -->
@@ -1492,6 +1572,8 @@
         <div class="lightbox-image-container">
           <!-- Large Chart Canvas -->
           <canvas id="lightbox-chart-canvas" class="lightbox-image"></canvas>
+          <!-- Screen reader table of the chart shown -->
+          <div id="chart-lightbox-data" class="visually-hidden"></div>
 
           <!-- Navigation Arrows for Chart Types -->
           <button

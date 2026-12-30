@@ -299,6 +299,8 @@ PDF, Word, Excel and CSV files look the same in either theme. **Export Charts (P
 
 ### Main Interface Tabs
 
+With the keyboard, Tab moves to the selected tab; the Left, Right, Home and End keys switch tabs. Screen readers can read each analytics chart as a data table.
+
 **Simple Preview**
 - Basic BCF information and topic overview
 - Quick export functionality with coordinate options

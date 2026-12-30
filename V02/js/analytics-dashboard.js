@@ -1,4 +1,14 @@
 // BCFSleuth Analytics Dashboard - Chart.js charts, custom analytics, and chart/report export
+
+/** Column headings of the data table that each chart has for screen readers */
+const CHART_TABLE_HEADINGS = {
+  status: ['Status', 'Topics'],
+  priority: ['Priority', 'Topics'],
+  timeline: ['Month', 'Topics created'],
+  author: ['Author', 'Topics created'],
+  comments: ['Comments per topic', 'Topics'],
+};
+
 class AnalyticsDashboard {
   constructor(bcfApp) {
     this.app = bcfApp; // Reference to main BCFSleuthApp
@@ -477,6 +487,7 @@ class AnalyticsDashboard {
       this.generateTimelineChart();
       this.generateAuthorChart();
       this.generateCommentsChart();
+      this.addChartTables();
 
       // Add click handlers to all charts for lightbox functionality
       this.addChartClickHandlers();
@@ -514,6 +525,67 @@ class AnalyticsDashboard {
     });
     this.charts = {};
     this.clearChartErrors();
+    this.removeChartTables();
+  }
+
+  /**
+   * Put each chart's values in its card as a table that only screen readers
+   * see, since a canvas has no readable content
+   */
+  addChartTables() {
+    Object.entries(this.charts).forEach(([chartKey, chart]) => {
+      const holder = document.createElement('div');
+      holder.className = 'visually-hidden chart-data-table';
+      holder.appendChild(this.buildChartTable(chartKey, chart));
+      chart.canvas.closest('.chart-container')?.appendChild(holder);
+    });
+  }
+
+  /**
+   * Remove the screen reader tables from the chart cards
+   */
+  removeChartTables() {
+    document
+      .querySelectorAll('#analytics-charts-grid .chart-data-table')
+      .forEach((holder) => holder.remove());
+  }
+
+  /**
+   * Build a table of the labels and values a chart draws
+   * @param {string} chartKey - Key in CHART_TABLE_HEADINGS
+   * @param {Chart} chart - Chart.js instance to read
+   * @returns {HTMLTableElement} - Table built with textContent only
+   */
+  buildChartTable(chartKey, chart) {
+    const { labels, fullLabels = labels, datasets } = chart.config.data;
+    const table = document.createElement('table');
+    table.createCaption().textContent = `${this.getChartTitle(chartKey)} data`;
+
+    const headingRow = table.createTHead().insertRow();
+    CHART_TABLE_HEADINGS[chartKey].forEach((heading) => {
+      headingRow.appendChild(this.createHeaderCell(heading, 'col'));
+    });
+
+    const body = table.createTBody();
+    fullLabels.forEach((label, index) => {
+      const row = body.insertRow();
+      row.appendChild(this.createHeaderCell(label, 'row'));
+      row.insertCell().textContent = datasets[0].data[index];
+    });
+
+    return table;
+  }
+
+  /**
+   * @param {string} text - Cell text
+   * @param {'col'|'row'} scope - What the cell is a header for
+   * @returns {HTMLTableCellElement}
+   */
+  createHeaderCell(text, scope) {
+    const cell = document.createElement('th');
+    cell.scope = scope;
+    cell.textContent = text;
+    return cell;
   }
 
   /**
@@ -838,6 +910,7 @@ class AnalyticsDashboard {
       type: 'bar',
       data: {
         labels: labels,
+        fullLabels: sortedAuthors.map(([author]) => author),
         datasets: [
           {
             label: 'Topics Created',
@@ -2856,6 +2929,10 @@ class AnalyticsDashboard {
     document.getElementById('chart-lightbox-counter').textContent = `${
       chartIndex + 1
     } of ${this.chartOrder.length} charts`;
+
+    document
+      .getElementById('chart-lightbox-data')
+      .replaceChildren(this.buildChartTable(chartKey, sourceChart));
 
     // Create enlarged chart in lightbox canvas
     this.renderChartInLightbox(chartKey, sourceChart);
