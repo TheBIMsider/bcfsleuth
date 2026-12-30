@@ -1124,14 +1124,15 @@ tr.row-type-viewpoint:hover {
   border: none;
   color: var(--primary-text);
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: 1rem;
   padding: 2px 4px;
   margin-right: var(--space-xs);
   border-radius: var(--radius-sm);
   transition: all 0.2s ease;
   vertical-align: middle;
   line-height: 1;
-  min-width: 16px;
+  min-width: 28px;
+  min-height: 28px;
   text-align: center;
 }
 
@@ -2471,12 +2472,6 @@ footer a:hover {
     font-size: 0.7rem;
   }
 
-  .expand-button {
-    font-size: 0.75rem;
-    padding: 1px 3px;
-    margin-right: 4px;
-  }
-
   .control-btn {
     font-size: 0.7rem;
     padding: 4px 8px;
@@ -2575,10 +2570,6 @@ footer a:hover {
     text-align: center;
   }
 
-  .expand-button {
-    font-size: 0.7rem;
-  }
-
   .control-hint {
     display: none;
   }
@@ -2592,10 +2583,6 @@ footer a:hover {
 
   #page-numbers {
     margin: 0 2px;
-  }
-
-  .pagination-button:not(.active):not([title]):nth-child(n + 6) {
-    display: none;
   }
 }
 
