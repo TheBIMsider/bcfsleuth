@@ -88,6 +88,7 @@ class AnalyticsDashboard {
     if (projectFilter) {
       projectFilter.addEventListener('change', (e) => {
         this.filters.project = e.target.value;
+        this.clearCustomReport();
         this.applyFilters();
       });
     }
@@ -99,6 +100,10 @@ class AnalyticsDashboard {
         this.applyFilters();
       });
     }
+
+    document
+      .querySelector('#no-analytics-matches button')
+      ?.addEventListener('click', () => this.clearFilters());
 
     // Action buttons
     const exportChartsBtn = document.getElementById('export-charts-btn');
@@ -157,6 +162,24 @@ class AnalyticsDashboard {
       ?.addEventListener('change', () => this.clearCustomReport());
 
     this.bindChartLightboxActions();
+  }
+
+  /**
+   * Reset the Project and Date Range filters and redraw the charts
+   */
+  clearFilters() {
+    this.filters = { project: '', dateRange: 'all' };
+
+    const projectFilter = document.getElementById('analytics-project-filter');
+    const dateRangeFilter = document.getElementById('analytics-date-range');
+    if (projectFilter) projectFilter.value = '';
+    if (dateRangeFilter) dateRangeFilter.value = 'all';
+
+    this.clearCustomReport();
+    this.applyFilters();
+
+    // The button that had focus is about to be hidden
+    projectFilter?.focus();
   }
 
   /**
@@ -242,7 +265,7 @@ class AnalyticsDashboard {
 
           // Status and classification
           status: topic.topicStatus || 'Unknown',
-          priority: topic.priority || 'Normal',
+          priority: topic.priority || '', // Never invent a priority
           type: topic.topicType || 'Issue',
           stage: topic.stage || '',
 
@@ -304,6 +327,10 @@ class AnalyticsDashboard {
       'analytics-project-filter',
       Array.from(projects).sort()
     );
+
+    // Newly loaded files may not contain the chosen project, so follow the select
+    const projectFilter = document.getElementById('analytics-project-filter');
+    if (projectFilter) this.filters.project = projectFilter.value;
   }
 
   /**
@@ -457,9 +484,11 @@ class AnalyticsDashboard {
   async generateAllCharts() {
     if (!this.filteredData || this.filteredData.length === 0) {
       this.destroyExistingCharts();
-      this.showNoDataMessage();
       if (this.allTopics && this.allTopics.length > 0) {
+        this.showNoMatchesMessage();
         this.app.showUserFeedback('No topics match the selected filters', 'info');
+      } else {
+        this.showNoDataMessage();
       }
       return;
     }
@@ -737,17 +766,18 @@ class AnalyticsDashboard {
 
   /**
    * Count topics per priority. The standard priorities always appear, in
-   * urgency order, followed by any custom ones alphabetically.
+   * urgency order, followed by any custom ones alphabetically and then the
+   * topics with no priority, if there are any.
    * @returns {{labels: string[], data: number[]}}
    */
   getPriorityDistribution() {
-    const priorityOrder = ['Low', 'Normal', 'Medium', 'High', 'Critical'];
+    const priorityOrder = PriorityUtils.ORDER;
     const priorityCounts = Object.fromEntries(
       priorityOrder.map((priority) => [priority, 0])
     );
 
     this.filteredData.forEach((topic) => {
-      const priority = topic.priority || 'Normal';
+      const priority = topic.priority || PriorityUtils.NOT_SET;
       if (priorityCounts.hasOwnProperty(priority)) {
         priorityCounts[priority]++;
       } else {
@@ -756,9 +786,16 @@ class AnalyticsDashboard {
     });
 
     const customPriorities = Object.keys(priorityCounts)
-      .filter((priority) => !priorityOrder.includes(priority))
+      .filter(
+        (priority) =>
+          !priorityOrder.includes(priority) &&
+          priority !== PriorityUtils.NOT_SET
+      )
       .sort();
     const labels = [...priorityOrder, ...customPriorities];
+    if (priorityCounts[PriorityUtils.NOT_SET]) {
+      labels.push(PriorityUtils.NOT_SET);
+    }
 
     return {
       labels,
@@ -1120,6 +1157,7 @@ class AnalyticsDashboard {
     const chartsGrid = document.getElementById('analytics-charts-grid');
 
     this.removeErrorState();
+    this.toggleNoMatches(false);
     if (noMessage) noMessage.style.display = 'none';
     if (chartsGrid) chartsGrid.style.display = 'grid';
   }
@@ -1129,8 +1167,31 @@ class AnalyticsDashboard {
     const chartsGrid = document.getElementById('analytics-charts-grid');
 
     this.removeErrorState();
+    this.toggleNoMatches(false);
     if (noMessage) noMessage.style.display = 'block';
     if (chartsGrid) chartsGrid.style.display = 'none';
+  }
+
+  /**
+   * Replace the charts with "No matches" when the filters exclude every topic
+   */
+  showNoMatchesMessage() {
+    const noMessage = document.getElementById('no-analytics-message');
+    const chartsGrid = document.getElementById('analytics-charts-grid');
+
+    this.removeErrorState();
+    this.toggleNoMatches(true);
+    if (noMessage) noMessage.style.display = 'none';
+    if (chartsGrid) chartsGrid.style.display = 'none';
+  }
+
+  /**
+   * Show or hide the "No matches" message
+   * @param {boolean} show - True to show it
+   */
+  toggleNoMatches(show) {
+    const message = document.getElementById('no-analytics-matches');
+    if (message) message.hidden = !show;
   }
 
   /**
@@ -1139,6 +1200,7 @@ class AnalyticsDashboard {
    * @param {string} message - Error message
    */
   showErrorState(message) {
+    this.toggleNoMatches(false);
     const chartsGrid = document.getElementById('analytics-charts-grid');
     if (!chartsGrid) return;
 
@@ -1697,6 +1759,17 @@ class AnalyticsDashboard {
   }
 
   /**
+   * The name a categorical value is counted under
+   * @param {string} fieldName - Topic field
+   * @param {*} value - The topic's value, possibly blank
+   * @returns {string}
+   */
+  getCategoryLabel(fieldName, value) {
+    if (value) return String(value);
+    return fieldName === 'priority' ? PriorityUtils.NOT_SET : 'Unknown';
+  }
+
+  /**
    * Analyze a single field
    * @param {string} fieldName - Field to analyze
    * @returns {Object} - Field analysis results
@@ -1723,7 +1796,7 @@ class AnalyticsDashboard {
         values[boolValue] = (values[boolValue] || 0) + 1;
       } else {
         // Categorical field
-        const strValue = String(value || 'Unknown');
+        const strValue = this.getCategoryLabel(fieldName, value);
         values[strValue] = (values[strValue] || 0) + 1;
       }
     });
@@ -1799,8 +1872,8 @@ class AnalyticsDashboard {
     const crossData = {};
 
     this.filteredData.forEach((topic) => {
-      const value1 = String(topic[field1] || 'Unknown');
-      const value2 = String(topic[field2] || 'Unknown');
+      const value1 = this.getCategoryLabel(field1, topic[field1]);
+      const value2 = this.getCategoryLabel(field2, topic[field2]);
       const key = `${value1} × ${value2}`;
 
       crossData[key] = (crossData[key] || 0) + 1;

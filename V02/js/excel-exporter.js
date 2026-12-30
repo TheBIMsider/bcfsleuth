@@ -456,7 +456,7 @@ class ExcelExporter {
       status: topic.topicStatus || 'Unknown',
       type: topic.topicType || 'Issue',
       topicIndex: topic.topicIndex || '',
-      priority: topic.priority || 'Normal',
+      priority: topic.priority || '',
       stage: topic.stage || '',
       labels: this.formatLabels(topic.labels),
       assignedTo: topic.assignedTo || '',

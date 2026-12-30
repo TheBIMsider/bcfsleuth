@@ -196,6 +196,34 @@ const PDFUtils = {
 };
 ```
 
+## js/utils/priority-utils.js
+
+```javascript
+/**
+ * Shared priority ordering and missing-priority label
+ * @namespace PriorityUtils
+ */
+class PriorityUtils {
+    static ORDER = ['Low', 'Normal', 'Medium', 'High', 'Critical'];
+    static NOT_SET = 'Not set';
+
+    /**
+     * @param {string} [priority] - Priority name
+     * @returns {number} Index in ORDER (ignoring case), or -1
+     */
+    static rank(priority) {}
+
+    /**
+     * Compare by urgency: standard names, then others, then blanks
+     * @param {string} [a] - First priority
+     * @param {string} [b] - Second priority
+     * @param {boolean} [asc=true] - True for least urgent first
+     * @returns {number} Sort comparator result
+     */
+    static compare(a, b, asc = true) {}
+}
+```
+
 ## js/utils/color-manager.js
 
 ```javascript

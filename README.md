@@ -161,7 +161,8 @@ BCFSleuth/
 │   ├── utils/                 # Shared utility modules
 │   │   ├── coordinate-utils.js # Coordinate handling utilities
 │   │   ├── pdf-utils.js       # PDF generation utilities
-│   │   └── color-manager.js   # Color management system
+│   │   ├── color-manager.js   # Color management system
+│   │   └── priority-utils.js  # Priority order and missing-priority label
 │   ├── app.js                 # Main application logic
 │   ├── bcf-parser.js          # BCF file parsing engine
 │   ├── advanced-preview.js    # Data preview and filtering

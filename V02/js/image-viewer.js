@@ -1,7 +1,6 @@
 // BCFSleuth Image Viewer - Version 2.2.0
 // Preferred dropdown ordering for the image filters
 const STATUS_ORDER = ['Open', 'In Progress', 'Under Review', 'Closed', 'Rejected'];
-const PRIORITY_ORDER = ['Low', 'Normal', 'Medium', 'High', 'Critical'];
 
 class ImageViewer {
   constructor(bcfApp) {
@@ -90,6 +89,9 @@ class ImageViewer {
 
     this.bindGalleryActions();
     this.bindBulkActions();
+    document
+      .querySelector('#no-image-matches button')
+      ?.addEventListener('click', () => this.clearFilters());
 
     // Pagination controls
     const firstPage = document.getElementById('images-first-page');
@@ -110,6 +112,22 @@ class ImageViewer {
       lastPage.addEventListener('click', () =>
         this.goToPage(this.getTotalPages())
       );
+  }
+
+  /**
+   * Reset every filter and the search box, then show all images again
+   */
+  clearFilters() {
+    Object.keys(this.filters).forEach((key) => {
+      this.filters[key] = '';
+      const id = key === 'search' ? 'image-search' : `image-${key}-filter`;
+      const control = document.getElementById(id);
+      if (control) control.value = '';
+    });
+    this.applyFilters();
+
+    // The button that had focus is now hidden
+    document.getElementById('image-project-filter')?.focus();
   }
 
   /**
@@ -295,6 +313,7 @@ class ImageViewer {
     const noImagesMessage = document.getElementById('no-images-message');
 
     if (noImagesMessage) noImagesMessage.style.display = 'none';
+    this.toggleNoMatches(false);
 
     if (container) {
       container.style.display = 'grid';
@@ -324,6 +343,7 @@ class ImageViewer {
     const noImagesMessage = document.getElementById('no-images-message');
 
     if (noImagesMessage) noImagesMessage.style.display = 'none';
+    this.toggleNoMatches(false);
 
     if (container) {
       container.style.display = 'grid';
@@ -362,7 +382,7 @@ class ImageViewer {
                 title: topic.title || 'Untitled Topic',
                 description: topic.description || '',
                 status: topic.topicStatus || 'Unknown',
-                priority: topic.priority || 'Normal',
+                priority: topic.priority || '', // Never invent a priority
                 author: topic.creationAuthor || 'Unknown',
                 creationDate: topic.creationDate || '',
                 assignedTo: topic.assignedTo || '',
@@ -397,11 +417,9 @@ class ImageViewer {
       Array.from(filterData.projects).sort()
     );
 
-    // Limit to first 50 titles to prevent overwhelming the dropdown
     const sortedTitles = Array.from(filterData.titles)
       .filter((title) => title && title.trim())
-      .sort()
-      .slice(0, 50);
+      .sort();
     this.updateSelectOptions('image-title-filter', sortedTitles);
 
     this.updateSelectOptions(
@@ -414,7 +432,7 @@ class ImageViewer {
     );
     this.updateSelectOptions(
       'image-priority-filter',
-      this.sortByPreferredOrder(priorities, PRIORITY_ORDER)
+      priorities.sort((a, b) => PriorityUtils.compare(a, b))
     );
 
     this.updateSelectOptions(
@@ -424,11 +442,11 @@ class ImageViewer {
         .sort()
     );
 
-    // Most recent month first; true = append to existing options
+    // Most recent month first
     const sortedDates = Array.from(filterData.createdDates)
       .sort((a, b) => new Date(a) - new Date(b))
       .reverse();
-    this.updateSelectOptions('image-created-filter', sortedDates, true);
+    this.updateSelectOptions('image-created-filter', sortedDates);
   }
 
   /**
@@ -485,22 +503,21 @@ class ImageViewer {
   }
 
   /**
-   * Update select dropdown options
+   * Rebuild a select's options, keeping the first ("All") option and the
+   * current selection. Always rebuilds, so repeated calls never duplicate.
+   * @param {string} selectId - ID of the select element
+   * @param {Array<string>} options - Values to list after "All"
    */
-  updateSelectOptions(selectId, options, appendToExisting = false) {
+  updateSelectOptions(selectId, options) {
     const select = document.getElementById(selectId);
     if (!select) return;
 
     const currentValue = select.value;
 
-    if (!appendToExisting) {
-      // Clear and rebuild (default behavior)
-      const firstOption = select.querySelector('option');
-      select.innerHTML = '';
-      select.appendChild(firstOption); // Re-add "All" option
-    }
+    const firstOption = select.querySelector('option');
+    select.innerHTML = '';
+    select.appendChild(firstOption); // Re-add "All" option
 
-    // Add new options
     options.forEach((option) => {
       const optionElement = document.createElement('option');
       optionElement.value = option;
@@ -508,8 +525,7 @@ class ImageViewer {
       select.appendChild(optionElement);
     });
 
-    // Restore selection if it still exists
-    if (currentValue && (options.includes(currentValue) || !appendToExisting)) {
+    if (currentValue) {
       select.value = currentValue;
     }
   }
@@ -647,6 +663,11 @@ class ImageViewer {
    */
   sortImages() {
     this.filteredImages.sort((a, b) => {
+      // Most urgent first
+      if (this.sortBy === 'priority') {
+        return PriorityUtils.compare(a.priority, b.priority, false);
+      }
+
       let aVal, bVal;
 
       switch (this.sortBy) {
@@ -685,9 +706,15 @@ class ImageViewer {
 
     if (!container) return;
 
+    // Before the early return, so the count and buttons never go stale
+    this.updateBulkActions();
+
+    const hasImages = this.allImages.length > 0;
+    this.toggleNoMatches(hasImages && this.filteredImages.length === 0);
+
     if (this.filteredImages.length === 0) {
-      // Show no images message
-      noImagesMessage.style.display = 'block';
+      // With nothing loaded, explain how to get images instead
+      noImagesMessage.style.display = hasImages ? 'none' : 'block';
       container.style.display = 'none';
       pagination.style.display = 'none';
       return;
@@ -697,9 +724,6 @@ class ImageViewer {
     noImagesMessage.style.display = 'none';
     container.style.display = 'grid';
     pagination.style.display = 'flex';
-
-    // Show bulk actions if images are available
-    this.updateBulkActions();
 
     // Get current page images
     const startIndex = (this.currentPage - 1) * this.pageSize;
@@ -716,6 +740,15 @@ class ImageViewer {
 
     this.updatePaginationInfo();
     this.renderPaginationControls();
+  }
+
+  /**
+   * Show or hide the "No matches" message
+   * @param {boolean} show - True when the filters exclude every image
+   */
+  toggleNoMatches(show) {
+    const message = document.getElementById('no-image-matches');
+    if (message) message.hidden = !show;
   }
 
   /**
@@ -748,6 +781,14 @@ class ImageViewer {
     const statusClass = this.escapeHtml(
       String(image.status).toLowerCase().replace(/[^a-z0-9]+/g, '-')
     );
+    const priorityClass = this.escapeHtml(
+      String(image.priority).toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    );
+    const priorityBadge = image.priority
+      ? `<span class="priority-badge priority-${priorityClass}">${this.escapeHtml(
+          image.priority
+        )} priority</span>`
+      : '';
     const formattedDate = this.formatDate(image.creationDate);
 
     return `
@@ -761,6 +802,7 @@ class ImageViewer {
             <span class="card-status status-${statusClass}">${this.escapeHtml(
       image.status
     )}</span>
+            ${priorityBadge}
             <span class="card-author">${this.escapeHtml(image.author)}</span>
             <span class="card-date">${formattedDate}</span>
           </div>
@@ -1299,7 +1341,7 @@ class ImageViewer {
     const info = [
       `Topic: ${image.title}`,
       `Status: ${image.status}`,
-      `Priority: ${image.priority}`,
+      image.priority && `Priority: ${image.priority}`,
       `Author: ${image.author}`,
       `Created: ${this.formatDate(image.creationDate)}`,
       `Project: ${image.projectName}`,
@@ -1308,7 +1350,9 @@ class ImageViewer {
       `Topic GUID: ${image.topicGuid}`,
       `Viewpoint: ${image.viewpointIndex}`,
       `Comments: ${image.commentsCount}`,
-    ].join('\n');
+    ]
+      .filter(Boolean)
+      .join('\n');
 
     this.app.showUserFeedback(info, 'info', 0);
   }
@@ -2372,7 +2416,7 @@ class ImageViewer {
         }
       ),
       WordUtils.createTextParagraph(
-        `${image.status} | ${image.priority} | ${image.author}`,
+        [image.status, image.priority, image.author].filter(Boolean).join(' | '),
         { size: 16, color: '64748b' }, // Secondary gray color
         { alignment: AlignmentType.CENTER, spacing: { after: 200 } }
       ),
@@ -2499,14 +2543,14 @@ class ImageViewer {
   buildDetailedMetadataParagraphs(image) {
     const metadata = [
       `Status: ${image.status}`,
-      `Priority: ${image.priority}`,
+      image.priority && `Priority: ${image.priority}`,
       `Author: ${image.author}`,
       `Created: ${this.formatDate(image.creationDate)}`,
       `Project: ${image.projectName}`,
       `Description: ${image.description || 'No description available'}`,
     ];
 
-    return metadata.map((item) =>
+    return metadata.filter(Boolean).map((item) =>
       WordUtils.createTextParagraph(
         item,
         { size: 20, color: '1f2937' },
@@ -2947,7 +2991,7 @@ class ImageViewer {
   getDetailedMetadataItems(image) {
     return [
       { label: 'Status:', value: image.status || 'Unknown' },
-      { label: 'Priority:', value: image.priority || 'Normal' },
+      { label: 'Priority:', value: image.priority },
       { label: 'Author:', value: image.author || 'Unknown' },
       {
         label: 'Created:',
@@ -2961,7 +3005,7 @@ class ImageViewer {
         label: 'Description:',
         value: image.description || 'No description available',
       },
-    ];
+    ].filter((item) => item.value);
   }
 
   /**
@@ -3267,7 +3311,9 @@ class ImageViewer {
       pdf.setFont('helvetica', 'normal');
       if (!compact) {
         pdf.text(
-          `${image.status} | ${image.priority} | ${image.author}`,
+          [image.status, image.priority, image.author]
+            .filter(Boolean)
+            .join(' | '),
           x,
           y + maxHeight - 20
         );
@@ -3302,7 +3348,7 @@ class ImageViewer {
       stats.statusCount[status] = (stats.statusCount[status] || 0) + 1;
 
       // Count priorities
-      const priority = image.priority || 'Normal';
+      const priority = image.priority || PriorityUtils.NOT_SET;
       stats.priorityCount[priority] = (stats.priorityCount[priority] || 0) + 1;
 
       // Count authors
