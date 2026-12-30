@@ -74,15 +74,51 @@
     'Liberation Mono', Menlo, monospace;
 }
 
-/* Dark Mode Support */
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Light values of the colors that change with the theme */
+:root {
+  --link: var(--primary);
+  --link-hover: var(--primary-hover);
+  --success-text: var(--success);
+  --success-fill: var(--success);
+  --warning-fill: var(--warning);
+  --danger-fill: var(--danger);
+  --info-bg: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  --success-bg: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  --success-ink: #065f46;
+  --warning-bg: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  --warning-ink: #92400e;
+  --mark-bg: #fef3c7;
+  --viewpoint-bg: linear-gradient(135deg, #fef7f0 0%, #fed7aa 100%);
+}
+
+/* Dark Mode Support, for screens only so printing stays light.
+   theme-manager.js sets data-theme on <html> before first paint. */
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+
     --bg-primary: #0f172a;
     --bg-secondary: #1e293b;
     --bg-tertiary: #334155;
     --text-primary: #f8fafc;
     --text-secondary: #cbd5e1;
     --text-muted: #94a3b8;
+    --gray-200: #475569; /* Borders */
+
+    /* Lighter text and darker fills keep 4.5:1 or better */
+    --link: #93c5fd;
+    --link-hover: #bfdbfe;
+    --success-text: #34d399;
+    --success-fill: #047857;
+    --warning-fill: #b45309;
+    --danger-fill: #b91c1c;
+    --info-bg: #172554;
+    --success-bg: #052e16;
+    --success-ink: #a7f3d0;
+    --warning-bg: #451a03;
+    --warning-ink: #fde68a;
+    --mark-bg: #713f12;
+    --viewpoint-bg: #431407;
   }
 }
 
@@ -275,16 +311,37 @@ header h1 {
 }
 
 .nav-container strong {
-  color: var(--primary);
+  color: var(--link);
   font-weight: 600;
   font-size: 1.125rem;
 }
 
+/* Theme dropdown in the navigation bar */
+.theme-select {
+  min-height: 2.25rem;
+  margin-left: var(--space-md);
+  padding: 0 var(--space-xs);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.theme-select:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
 .nav-menu {
+  margin-left: auto;
   display: flex;
   list-style: none;
   gap: var(--space-xl);
-  margin: 0;
+  margin-block: 0;
+  margin-right: 0;
 }
 
 .nav-menu a {
@@ -298,7 +355,7 @@ header h1 {
 }
 
 .nav-menu a:hover {
-  color: var(--primary);
+  color: var(--link);
   background: var(--bg-tertiary);
 }
 
@@ -358,7 +415,7 @@ h6 {
 h1 {
   font-size: 2.5rem;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--link);
   padding-bottom: var(--space-sm);
   margin-bottom: var(--space-xl);
 }
@@ -368,7 +425,7 @@ h2 {
   font-weight: 600;
   margin-top: var(--space-2xl);
   margin-bottom: var(--space-lg);
-  color: var(--primary);
+  color: var(--link);
 }
 
 h3 {
@@ -405,13 +462,13 @@ li {
 }
 
 a {
-  color: var(--primary);
+  color: var(--link);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
 a:hover {
-  color: var(--primary-hover);
+  color: var(--link-hover);
   text-decoration: underline;
 }
 
@@ -431,7 +488,7 @@ a:hover {
 
 .toc h3 {
   margin-top: 0;
-  color: var(--primary);
+  color: var(--link);
   font-size: 1.25rem;
   margin-bottom: var(--space-lg);
 }
@@ -460,7 +517,7 @@ a:hover {
 
 .toc a:hover {
   background: var(--bg-primary);
-  color: var(--primary);
+  color: var(--link);
   border-color: var(--primary);
   text-decoration: none;
   transform: translateX(4px);
@@ -497,7 +554,7 @@ a:hover {
 
 .feature-box h3 {
   margin-top: 0;
-  color: var(--primary);
+  color: var(--link);
   font-size: 1.25rem;
   margin-bottom: var(--space-md);
 }
@@ -546,7 +603,7 @@ a:hover {
 }
 
 .step-container h4 {
-  color: var(--success);
+  color: var(--success-text);
   margin-top: 0;
   margin-bottom: var(--space-sm);
   font-size: 1.125rem;
@@ -574,21 +631,21 @@ a:hover {
 }
 
 .alert-info {
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  background: var(--info-bg);
   border-color: var(--primary);
   color: var(--text-primary);
 }
 
 .alert-success {
-  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  background: var(--success-bg);
   border-color: var(--success);
-  color: #065f46;
+  color: var(--success-ink);
 }
 
 .alert-warning {
-  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  background: var(--warning-bg);
   border-color: var(--warning);
-  color: #92400e;
+  color: var(--warning-ink);
 }
 
 .alert strong {
@@ -624,20 +681,20 @@ a:hover {
 }
 
 .badge.success {
-  background: var(--success);
+  background: var(--success-fill);
 }
 
 .badge.warning {
-  background: var(--warning);
+  background: var(--warning-fill);
 }
 
 .badge.danger {
-  background: var(--danger);
+  background: var(--danger-fill);
 }
 
 /* Highlight Effect */
 .highlight {
-  background: linear-gradient(120deg, #fef3c7 0%, #fef3c7 100%);
+  background: linear-gradient(var(--mark-bg), var(--mark-bg));
   background-repeat: no-repeat;
   background-size: 100% 40%;
   background-position: 0 88%;
@@ -790,7 +847,7 @@ pre code {
   }
 
   .nav-container {
-    justify-content: center;
+    justify-content: space-between;
   }
 
   h1 {
@@ -884,7 +941,7 @@ pre code {
 a:focus,
 button:focus,
 .btn:focus {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--link);
   outline-offset: 2px;
 }
 
@@ -1006,7 +1063,7 @@ html {
 
 /* Coordinate field highlighting */
 .coordinate-field {
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  background: var(--info-bg);
   padding: var(--space-xs);
   border-radius: var(--radius-sm);
   border-left: 3px solid var(--primary);
@@ -1024,7 +1081,7 @@ html {
 
 /* Viewpoint row styling reference */
 .viewpoint-example {
-  background: linear-gradient(135deg, #fef7f0 0%, #fed7aa 100%);
+  background: var(--viewpoint-bg);
   border-left: 3px solid var(--success);
   padding: var(--space-sm);
   border-radius: var(--radius-sm);
@@ -1045,12 +1102,12 @@ html {
 
 /* Camera type indicators */
 .camera-type-perspective {
-  color: var(--primary);
+  color: var(--link);
   font-weight: 600;
 }
 
 .camera-type-orthogonal {
-  color: var(--success);
+  color: var(--success-text);
   font-weight: 600;
 }
 

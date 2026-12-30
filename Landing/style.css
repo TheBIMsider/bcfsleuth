@@ -25,8 +25,8 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     Oxygen, Ubuntu, Cantarell, sans-serif;
   line-height: 1.6;
-  color: #1a1a1a;
-  background-color: #ffffff;
+  color: var(--text-primary);
+  background-color: var(--background-primary);
   overflow-x: hidden;
 }
 
@@ -52,6 +52,76 @@ body {
   --success-color: #10b981; /* Emerald-500 - success states */
   --warning-color: #f59e0b; /* Amber-500 - warnings */
   --error-color: #ef4444; /* Red-500 - errors */
+
+  --text-primary: #1a1a1a; /* Body text */
+  --text-muted: #666; /* Secondary text, nav links */
+  --nav-bg: rgba(255, 255, 255, 0.95);
+  --nav-border: rgba(0, 0, 0, 0.1);
+  --nav-menu-bg: rgba(255, 255, 255, 0.98); /* Mobile menu panel, scrolled navbar */
+
+  --surface: white; /* Cards and panels */
+  --section-alt: #f8fafc; /* Alternating section backgrounds */
+  --hero-bg: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  --highlight-bg: #dbeafe;
+  --carousel-header-bg: #0f172a;
+  --badge-bg: var(--primary-lighter);
+  --badge-border: var(--primary-light);
+  --link-color: #3b82f6;
+  --link-hover: #2563eb;
+  --button-gradient: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  --button-gradient-hover: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  --button-solid-hover: #3b82f6;
+  --docs-button-gradient: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  --docs-button-gradient-hover: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+  --skip-link-bg: #3b82f6;
+}
+
+/* Dark palette, for screens only so printing stays light. Same specificity as
+   :root, so it must come after it to win. theme-manager.js sets data-theme on
+   <html> before first paint. */
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --secondary-color: #f1f5f9;
+    --secondary-light: #cbd5e1;
+    --secondary-lighter: #94a3b8;
+
+    --background-primary: #0f172a;
+    --background-secondary: #1e293b;
+    --background-tertiary: #1e293b;
+
+    --border-color: #334155;
+    --border-dark: #475569;
+
+    --text-primary: #f1f5f9;
+    --text-muted: #94a3b8;
+    --nav-bg: rgba(15, 23, 42, 0.95);
+    --nav-border: rgba(255, 255, 255, 0.1);
+    --nav-menu-bg: rgba(15, 23, 42, 0.98);
+
+    --surface: #1e293b;
+    --section-alt: #172033;
+    --hero-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    --highlight-bg: #1e3a5f;
+    --carousel-header-bg: #0b1120;
+    --badge-bg: #164e63;
+    --badge-border: #0e7490;
+    /* Lighter links and darker button fills keep text at 4.5:1 or better */
+    --link-color: #60a5fa;
+    --link-hover: #93c5fd;
+    --button-gradient: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    --button-gradient-hover: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+    --button-solid-hover: #2563eb;
+    --docs-button-gradient: linear-gradient(135deg, #0e7490 0%, #155e75 100%);
+    --docs-button-gradient-hover: linear-gradient(135deg, #155e75 0%, #164e63 100%);
+    --skip-link-bg: #2563eb;
+  }
+
+  /* Both logos are drawn on white, so round that tile off on dark surfaces */
+  :where([data-theme='dark']) :is(.nav-logo, .hero-logo-main) {
+    border-radius: 0.5rem;
+  }
 }
 
 /* Typography */
@@ -81,17 +151,17 @@ h4 {
 
 p {
   margin-bottom: 1rem;
-  color: #666;
+  color: var(--text-muted);
 }
 
 a {
-  color: #3b82f6;
+  color: var(--link-color);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
 a:hover {
-  color: #2563eb;
+  color: var(--link-hover);
 }
 
 /* Layout Utilities */
@@ -121,7 +191,7 @@ a:hover {
 .primary-button,
 .cta-button,
 .option-button.primary {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  background: var(--button-gradient);
   color: white;
   box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
 }
@@ -129,7 +199,7 @@ a:hover {
 .primary-button:hover,
 .cta-button:hover,
 .option-button.primary:hover {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  background: var(--button-gradient-hover);
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
   color: white;
@@ -137,14 +207,14 @@ a:hover {
 
 .secondary-button,
 .option-button.secondary {
-  background: white;
-  color: #3b82f6;
-  border: 2px solid #3b82f6;
+  background: var(--surface);
+  color: var(--link-color);
+  border: 2px solid var(--link-color);
 }
 
 .secondary-button:hover,
 .option-button.secondary:hover {
-  background: #3b82f6;
+  background: var(--button-solid-hover);
   color: white;
 }
 
@@ -154,9 +224,9 @@ a:hover {
   top: 0;
   left: 0;
   right: 0;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--nav-bg);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  border-bottom: 1px solid var(--nav-border);
   z-index: 1000;
   padding: 1rem 0;
 }
@@ -200,13 +270,31 @@ a:hover {
 }
 
 .nav-link {
-  color: #666;
+  color: var(--text-muted);
   font-weight: 500;
   transition: color 0.2s ease;
 }
 
+/* Theme dropdown in the navbar; same look as the app header, on the light/dark tokens */
+.theme-select {
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  background: var(--background-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-dark);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.theme-select:focus-visible {
+  outline: 2px solid var(--primary-dark);
+  outline-offset: 2px;
+}
+
 .nav-link:hover {
-  color: #3b82f6;
+  color: var(--link-color);
 }
 
 .mobile-menu-toggle {
@@ -221,7 +309,7 @@ a:hover {
 .mobile-menu-toggle span {
   width: 25px;
   height: 2px;
-  background: #1a1a1a;
+  background: var(--text-primary);
   margin: 3px 0;
   transition: 0.3s;
 }
@@ -229,7 +317,7 @@ a:hover {
 /* Hero Section */
 .hero {
   padding: 8rem 0 6rem;
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  background: var(--hero-bg);
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -248,14 +336,14 @@ a:hover {
 .hero-title {
   font-size: 3.5rem;
   font-weight: 700;
-  color: #1a1a1a;
+  color: var(--text-primary);
   margin-bottom: 1.5rem;
   line-height: 1.1;
 }
 
 .hero-description {
   font-size: 1.25rem;
-  color: #666;
+  color: var(--text-muted);
   margin-bottom: 2.5rem;
   line-height: 1.6;
 }
@@ -270,9 +358,9 @@ a:hover {
 .version-badge {
   align-self: center;
   padding: 0.25rem 0.75rem;
-  border: 1px solid var(--primary-light);
+  border: 1px solid var(--badge-border);
   border-radius: 999px;
-  background: var(--primary-lighter);
+  background: var(--badge-bg);
   color: var(--secondary-light);
   font-size: 0.875rem;
   font-weight: 600;
@@ -301,14 +389,14 @@ section {
   text-align: center;
   font-size: 2.5rem;
   font-weight: 700;
-  color: #1a1a1a;
+  color: var(--text-primary);
   margin-bottom: 1rem;
 }
 
 .section-description {
   text-align: center;
   font-size: 1.25rem;
-  color: #666;
+  color: var(--text-muted);
   margin-bottom: 3rem;
   max-width: 600px;
   margin-left: auto;
@@ -317,7 +405,7 @@ section {
 
 /* Features Section */
 .features {
-  background: white;
+  background: var(--background-primary);
 }
 
 .features-grid {
@@ -328,9 +416,9 @@ section {
 
 .feature-card {
   padding: 2rem;
-  background: #f8fafc;
+  background: var(--background-secondary);
   border-radius: 1rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-color);
   transition: all 0.3s ease;
 }
 
@@ -359,18 +447,18 @@ section {
 .feature-card h3 {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--text-primary);
   margin-bottom: 1rem;
 }
 
 .feature-card p {
-  color: #666;
+  color: var(--text-muted);
   line-height: 1.6;
 }
 
 /* Workflow Section */
 .workflow {
-  background: #f8fafc;
+  background: var(--section-alt);
 }
 
 .workflow-grid {
@@ -383,7 +471,7 @@ section {
 .workflow-step {
   text-align: center;
   padding: 2rem;
-  background: white;
+  background: var(--surface);
   border-radius: 1rem;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
   transition: transform 0.3s ease;
@@ -409,12 +497,12 @@ section {
 
 .workflow-step h3 {
   margin-bottom: 1rem;
-  color: #1a1a1a;
+  color: var(--text-primary);
 }
 
 /* BCF Carousel */
 .bcf-carousel {
-  background: white;
+  background: var(--surface);
   border-radius: 1rem;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
   overflow: hidden;
@@ -424,7 +512,7 @@ section {
 
 .carousel-header {
   padding: 1.5rem;
-  background: var(--secondary-color);
+  background: var(--carousel-header-bg);
   color: white;
   display: flex;
   justify-content: space-between;
@@ -501,7 +589,7 @@ section {
   display: block;
   max-height: 500px;
   object-fit: contain;
-  background: #f8fafc;
+  background: var(--background-secondary);
 }
 
 .slide-caption {
@@ -554,7 +642,7 @@ section {
 
 /* Workflow Demo */
 .workflow-demo {
-  background: white;
+  background: var(--surface);
   border-radius: 1rem;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
   overflow: hidden;
@@ -607,12 +695,12 @@ section {
   gap: 1rem;
   padding: 1rem;
   border-radius: 0.5rem;
-  background: #f8fafc;
+  background: var(--section-alt);
   transition: all 0.3s ease;
 }
 
 .step.active {
-  background: #dbeafe;
+  background: var(--highlight-bg);
   border: 1px solid #3b82f6;
 }
 
@@ -643,8 +731,8 @@ section {
 }
 
 .start-option {
-  background: white;
-  color: #1a1a1a;
+  background: var(--surface);
+  color: var(--text-primary);
   padding: 2.5rem;
   border-radius: 1rem;
   text-align: center;
@@ -653,17 +741,17 @@ section {
 
 .start-option h3 {
   margin-bottom: 1rem;
-  color: #1a1a1a;
+  color: var(--text-primary);
 }
 
 .start-option p {
-  color: #666;
+  color: var(--text-muted);
   margin-bottom: 2rem;
 }
 
 /* Documentation Section */
 .documentation {
-  background: white;
+  background: var(--background-primary);
   padding: 5rem 0;
 }
 
@@ -676,9 +764,9 @@ section {
 
 .docs-card {
   padding: 2rem;
-  background: #f8fafc;
+  background: var(--background-secondary);
   border-radius: 1rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-color);
   transition: all 0.3s ease;
   text-align: center;
 }
@@ -708,12 +796,12 @@ section {
 .docs-card h3 {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--text-primary);
   margin-bottom: 1rem;
 }
 
 .docs-card p {
-  color: #666;
+  color: var(--text-muted);
   line-height: 1.6;
   margin: 0;
 }
@@ -726,7 +814,7 @@ section {
 .docs-button {
   display: inline-block;
   padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  background: var(--docs-button-gradient);
   color: white !important;
   text-decoration: none;
   border-radius: 0.5rem;
@@ -737,7 +825,7 @@ section {
 }
 
 .docs-button:hover {
-  background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+  background: var(--docs-button-gradient-hover);
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(6, 182, 212, 0.4);
   color: white !important;
@@ -745,7 +833,7 @@ section {
 
 /* Community Section */
 .community {
-  background: #f8fafc;
+  background: var(--section-alt);
 }
 
 .community-grid {
@@ -755,7 +843,7 @@ section {
 }
 
 .community-option {
-  background: white;
+  background: var(--surface);
   padding: 2.5rem;
   border-radius: 1rem;
   text-align: center;
@@ -786,16 +874,16 @@ section {
 
 .community-option h3 {
   margin-bottom: 1rem;
-  color: #1a1a1a;
+  color: var(--text-primary);
 }
 
 .community-option p {
-  color: #666;
+  color: var(--text-muted);
   margin-bottom: 2rem;
 }
 
 .community-link {
-  color: #3b82f6;
+  color: var(--link-color);
   font-weight: 500;
   text-decoration: none;
   border-bottom: 2px solid transparent;
@@ -803,7 +891,7 @@ section {
 }
 
 .community-link:hover {
-  border-color: #3b82f6;
+  border-color: var(--link-color);
 }
 
 /* Footer */

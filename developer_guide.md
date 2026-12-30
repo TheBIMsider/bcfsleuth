@@ -189,6 +189,8 @@ ThemeManager.setChoice('dark'); // apply and remember
 - The choice has its own `localStorage` key, `bcfsleuth_theme`, separate from `bcfsleuth_config`
 - `<html data-theme>` is always `light` or `dark`, with System already resolved. Style dark mode with `:where([data-theme='dark'])`, not `@media (prefers-color-scheme: dark)`, which would ignore the user's choice. `:where()` adds no specificity
 - A `themechange` event fires on `document` each time a theme is applied; redraw anything CSS cannot restyle, such as chart canvases
+- `Landing/` and `Docs/` load the same file from `../V02/js/utils/`, so they share the key and the choice. Serve the repo root when testing locally
+- Their dark palettes are variables in one `@media screen { :root[data-theme='dark'] }` block per stylesheet, so printing stays light. `:root[...]` is needed there: `:where()` would lose to the light `:root` values
 
 ## Optimized Method Structure
 

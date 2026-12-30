@@ -113,15 +113,16 @@ function addAnimationStyles() {
         /* Mobile menu styles */
         @media (max-width: 768px) {
             .nav-links {
+                display: flex; /* style.css hides it; visibility keeps it closed until opened */
                 position: fixed;
                 top: 100%;
                 left: 0;
                 right: 0;
-                background: rgba(255, 255, 255, 0.98);
+                background: var(--nav-menu-bg);
                 backdrop-filter: blur(10px);
                 flex-direction: column;
                 padding: 2rem;
-                border-top: 1px solid rgba(0, 0, 0, 0.1);
+                border-top: 1px solid var(--nav-border);
                 transform: translateY(-100%);
                 opacity: 0;
                 visibility: hidden;
@@ -200,10 +201,10 @@ function initializeScrollEffects() {
       // Navbar background opacity based on scroll
       if (navbar) {
         if (currentScrollY > 50) {
-          navbar.style.background = 'rgba(255, 255, 255, 0.98)';
+          navbar.style.background = 'var(--nav-menu-bg)';
           navbar.style.boxShadow = '0 2px 20px rgba(0, 0, 0, 0.1)';
         } else {
-          navbar.style.background = 'rgba(255, 255, 255, 0.95)';
+          navbar.style.background = 'var(--nav-bg)';
           navbar.style.boxShadow = 'none';
         }
       }
@@ -502,7 +503,7 @@ function initializeAccessibility() {
         position: absolute;
         top: -40px;
         left: 6px;
-        background: #3b82f6;
+        background: var(--skip-link-bg);
         color: white;
         padding: 8px;
         text-decoration: none;

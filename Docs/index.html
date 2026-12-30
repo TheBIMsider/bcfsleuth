@@ -8,6 +8,8 @@
       name="description"
       content="Complete documentation for BCFSleuth - the comprehensive BCF analytics platform for AECO professionals"
     />
+    <!-- Shared with the app (same origin), so the saved choice carries over. In the head to apply it before first paint -->
+    <script src="../V02/js/utils/theme-manager.js"></script>
     <link rel="stylesheet" href="style.css" />
   </head>
 
@@ -46,6 +48,11 @@
             <li><a href="#how-to">How To Use</a></li>
             <li><a href="#support">Support</a></li>
           </ul>
+          <select id="theme-select" class="theme-select" aria-label="Theme">
+            <option value="system">💻 System</option>
+            <option value="light">☀️ Light</option>
+            <option value="dark">🌙 Dark</option>
+          </select>
         </div>
       </div>
     </nav>
@@ -810,7 +817,7 @@
             <h3>Light and Dark Themes</h3>
 
             <p>
-              The dropdown at the top right of the app sets the theme. <strong>System</strong> (the default) follows your operating system, including changes made while the app is open. <strong>Light</strong> and <strong>Dark</strong> keep that theme whatever the system setting is. The choice is remembered in this browser, and clearing the processing history does not reset it.
+              The dropdown at the top right of the app sets the theme. The home page and this documentation have the same dropdown in their navigation bar (on a phone, the home page keeps it in the menu), and one choice covers all three. <strong>System</strong> (the default) follows your operating system, including changes made while the page is open. <strong>Light</strong> and <strong>Dark</strong> keep that theme whatever the system setting is. The choice is remembered in this browser, and clearing the processing history does not reset it.
             </p>
             <p>
               PDF, Word, Excel and CSV files look the same in either theme. <strong>Export Charts (PNG)</strong> saves the chart cards as they appear on screen.
