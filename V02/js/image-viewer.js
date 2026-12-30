@@ -850,6 +850,27 @@ class ImageViewer {
     if (pageNumbers) {
       pageNumbers.innerHTML = `Page ${this.currentPage} of ${totalPages}`;
     }
+
+    this.updatePaginationButtons(totalPages);
+  }
+
+  /**
+   * Disable the page buttons that have nowhere to go
+   * @param {number} totalPages - Number of gallery pages
+   */
+  updatePaginationButtons(totalPages) {
+    const [first, prev, next, last] = ['first', 'prev', 'next', 'last'].map(
+      (name) => document.getElementById(`images-${name}-page`)
+    );
+    if (!first || !prev || !next || !last) return;
+
+    const focused = document.activeElement;
+    first.disabled = prev.disabled = this.currentPage <= 1;
+    next.disabled = last.disabled = this.currentPage >= totalPages;
+
+    // A disabled button drops focus, so hand it to the other direction
+    if ([first, prev].includes(focused) && focused.disabled) next.focus();
+    if ([next, last].includes(focused) && focused.disabled) prev.focus();
   }
 
   /**

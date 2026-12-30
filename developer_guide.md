@@ -112,7 +112,7 @@ FileUtils.downloadBlob(new Blob([csv], { type: 'text/csv' }), 'topics.csv');
 
 ### FocusUtils (`js/utils/focus-utils.js`)
 
-**Purpose**: Keyboard focus handling for the image lightbox, chart lightbox and layout dialogs.
+**Purpose**: Keyboard focus handling for the image lightbox, chart lightbox, layout dialogs and help modal.
 
 ```javascript
 if (e.key === 'Tab') FocusUtils.trapTab(e, dialogElement);

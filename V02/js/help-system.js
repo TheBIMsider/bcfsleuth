@@ -1,9 +1,9 @@
 /**
  * help-system.js
- * Help modal controller: opens and closes the help modal, switches sections
- * and closes on Escape. Kept out of index.html so the Content Security Policy
- * can later block inline scripts. Loaded after app.js, so its
- * DOMContentLoaded listener runs after the app's.
+ * Help modal controller: opens and closes the help modal, switches sections,
+ * closes on Escape and keeps Tab inside the dialog. Kept out of index.html so
+ * the Content Security Policy can later block inline scripts. Loaded after
+ * app.js, so its DOMContentLoaded listener runs after the app's.
  *
  * Usage: window.helpSystem.open(), .close(), .showSection('quick-start')
  */
@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const helpModalOverlay = helpModal?.querySelector(
     '.help-modal-overlay'
   );
+  const helpDialog = helpModal?.querySelector('[role="dialog"]');
   const helpNavButtons = document.querySelectorAll('.help-nav-btn');
   const helpSections = document.querySelectorAll('.help-section');
 
@@ -98,13 +99,14 @@ document.addEventListener('DOMContentLoaded', function () {
   // Close help modal when overlay is clicked
   helpModalOverlay.addEventListener('click', closeHelpModal);
 
-  // Close help modal when Escape key is pressed
+  // Escape closes the help modal; Tab stays inside it
   document.addEventListener('keydown', function (event) {
-    if (
-      event.key === 'Escape' &&
-      !helpModal.classList.contains('hidden')
-    ) {
+    if (helpModal.classList.contains('hidden')) return;
+
+    if (event.key === 'Escape') {
       closeHelpModal();
+    } else if (event.key === 'Tab') {
+      FocusUtils.trapTab(event, helpDialog);
     }
   });
 
