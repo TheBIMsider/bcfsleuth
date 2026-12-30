@@ -243,11 +243,6 @@ main {
   transition: all 0.2s ease-in-out;
 }
 
-.card:hover {
-  box-shadow: var(--shadow-xl);
-  transform: translateY(-2px);
-}
-
 /* 
 ==================================================
   5. BUTTON SYSTEM
@@ -4348,7 +4343,8 @@ canvas[role='button']:focus-visible,
   transition: all 0.2s ease-in-out;
 }
 
-.chart-container:hover {
+/* The Custom Report Builder is also a .chart-container but has no click action */
+.chart-container:not(#custom-report-container):hover {
   box-shadow: var(--shadow-lg);
   transform: translateY(-2px);
 }
@@ -4820,7 +4816,7 @@ canvas[role='button']:focus-visible,
   z-index: 5;
 }
 
-.chart-container:hover::after {
+.chart-container:not(#custom-report-container):hover::after {
   opacity: 1;
 }
 
