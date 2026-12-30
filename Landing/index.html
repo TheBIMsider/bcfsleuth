@@ -8,6 +8,8 @@
       name="description"
       content="Analyze BCF files with professional tools for AECO teams. Universal BCF support, visual analytics, and secure client-side processing."
     />
+    <!-- Shared with the app (same origin), so the saved choice carries over. In the head to apply it before first paint -->
+    <script src="../V02/js/utils/theme-manager.js"></script>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -30,6 +32,11 @@
           <a href="#workflow" class="nav-link">Workflow</a>
           <a href="#documentation" class="nav-link">Docs</a>
           <a href="#community" class="nav-link">Community</a>
+          <select id="theme-select" class="theme-select" aria-label="Theme">
+            <option value="system">💻 System</option>
+            <option value="light">☀️ Light</option>
+            <option value="dark">🌙 Dark</option>
+          </select>
           <a
             href="https://thebimsider.github.io/bcfsleuth/Docs/"
             class="cta-button"

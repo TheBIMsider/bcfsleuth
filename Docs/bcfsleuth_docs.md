@@ -293,7 +293,7 @@ Processing typically takes less than 2 seconds per file.
 
 ### Light and Dark Themes
 
-The dropdown at the top right of the app sets the theme. **System** (the default) follows your operating system, including changes made while the app is open. **Light** and **Dark** keep that theme whatever the system setting is. The choice is remembered in this browser, and clearing the processing history does not reset it.
+The dropdown at the top right of the app sets the theme. The home page and this documentation have the same dropdown in their navigation bar (on a phone, the home page keeps it in the menu), and one choice covers all three. **System** (the default) follows your operating system, including changes made while the page is open. **Light** and **Dark** keep that theme whatever the system setting is. The choice is remembered in this browser, and clearing the processing history does not reset it.
 
 PDF, Word, Excel and CSV files look the same in either theme. **Export Charts (PNG)** saves the chart cards as they appear on screen.
 
