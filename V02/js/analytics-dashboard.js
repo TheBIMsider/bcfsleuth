@@ -1277,7 +1277,7 @@ class AnalyticsDashboard {
 
     this.drawCardFrame(ctx, card, origin);
     card
-      .querySelectorAll('.chart-header h5, .chart-header p')
+      .querySelectorAll('.chart-header h4, .chart-header p')
       .forEach((element) => this.drawCardText(ctx, element, origin));
     this.drawCardChart(ctx, chart, origin, scale);
 
@@ -1893,7 +1893,7 @@ class AnalyticsDashboard {
     if (!container) return;
 
     let html = `
-      <h6>Custom Analysis Results</h6>
+      <h5>Custom Analysis Results</h5>
       <p><strong>Total Topics Analyzed:</strong> ${results.totalItems}</p>
     `;
 
@@ -1921,9 +1921,9 @@ class AnalyticsDashboard {
         ? this.buildNumericAnalysisHtml(analysis)
         : this.buildCategoricalAnalysisHtml(analysis);
 
-    return `<div class="field-analysis-section"><h6>${HtmlUtils.escape(
+    return `<div class="field-analysis-section"><h5>${HtmlUtils.escape(
       this.getFieldLabel(fieldName)
-    )} Analysis</h6>${body}</div>`;
+    )} Analysis</h5>${body}</div>`;
   }
 
   /**
@@ -1982,7 +1982,7 @@ class AnalyticsDashboard {
   buildCrossAnalysisHtml(combinations) {
     return `
         <div class="cross-analysis-section">
-          <h6>Cross-Field Analysis</h6>
+          <h5>Cross-Field Analysis</h5>
           <p><strong>Top Combinations:</strong></p>
           <ul>
             ${combinations
@@ -2744,7 +2744,7 @@ class AnalyticsDashboard {
     const clone = reportElement.cloneNode(true);
 
     // Replace common HTML elements with text formatting
-    const headers = clone.querySelectorAll('h6');
+    const headers = clone.querySelectorAll('h5');
     headers.forEach((header) => {
       const text = header.textContent;
       header.outerHTML = `\n${HtmlUtils.escape(text)}\n${'-'.repeat(text.length)}\n`;

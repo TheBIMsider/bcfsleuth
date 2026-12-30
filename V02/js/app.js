@@ -295,6 +295,28 @@ class BCFSleuthApp {
     if (excelButton) {
       excelButton.disabled = !hasFields || this.parsedData.length === 0;
     }
+
+    this.updateExportHelp(hasFields);
+  }
+
+  /**
+   * Explains what the export buttons will produce, or why they are disabled.
+   * Exports read the parsed data directly, so preview filters and search do
+   * not limit them.
+   * @param {boolean} hasFields - True when at least one export field is checked
+   */
+  updateExportHelp(hasFields) {
+    const helpElement = document.getElementById('export-help');
+    if (!helpElement) return;
+
+    if (this.parsedData.length === 0) {
+      helpElement.textContent = 'Process BCF files to enable export.';
+    } else if (!hasFields) {
+      helpElement.textContent = 'Select at least one field to enable export.';
+    } else {
+      helpElement.textContent =
+        'Exports include every topic in the loaded files with the checked fields. Preview filters and search do not apply.';
+    }
   }
 
   selectAllFields() {
@@ -800,19 +822,12 @@ class BCFSleuthApp {
     if (!discoveredFields.hasBCF30Content || discoveredFields.bcf30.length === 0) {
       return null;
     }
-    const bcf30Category = this.buildFieldCategory(
+    return this.buildFieldCategory(
       'BCF 3.0 Fields',
       discoveredFields.bcf30,
       customData,
       FIELD_CATEGORY_DEFINITIONS.bcf30
     );
-
-    // Add visual indicator that BCF 3.0 features are active
-    const bcf30Header = bcf30Category.querySelector('h6');
-    if (bcf30Header) {
-      bcf30Header.innerHTML = `BCF 3.0 Fields <span style="color: var(--primary-text); font-weight: bold;">(${discoveredFields.bcf30.length} enhanced fields)</span>`;
-    }
-    return bcf30Category;
   }
 
   /**
@@ -905,16 +920,6 @@ class BCFSleuthApp {
   createCategoryHeader(categoryName, fieldCount) {
     const headerDiv = document.createElement('div');
     headerDiv.className = 'category-header';
-    headerDiv.style.cssText = `
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.75rem;
-      padding: 0.5rem;
-      background-color: #f8f9fa;
-      border-radius: 0.375rem;
-      border: 1px solid #e5e7eb;
-    `;
 
     const sectionCheckbox = document.createElement('input');
     sectionCheckbox.type = 'checkbox';
@@ -922,11 +927,6 @@ class BCFSleuthApp {
       .toLowerCase()
       .replace(/\s+/g, '-')}`;
     sectionCheckbox.className = 'section-checkbox';
-    sectionCheckbox.style.cssText = `
-      width: 1.1rem;
-      height: 1.1rem;
-      cursor: pointer;
-    `;
 
     headerDiv.appendChild(sectionCheckbox);
     headerDiv.appendChild(
@@ -946,23 +946,10 @@ class BCFSleuthApp {
   createCategoryLabel(categoryName, checkboxId, fieldCount) {
     const sectionLabel = document.createElement('label');
     sectionLabel.setAttribute('for', checkboxId);
-    sectionLabel.style.cssText = `
-      font-weight: 600;
-      color: #374151;
-      cursor: pointer;
-      margin: 0;
-      user-select: none;
-    `;
     sectionLabel.textContent = categoryName;
 
     const countSpan = document.createElement('span');
     countSpan.className = 'section-field-count';
-    countSpan.style.cssText = `
-      font-size: 0.875rem;
-      color: #6b7280;
-      font-weight: normal;
-      margin-left: 0.25rem;
-    `;
     countSpan.textContent = `(${fieldCount} fields)`;
     sectionLabel.appendChild(countSpan);
 
@@ -1427,9 +1414,6 @@ class BCFSleuthApp {
     await this.updateResultViews();
 
     this.showSection('results-section');
-
-    // Attach export button listeners now that the UI is built
-    this.attachExportListeners();
   }
 
   /**
@@ -1482,90 +1466,6 @@ class BCFSleuthApp {
     if (this.analyticsDashboard) {
       this.analyticsDashboard.initialize();
       await this.analyticsDashboard.updateData(this.parsedData);
-    }
-  }
-
-  /**
-   * Attach export button event listeners
-   * Called after results are displayed to ensure buttons exist
-   */
-  attachExportListeners() {
-    // Find the export controls container
-    const exportControls = document.getElementById('main-export-controls');
-    if (!exportControls) {
-      console.error('❌ Export controls container not found');
-      return;
-    }
-
-    // Check if buttons already exist
-    let exportCsvBtn = document.getElementById('export-csv');
-    let exportExcelBtn = document.getElementById('export-excel');
-
-    if (!exportCsvBtn || !exportExcelBtn) {
-      // Create export buttons container if it doesn't exist
-      let exportButtonsContainer =
-        exportControls.querySelector('.export-buttons');
-      if (!exportButtonsContainer) {
-        exportButtonsContainer = document.createElement('div');
-        exportButtonsContainer.className = 'export-buttons';
-        exportButtonsContainer.style.cssText = `
-          margin-top: 1rem;
-          padding: 1rem;
-          border-top: 1px solid #e5e7eb;
-          display: flex;
-          gap: 1rem;
-          justify-content: flex-start;
-        `;
-        exportControls.appendChild(exportButtonsContainer);
-      }
-
-      // Create CSV button if it doesn't exist
-      if (!exportCsvBtn) {
-        exportCsvBtn = document.createElement('button');
-        exportCsvBtn.id = 'export-csv';
-        exportCsvBtn.className = 'btn btn-secondary';
-        exportCsvBtn.textContent = 'Download CSV';
-        exportCsvBtn.style.cssText = `
-          padding: 0.5rem 1rem;
-          background-color: white;
-          color: #374151;
-          border: 1px solid #d1d5db;
-          border-radius: 0.375rem;
-          cursor: pointer;
-        `;
-        exportButtonsContainer.appendChild(exportCsvBtn);
-      }
-
-      // Create Excel button if it doesn't exist
-      if (!exportExcelBtn) {
-        exportExcelBtn = document.createElement('button');
-        exportExcelBtn.id = 'export-excel';
-        exportExcelBtn.className = 'btn btn-primary';
-        exportExcelBtn.textContent = 'Download Excel';
-        exportExcelBtn.disabled = false; // Enable by default after processing
-        exportExcelBtn.style.cssText = `
-          padding: 0.5rem 1rem;
-          background-color: #2563eb;
-          color: white;
-          border: none;
-          border-radius: 0.375rem;
-          cursor: pointer;
-        `;
-        exportButtonsContainer.appendChild(exportExcelBtn);
-      }
-    }
-
-    // Now attach event listeners
-    if (exportCsvBtn) {
-      exportCsvBtn.addEventListener('click', this.exportCSV.bind(this));
-    } else {
-      console.error('❌ Export CSV button still not found');
-    }
-
-    if (exportExcelBtn) {
-      exportExcelBtn.addEventListener('click', this.exportExcel.bind(this));
-    } else {
-      console.error('❌ Export Excel button still not found');
     }
   }
 

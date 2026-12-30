@@ -54,7 +54,7 @@
         <div id="drop-zone" class="drop-zone">
           <div class="drop-zone-content">
             <div class="upload-icon">📁</div>
-            <h3>Drop BCF files here</h3>
+            <h2>Drop BCF files here</h2>
             <p>or click to browse</p>
             <input
               type="file"
@@ -67,7 +67,7 @@
         </div>
 
         <div id="file-list" class="file-list hidden">
-          <h4>Selected Files:</h4>
+          <h3>Selected Files:</h3>
           <ul id="selected-files"></ul>
           <button id="process-btn" class="btn btn-primary">
             Process Files
@@ -90,7 +90,7 @@
 
       <!-- Results Section -->
       <section id="results-section" class="card hidden">
-        <h3>BCF Analysis Results</h3>
+        <h2 class="results-heading">BCF Analysis Results</h2>
 
         <div id="project-info" class="info-grid">
           <div class="info-item">
@@ -178,7 +178,7 @@
             tabindex="0"
           >
             <div class="simple-preview">
-              <h4>Quick Preview (First 5 Topics)</h4>
+              <h3>Quick Preview (First 5 Topics)</h3>
               <div class="table-container">
                 <table id="preview-table">
                   <thead>
@@ -398,7 +398,7 @@
             <!-- Image Viewer Header -->
             <div class="image-viewer-header">
               <div class="viewer-title">
-                <h4>BCF Image Gallery</h4>
+                <h3>BCF Image Gallery</h3>
                 <p class="viewer-description">
                   View images and viewpoints from your BCF files
                 </p>
@@ -504,7 +504,7 @@
               style="display: none"
             >
               <div class="bulk-actions-header">
-                <h5>Bulk Download</h5>
+                <h4>Bulk Download</h4>
                 <span class="bulk-count" id="bulk-download-count"
                   >0 images selected</span
                 >
@@ -541,7 +541,7 @@
             <div class="no-images-message" id="no-images-message">
               <div class="no-images-content">
                 <div class="no-images-icon">🖼️</div>
-                <h3>No Images Available</h3>
+                <h4>No Images Available</h4>
                 <p>
                   Process some BCF files first to view their images and
                   viewpoints here.
@@ -558,7 +558,7 @@
             <!-- No Matches Message (data is loaded but the filters exclude it all) -->
             <div class="no-images-message" id="no-image-matches" hidden>
               <div class="no-images-content">
-                <h3>No matches</h3>
+                <h4>No matches</h4>
                 <p>Nothing matches the current filters.</p>
                 <button type="button" class="btn btn-secondary">
                   Clear filters
@@ -634,7 +634,7 @@
             <!-- Analytics Header -->
             <div class="analytics-header">
               <div class="analytics-title">
-                <h4>BCF Analytics Dashboard</h4>
+                <h3>BCF Analytics Dashboard</h3>
                 <p class="analytics-description">
                   Visual insights and trends from your BCF data
                 </p>
@@ -699,7 +699,7 @@
             <div class="no-analytics-message" id="no-analytics-message">
               <div class="no-analytics-content">
                 <div class="no-analytics-icon">📊</div>
-                <h3>No Data Available</h3>
+                <h4>No Data Available</h4>
                 <p>
                   Process some BCF files first to see analytics and insights
                   here.
@@ -716,7 +716,7 @@
             <!-- No Matches Message (data is loaded but the filters exclude it all) -->
             <div class="no-analytics-message" id="no-analytics-matches" hidden>
               <div class="no-analytics-content">
-                <h3>No matches</h3>
+                <h4>No matches</h4>
                 <p>Nothing matches the current filters.</p>
                 <button type="button" class="btn btn-secondary">
                   Clear filters
@@ -733,7 +733,7 @@
               <!-- Status Distribution Chart -->
               <div class="chart-container">
                 <div class="chart-header">
-                  <h5>Status Distribution</h5>
+                  <h4>Status Distribution</h4>
                   <p>Breakdown of topic statuses</p>
                 </div>
                 <div class="chart-wrapper">
@@ -744,7 +744,7 @@
               <!-- Priority Distribution Chart -->
               <div class="chart-container">
                 <div class="chart-header">
-                  <h5>Priority Distribution</h5>
+                  <h4>Priority Distribution</h4>
                   <p>Priority levels of topics</p>
                 </div>
                 <div class="chart-wrapper">
@@ -755,7 +755,7 @@
               <!-- Creation Timeline Chart -->
               <div class="chart-container chart-container-wide">
                 <div class="chart-header">
-                  <h5>Topic Creation Timeline</h5>
+                  <h4>Topic Creation Timeline</h4>
                   <p>Topics created over time</p>
                 </div>
                 <div class="chart-wrapper">
@@ -766,7 +766,7 @@
               <!-- Author Activity Chart -->
               <div class="chart-container">
                 <div class="chart-header">
-                  <h5>Author Activity</h5>
+                  <h4>Author Activity</h4>
                   <p>Topics created by author</p>
                 </div>
                 <div class="chart-wrapper">
@@ -777,7 +777,7 @@
               <!-- Comments Analysis Chart -->
               <div class="chart-container">
                 <div class="chart-header">
-                  <h5>Comments Analysis</h5>
+                  <h4>Comments Analysis</h4>
                   <p>Comment activity patterns</p>
                 </div>
                 <div class="chart-wrapper">
@@ -792,12 +792,12 @@
                 style="display: none"
               >
                 <div class="chart-header">
-                  <h5>Custom Report Builder</h5>
+                  <h4>Custom Report Builder</h4>
                   <p>Create custom analytics based on selected fields</p>
                 </div>
                 <div class="custom-report-builder">
                   <div class="report-field-selection">
-                    <h6>Select Fields for Analysis:</h6>
+                    <h5>Select Fields for Analysis:</h5>
                     <div class="report-field-grid" id="report-field-grid">
                       <!-- Dynamic field checkboxes will be populated here -->
                     </div>
@@ -851,7 +851,7 @@
           <div class="configuration-content">
             <!-- Export Templates Section -->
             <div class="config-section">
-              <h4>Export Templates</h4>
+              <h3>Export Templates</h3>
               <p class="section-description">
                 Save and manage field selection combinations for quick reuse
               </p>
@@ -859,7 +859,7 @@
               <div class="template-management">
                 <!-- Template Import/Export Actions (moved to top) -->
                 <div class="template-import-export">
-                  <h5>Template Management</h5>
+                  <h4>Template Management</h4>
                   <div class="template-file-actions">
                     <button
                       id="export-templates-btn"
@@ -895,7 +895,7 @@
                 <div class="template-main-grid">
                   <!-- Saved Templates (Left Side) -->
                   <div class="saved-templates">
-                    <h5>Saved Templates</h5>
+                    <h4>Saved Templates</h4>
                     <div id="templates-list" class="templates-list">
                       <div class="empty-state">
                         <p>
@@ -908,7 +908,7 @@
 
                   <!-- Template Creation (Right Side) -->
                   <div class="template-creation">
-                    <h5>Create New Template</h5>
+                    <h4>Create New Template</h4>
                     <div class="template-form">
                       <div class="form-group">
                         <label for="template-name">Template Name:</label>
@@ -962,7 +962,7 @@
 
             <!-- Session Preferences Section -->
             <div class="config-section">
-              <h4>User Preferences</h4>
+              <h3>User Preferences</h3>
               <p class="section-description">
                 Customize your BCFSleuth experience
               </p>
@@ -1027,7 +1027,7 @@
 
             <!-- Processing History Section -->
             <div class="config-section">
-              <h4>Processing History</h4>
+              <h3>Processing History</h3>
               <p class="section-description">
                 View and manage your recent BCF analysis sessions
               </p>
@@ -1063,16 +1063,16 @@
 
         <!-- Export Controls -->
         <div class="export-controls" id="main-export-controls">
-          <h4>Export Options</h4>
+          <h3>Export Options</h3>
 
           <!-- Field Selection -->
           <div class="field-selection">
-            <h5>
+            <h4>
               Select Fields to Export
               <span class="field-count" id="field-count"
                 >0 of 25 fields selected</span
               >
-            </h5>
+            </h4>
 
             <div class="field-selection-controls">
               <button id="select-all-fields" class="btn btn-secondary">
@@ -1089,7 +1089,7 @@
             <div class="field-categories">
               <!-- Topic Information -->
               <div class="field-category">
-                <h6>Topic Information</h6>
+                <h5>Topic Information</h5>
                 <div class="field-grid">
                   <div class="field-item">
                     <input type="checkbox" id="field-title" checked />
@@ -1128,7 +1128,7 @@
 
               <!-- Dates & Authors -->
               <div class="field-category">
-                <h6>Dates & Authors</h6>
+                <h5>Dates & Authors</h5>
                 <div class="field-grid">
                   <div class="field-item">
                     <input type="checkbox" id="field-creation-date" checked />
@@ -1155,7 +1155,7 @@
 
               <!-- File & Project Info -->
               <div class="field-category">
-                <h6>File & Project Info</h6>
+                <h5>File & Project Info</h5>
                 <div class="field-grid">
                   <div class="field-item">
                     <input type="checkbox" id="field-source-file" checked />
@@ -1178,7 +1178,7 @@
 
               <!-- Comments & Counts -->
               <div class="field-category">
-                <h6>Comments & Counts</h6>
+                <h5>Comments & Counts</h5>
                 <div class="field-grid">
                   <div class="field-item">
                     <input type="checkbox" id="field-comments-count" checked />
@@ -1209,18 +1209,20 @@
                     <label for="field-comment-status">Comment Status</label>
                   </div>
                 </div>
-                <!-- Export Buttons (outside the blue field selection area) -->
-                <div class="export-buttons">
-                  <button id="export-csv" class="btn btn-secondary">
-                    Download CSV
-                  </button>
-                  <button id="export-excel" class="btn btn-primary" disabled>
-                    Download Excel
-                  </button>
-                </div>
               </div>
             </div>
           </div>
+
+          <!-- Export buttons sit outside the blue field selection area -->
+          <div class="export-buttons">
+            <button id="export-csv" class="btn btn-secondary">
+              Download CSV
+            </button>
+            <button id="export-excel" class="btn btn-primary" disabled>
+              Download Excel
+            </button>
+          </div>
+          <p id="export-help" class="export-help" aria-live="polite"></p>
         </div>
       </section>
     </main>
