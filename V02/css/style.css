@@ -603,7 +603,7 @@ main {
   margin: var(--space-xl) 0;
 }
 
-.data-preview h4 {
+.data-preview h3 {
   margin-bottom: var(--space-md);
   color: var(--text-primary);
   font-size: 1.25rem;
@@ -1440,7 +1440,7 @@ tr.row-type-viewpoint:hover {
   border-top: 1px solid var(--border);
 }
 
-.export-controls h4 {
+.export-controls h3 {
   margin-bottom: var(--space-md);
   color: var(--text-primary);
   font-size: 1.25rem;
@@ -1455,7 +1455,7 @@ tr.row-type-viewpoint:hover {
   border: 1px solid var(--border);
 }
 
-.field-selection h5 {
+.field-selection h4 {
   margin-bottom: var(--space-md);
   color: var(--text-primary);
   font-size: 1.125rem;
@@ -1489,7 +1489,7 @@ tr.row-type-viewpoint:hover {
   margin-bottom: var(--space-md);
 }
 
-.field-category h6 {
+.field-category h5 {
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -1693,17 +1693,26 @@ tr.row-type-viewpoint:hover {
   flex-wrap: wrap;
 }
 
-/* Gallery loading and error placeholders (spans the whole image grid) */
 /* Results heading is an h2 for heading order; keep the old h3 size */
 .results-heading {
   font-size: 1.17em;
 }
 
+/* Gallery loading and error placeholders (spans the whole image grid) */
 .gallery-status {
   grid-column: 1 / -1;
   text-align: center;
   padding: 3rem;
   color: var(--text-muted);
+}
+
+/* These two keep their earlier sizes, whatever the heading level */
+.gallery-status h4 {
+  font-size: 1.17em;
+}
+
+.custom-report-results h5 {
+  font-size: 0.67em;
 }
 
 .gallery-status .spinner {
@@ -1859,7 +1868,7 @@ tr.row-type-viewpoint:hover {
   box-shadow: var(--shadow-sm);
 }
 
-.config-section h4 {
+.config-section h3 {
   color: var(--primary-text);
   font-size: 1.25rem;
   font-weight: 600;
@@ -1889,7 +1898,7 @@ tr.row-type-viewpoint:hover {
   border: 1px solid var(--border);
 }
 
-.template-import-export h5 {
+.template-import-export h4 {
   color: var(--primary-text);
   font-size: 1rem;
   font-weight: 600;
@@ -1933,8 +1942,8 @@ tr.row-type-viewpoint:hover {
   padding: var(--space-lg);
 }
 
-.saved-templates h5,
-.template-creation h5 {
+.saved-templates h4,
+.template-creation h4 {
   color: var(--text-primary);
   font-size: 1rem;
   font-weight: 600;
@@ -2954,7 +2963,7 @@ header .container {
   border: 1px solid var(--border);
 }
 
-.viewer-title h4 {
+.viewer-title h3 {
   color: var(--primary-text);
   font-size: 1.5rem;
   font-weight: 600;
@@ -3032,7 +3041,7 @@ header .container {
   opacity: 0.7;
 }
 
-.no-images-message h3 {
+.no-images-message h4 {
   color: var(--text-primary);
   font-size: 1.25rem;
   font-weight: 600;
@@ -3754,7 +3763,7 @@ header .container {
   margin-bottom: var(--space-md);
 }
 
-.bulk-actions-header h5 {
+.bulk-actions-header h4 {
   margin: 0;
   color: var(--text-primary);
   font-size: 1rem;
@@ -4003,7 +4012,7 @@ canvas[role='button']:focus-visible,
   margin-bottom: var(--space-md);
 }
 
-.pdf-layout-option h4 {
+.pdf-layout-option h3 {
   margin: 0 0 var(--space-sm) 0;
   font-size: 1.125rem;
   font-weight: 600;
@@ -4060,7 +4069,7 @@ canvas[role='button']:focus-visible,
   background: var(--bg-secondary);
 }
 
-.pdf-grouping-options h4 {
+.pdf-grouping-options h3 {
   margin: 0 0 var(--space-md) 0;
   font-size: 1rem;
   font-weight: 600;
@@ -4152,7 +4161,7 @@ canvas[role='button']:focus-visible,
     font-size: 1.5rem;
   }
 
-  .pdf-layout-option h4 {
+  .pdf-layout-option h3 {
     font-size: 1rem;
   }
 
@@ -4185,7 +4194,7 @@ canvas[role='button']:focus-visible,
   border: 1px solid var(--border);
 }
 
-.analytics-title h4 {
+.analytics-title h3 {
   color: var(--primary-text);
   font-size: 1.5rem;
   font-weight: 600;
@@ -4257,7 +4266,7 @@ canvas[role='button']:focus-visible,
   opacity: 0.7;
 }
 
-.no-analytics-message h3 {
+.no-analytics-message h4 {
   color: var(--text-primary);
   font-size: 1.25rem;
   font-weight: 600;
@@ -4309,7 +4318,7 @@ canvas[role='button']:focus-visible,
   background: var(--bg-tertiary);
 }
 
-.chart-header h5 {
+.chart-header h4 {
   color: var(--text-primary);
   font-size: 1.125rem;
   font-weight: 600;
@@ -4346,7 +4355,7 @@ canvas[role='button']:focus-visible,
   margin-bottom: var(--space-lg);
 }
 
-.report-field-selection h6 {
+.report-field-selection h5 {
   font-size: 1rem;
   font-weight: 600;
   color: var(--text-primary);

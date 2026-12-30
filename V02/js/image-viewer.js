@@ -320,7 +320,7 @@ class ImageViewer {
       container.innerHTML = `
         <div class="gallery-status">
           <div class="spinner"></div>
-          <h3>Extracting Images...</h3>
+          <h4>Extracting Images...</h4>
           <p>Please wait while we extract images from your BCF files.</p>
           <p><em>This only happens once per session.</em></p>
         </div>
@@ -349,7 +349,7 @@ class ImageViewer {
       container.style.display = 'grid';
       container.innerHTML = `
         <div class="gallery-status gallery-status-error">
-          <h3>⚠️ Image Extraction Error</h3>
+          <h4>⚠️ Image Extraction Error</h4>
           <p>There was an error extracting images from your BCF files:</p>
           <p><code>${this.escapeHtml(errorMessage)}</code></p>
           <p><em>You can still use the other features of BCFSleuth.</em></p>
@@ -2045,21 +2045,21 @@ class ImageViewer {
           <div class="pdf-layout-options">
             <div class="pdf-layout-option" data-layout="grid">
               <div class="pdf-option-icon">📋</div>
-              <h4>Image Grid Table</h4>
+              <h3>Image Grid Table</h3>
               <p>Images in a structured table format with metadata. Easy to edit and reformat.</p>
               <div class="pdf-option-details">Best for: Editable project documentation</div>
             </div>
             
             <div class="pdf-layout-option" data-layout="detailed">
               <div class="pdf-option-icon">📖</div>
-              <h4>Detailed Report</h4>
+              <h3>Detailed Report</h3>
               <p>Each image with comprehensive topic information in separate sections.</p>
               <div class="pdf-option-details">Best for: Detailed analysis and editing</div>
             </div>
             
             <div class="pdf-layout-option" data-layout="summary">
               <div class="pdf-option-icon">📊</div>
-              <h4>Executive Summary</h4>
+              <h3>Executive Summary</h3>
               <p>Cover page with statistics plus streamlined image presentation.</p>
               <div class="pdf-option-details">Best for: Management presentations</div>
             </div>
@@ -2653,21 +2653,21 @@ class ImageViewer {
           <div class="pdf-layout-options">
             <div class="pdf-layout-option" data-layout="grid">
               <div class="pdf-option-icon">📋</div>
-              <h4>Image Grid</h4>
+              <h3>Image Grid</h3>
               <p>4 images per page with basic metadata. Compact overview format.</p>
               <div class="pdf-option-details">Best for: Quick visual reference</div>
             </div>
             
             <div class="pdf-layout-option" data-layout="detailed">
               <div class="pdf-option-icon">📖</div>
-              <h4>Detailed Report</h4>
+              <h3>Detailed Report</h3>
               <p>1 image per page with complete topic information and metadata.</p>
               <div class="pdf-option-details">Best for: Professional documentation</div>
             </div>
             
             <div class="pdf-layout-option" data-layout="summary">
               <div class="pdf-option-icon">📊</div>
-              <h4>Executive Summary</h4>
+              <h3>Executive Summary</h3>
               <p>Cover page with statistics plus 2 images per page with key details.</p>
               <div class="pdf-option-details">Best for: Management reporting</div>
             </div>
