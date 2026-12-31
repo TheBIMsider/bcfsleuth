@@ -102,9 +102,9 @@ To work with different files, click **Load Other Files** beside the results head
 
 #### Basic Data Review (Simple Preview Tab)
 1. **Project Overview**: View basic project information and statistics
-2. **Topic Summary**: See total topics, comments, images, and viewpoints
-3. **Quick Export**: Use the export button for immediate CSV or Excel download
-4. **File Information**: Check BCF version and processing details
+2. **All Topics**: Every topic from all loaded files, with search, column sorting and 25/50/100 rows per page
+3. **Quick Export**: **Export CSV** and **Export Excel** above the table save what the table shows (see [Simple Preview Export](#simple-preview-export))
+4. **Small Screens**: On a phone, swipe inside the table to see more columns and rows
 
 #### Detailed Analysis (Advanced Preview Tab)
 1. **Browse All Data**: View complete topic information in a sortable table
@@ -166,7 +166,7 @@ To work with different files, click **Load Other Files** beside the results head
 ### Configuring Viewpoint Coordinate Data
 
 #### Field Selection (Export Options)
-The field checkboxes are under **Export Options**, shown below the Simple Preview, Advanced Preview and Configuration tabs.
+The field checkboxes are under **Export Options**, shown below the Advanced Preview and Configuration tabs. The Simple Preview has its own export buttons and does not use them.
 
 1. **Viewpoint Coordinates Section**: Find the dedicated "Viewpoint Coordinates (18 fields)" section
 2. **Section Control**: Use the section checkbox to select/deselect all coordinate fields at once
@@ -315,8 +315,8 @@ With the keyboard, Tab moves to the selected tab; the Left, Right, Home and End 
 
 **Simple Preview**
 - Basic BCF information and topic overview
-- Quick export functionality with coordinate options
-- Project statistics and summary including viewpoint counts
+- Export CSV and Export Excel buttons for the rows in the table
+- Project statistics and summary
 
 **Advanced Preview**
 - Sortable data table with all BCF fields including coordinates
@@ -350,7 +350,19 @@ With the keyboard, Tab moves to the selected tab; the Left, Right, Home and End 
 
 ## Export Options
 
+### Simple Preview Export
+
+**Export CSV** and **Export Excel**, above the Simple Preview table, save what the table shows:
+
+- Every topic that matches the search, on all pages, in the current sort order
+- The visible columns, followed by **Project Name**
+- **BCF Version** when more than one version is loaded, and **File** when more than one file is loaded
+
+The field checkboxes and preview filters on other tabs do not apply. Files are named with your filename template and listed in the processing history. Dates are written the same way as in the other CSV and Excel exports. The Excel file has the same title and project summary at the top; its topic and comment totals count the exported topics. The buttons are disabled when the table has no rows. The CSV file is UTF-8 with a byte-order mark, so Excel shows accented characters correctly.
+
 ### Data Export Formats
+
+The formats below are exported from the Advanced Preview and Configuration tabs.
 
 **CSV Export**
 - Hierarchical structure with all BCF fields plus coordinates
@@ -358,6 +370,7 @@ With the keyboard, Tab moves to the selected tab; the Left, Right, Home and End 
 - Customizable field selection including all 18 coordinate fields
 - Template-based configuration with coordinate options
 - Universal compatibility for CAD and analysis software
+- Text that starts with `=`, `+`, `-` or `@` gets a leading apostrophe, so a spreadsheet does not run it as a formula
 
 **Excel Reports**
 - Professional formatting with headers and coordinate styling

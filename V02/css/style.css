@@ -1017,6 +1017,25 @@ tr:last-child td {
   white-space: nowrap;
 }
 
+/* Phones, upright or sideways: keep each table, and so its sideways scrollbar,
+   on screen, and stop titles wrapping to a word per line. SimplePreview caps
+   the Simple table's height itself. */
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) {
+  .table-wrapper {
+    max-height: 70vh;
+  }
+
+  #preview-table th,
+  #preview-table td {
+    padding: var(--space-sm);
+    font-size: 0.8rem;
+  }
+
+  #preview-table td:first-child {
+    min-width: 12rem;
+  }
+}
+
 /* Row Type Styling */
 .row-type-topic {
   font-weight: 500;
@@ -1244,22 +1263,26 @@ tr.row-type-viewpoint:hover {
 }
 
 /* Scrollbar Styling */
-.table-wrapper::-webkit-scrollbar {
+.table-wrapper::-webkit-scrollbar,
+.simple-table-wrapper::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
-.table-wrapper::-webkit-scrollbar-track {
+.table-wrapper::-webkit-scrollbar-track,
+.simple-table-wrapper::-webkit-scrollbar-track {
   background: var(--surface-header);
   border-radius: var(--radius-sm);
 }
 
-.table-wrapper::-webkit-scrollbar-thumb {
+.table-wrapper::-webkit-scrollbar-thumb,
+.simple-table-wrapper::-webkit-scrollbar-thumb {
   background: var(--gray-400);
   border-radius: var(--radius-sm);
 }
 
-.table-wrapper::-webkit-scrollbar-thumb:hover {
+.table-wrapper::-webkit-scrollbar-thumb:hover,
+.simple-table-wrapper::-webkit-scrollbar-thumb:hover {
   background: var(--gray-500);
 }
 

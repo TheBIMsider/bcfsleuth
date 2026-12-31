@@ -82,6 +82,20 @@ class CSVExporter {
   }
 
   /**
+   * Writes a flat table as CSV text, quoted the same way as export(). Starts
+   * with a byte-order mark so that Excel reads the file as UTF-8.
+   * @param {string[]} headers - Column headings
+   * @param {Array<Array<string>>} rows - Cell values in heading order
+   * @returns {string} CSV content
+   */
+  static exportTable(headers, rows) {
+    const csv = [headers, ...rows]
+      .map((row) => row.map((field) => this.escapeCsvField(field)).join(','))
+      .join('\n');
+    return '\uFEFF' + csv;
+  }
+
+  /**
    * Flattens all topics into ordered export rows (topic, comments, viewpoints).
    * @param {Object[]} bcfDataArray - Parsed BCF files
    * @param {string[]} selectedFields - Selected field names
@@ -478,9 +492,20 @@ class CSVExporter {
     return description.replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
+  /**
+   * Turns one value into a CSV cell. Text that a spreadsheet would run as a
+   * formula gets a leading apostrophe, because BCF files are untrusted input.
+   * @param {*} field - Cell value
+   * @returns {string} Escaped cell
+   */
   static escapeCsvField(field) {
     // Convert to string and handle null/undefined
-    const str = field === null || field === undefined ? '' : String(field);
+    let str = field === null || field === undefined ? '' : String(field);
+
+    // Plain numbers such as negative coordinates stay as they are
+    if (/^[=+\-@\t\r]/.test(str) && !/^[+-]?\d+(\.\d+)?$/.test(str)) {
+      str = `'${str}`;
+    }
 
     // If field contains comma, newline, or quote, wrap in quotes and escape quotes
     if (

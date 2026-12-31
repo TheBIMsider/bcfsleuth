@@ -1007,6 +1007,17 @@ static async getUnpackedSize(zip) {
 
 The related helpers (`formatSize`, `getEntrySize`, `checkSizeLimit`, `loadArchive`, and in `app.js` `processFile`, `confirmOversizeFile`, `handleNothingParsed`) have JSDoc in the source.
 
+## Simple Preview export (simple-preview.js, csv-exporter.js, excel-exporter.js, app.js)
+
+- `SimplePreview.exportAs(format)` downloads the shown rows as `'csv'` or `'excel'` and records the export in the processing history.
+- `SimplePreview.buildExportTable(formatDate)` returns `{ headers, fields, rows }` for the visible columns plus the export-only ones.
+- `SimplePreview.updateExportControls()` enables the export buttons when the table has rows.
+- `CSVExporter.exportTable(headers, rows)` returns CSV text with a UTF-8 byte-order mark.
+- `CSVExporter.escapeCsvField(field)` quotes a cell and prefixes an apostrophe to text a spreadsheet would run as a formula; plain numbers are unchanged. Both CSV exports use it.
+- `ExcelExporter.exportTable(headers, rows, sheetName, { fields, bcfDataArray })` returns XLSX content with the title and summary block.
+- `ExcelExporter.requireLibrary()` and `ExcelExporter.writeWorkbook(worksheet, sheetName)` are shared with `export`.
+- `BCFSleuthApp.updateExportControlsVisibility(tabName)` shows Export Options on the Advanced and Configuration tabs only.
+
 ## Usage Instructions
 
 ### Adding JSDoc Comments to Files

@@ -1439,6 +1439,10 @@ class BCFSleuthApp {
     // Enable export buttons (if fields are selected) with safety checks
     this.updateFieldCount();
 
+    // Results open on the Simple tab, which hides the Export Options panel
+    const activeTab = document.querySelector('.tab-button.active')?.dataset.tab;
+    this.updateExportControlsVisibility(activeTab || 'simple');
+
     // Update button text with safety check
     const exportExcelButton = document.getElementById('export-excel');
     if (exportExcelButton) {
@@ -1782,6 +1786,19 @@ class BCFSleuthApp {
   }
 
   /**
+   * Shows the shared Export Options panel only on the tabs that use its field
+   * checkboxes. Configuration needs it because its templates save and apply
+   * those checkboxes. The Simple tab has its own export buttons, so it hides it.
+   * @param {string} tabName - Tab being shown
+   */
+  updateExportControlsVisibility(tabName) {
+    const showOnTab = ['advanced', 'configuration'].includes(tabName);
+    document
+      .getElementById('main-export-controls')
+      ?.classList.toggle('hidden', !showOnTab);
+  }
+
+  /**
    * Enhanced tab switching with Image Viewer support
    * This method handles the logic for switching between tabs
    */
@@ -1801,16 +1818,7 @@ class BCFSleuthApp {
     });
     document.getElementById(`${tabName}-tab`).classList.add('active');
 
-    // Show/hide export controls based on tab. Configuration needs them too: its
-    // templates save and apply the field checkboxes
-    const exportControls = document.getElementById('main-export-controls');
-    if (exportControls) {
-      if (['simple', 'advanced', 'configuration'].includes(tabName)) {
-        exportControls.style.display = 'block';
-      } else {
-        exportControls.style.display = 'none';
-      }
-    }
+    this.updateExportControlsVisibility(tabName);
 
     // Handle tab-specific initialization
     if (tabName === 'advanced' && this.advancedPreview) {

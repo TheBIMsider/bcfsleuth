@@ -202,7 +202,28 @@
                     <option value="100">100 rows</option>
                   </select>
                 </div>
+                <div class="simple-control">
+                  <button
+                    type="button"
+                    id="simple-export-csv"
+                    class="btn btn-secondary btn-sm"
+                    aria-describedby="simple-export-help"
+                    disabled
+                  >
+                    Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    id="simple-export-excel"
+                    class="btn btn-primary btn-sm"
+                    aria-describedby="simple-export-help"
+                    disabled
+                  >
+                    Export Excel
+                  </button>
+                </div>
               </div>
+              <p id="simple-export-help" class="export-help" aria-live="polite"></p>
               <div
                 class="table-container simple-table-wrapper"
                 role="region"
@@ -1341,8 +1362,10 @@
                   <h5><span aria-hidden="true">📋</span> Simple Preview</h5>
                   <p>
                     Shows every topic from all loaded files in a simple table
-                    you can search, sort and page through. Perfect for a quick
-                    overview of your BCF file contents.
+                    you can search, sort and page through. Export CSV and Export
+                    Excel save every matching topic, on all pages, in the order
+                    shown. They add the project name, and the BCF version or
+                    file name when more than one is loaded.
                   </p>
                 </div>
                 <div class="tab-explanation">
@@ -1523,8 +1546,10 @@
                 <div class="faq-item">
                   <h5><span aria-hidden="true">❓</span> Export button is disabled</h5>
                   <p>
-                    You must select at least one field in the Export Options
-                    section before you can download files.
+                    Download CSV and Download Excel need at least one field
+                    checked in the Export Options section. On the Simple Preview,
+                    the export buttons are disabled when the table has no rows,
+                    for example when a search matches nothing.
                   </p>
                 </div>
 
@@ -1549,8 +1574,8 @@
                   <p>
                     Coordinate fields are unchecked by default. To enable them,
                     look for the "Viewpoint Coordinates" section under Export
-                    Options, which is shown below the Simple Preview, Advanced
-                    Preview and Configuration tabs. Not all BCF files contain
+                    Options, which is shown below the Advanced Preview and
+                    Configuration tabs. Not all BCF files contain
                     coordinate data.
                   </p>
                 </div>
