@@ -327,7 +327,11 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 
 **Cell formatting** (`createFormattedCell`): `formatCellByField` picks a formatter (`formatStatusCell`, `formatPriorityCell`, `formatDueDateCell`, `formatCommentTextCell`, `formatCoordinateCell`, `formatDefaultCell`). Formatters return either a finished `{ html }` or partial cell parts; `buildCellHtml` fills in defaults and adds the tooltip attribute. To format a new field, add a case to `formatCellByField`. Coordinate fields are recognised through `CoordinateUtils.COORDINATE_FIELDS`.
 
-**Headers** (`buildAdvancedTableHeaders`): `createHeaderCell` puts a button in each sortable `th`. The click listener is on the `th`, so Enter and Space on the button bubble up to it. `updateSortIndicators` sets the arrow and `aria-sort`, and runs again after the headers are rebuilt.
+**Headers** (`buildAdvancedTableHeaders`): `createHeaderCell` puts a button in each sortable `th`. The click listener is on the `th`, so Enter and Space on the button bubble up to it. `updateSortIndicators` sets the arrow and `aria-sort`, and runs again after the headers are rebuilt. The sorted header is styled from `aria-sort`, on both preview tables.
+
+**Paging** (`groupByTopic`): pages count topics, not rows. `renderAdvancedTable`, `updatePaginationInfo`, `getTotalPages` and `focusExpandButton` all use the groups, so a topic's comment and viewpoint rows stay on its page.
+
+**Pinned columns** (CSS only): the `#` and Title cells are sticky at the left, except on phones. `--pin-index-width` sets the `#` width and the Title offset, and body cells inherit the row background, so give every new row type an opaque background.
 
 **Truncated cells** (`setupTooltips`): runs after every table render. `createTooltip` builds the one shared tooltip and its page-level listeners (Escape, scroll, resize) once; `bindTooltipCell` makes each `[data-full-text]` cell focusable and shows the tooltip on hover, focus or tap. `positionTooltip` keeps it in the window, flips it above the cell when there is no room, and hides it once the cell is scrolled out of view (`isInView`).
 

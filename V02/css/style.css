@@ -59,6 +59,8 @@
   /* Tinted Panels */
   --primary-text: var(--primary);
   --danger-text: #b91c1c;
+  --sort-header-bg: #dbeafe;
+  --sort-header-text: #1d4ed8;
   --info-panel-bg: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
   --editing-panel-bg: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
   --viewpoint-bg: #fef7f0;
@@ -124,6 +126,8 @@
   --border-subtle: #334155;
   --primary-text: #93c5fd;
   --danger-text: #fca5a5;
+  --sort-header-bg: #1e3a5f;
+  --sort-header-text: #bfdbfe;
   --info-panel-bg: linear-gradient(135deg, #0c2a44 0%, #0f3655 100%);
   --editing-panel-bg: linear-gradient(135deg, #451a03 0%, #5c2a06 100%);
   --viewpoint-bg: #2b2118;
@@ -327,41 +331,6 @@ main {
   opacity: 0.5;
   cursor: not-allowed;
   transform: none;
-}
-
-/* Control Buttons */
-.control-btn {
-  padding: var(--space-xs) var(--space-sm);
-  border: 1px solid var(--gray-300);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: 0.75rem;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  margin-left: var(--space-xs);
-}
-
-.control-btn:first-of-type {
-  margin-left: 0;
-}
-
-.control-btn:hover {
-  background: var(--surface-subtle);
-  border-color: var(--primary);
-  color: var(--primary-text);
-  transform: translateY(-1px);
-}
-
-.control-btn:active {
-  transform: translateY(0);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
-}
-
-.control-btn:focus {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
 }
 
 /* 
@@ -675,36 +644,36 @@ tr:last-child td {
 
 /* Data Summary Stats */
 .data-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-md);
-  margin-bottom: var(--space-lg);
-  padding: var(--space-lg);
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-lg);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
 }
 
 .summary-item {
-  text-align: center;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-md);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 999px;
 }
 
 .summary-value {
-  display: block;
-  font-size: 1.5rem;
   font-weight: 700;
   color: var(--primary-text);
-  margin-bottom: var(--space-xs);
 }
 
 .summary-label {
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
   font-weight: 500;
 }
 
 /* Preview Notice */
 .preview-notice {
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
   background: var(--info-panel-bg);
   border: 1px solid #0ea5e9;
   border-radius: var(--radius-lg);
@@ -739,16 +708,18 @@ tr:last-child td {
   cursor: pointer;
 }
 
-/* Advanced Controls */
+/* Advanced Controls: search, expand/collapse and page size, then the filters */
 .advanced-controls {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--space-md);
-  margin-bottom: var(--space-lg);
-  padding: var(--space-lg);
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-lg);
-  align-items: center;
+  margin: var(--space-md) 0;
+}
+
+.advanced-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
 }
 
 .control-group {
@@ -758,16 +729,11 @@ tr:last-child td {
   flex-wrap: wrap;
 }
 
-.control-group:has(.control-btn) {
-  background: var(--bg-primary);
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-}
-
-.control-group:has(.control-btn) label {
-  font-weight: 600;
-  color: var(--text-primary);
+/* Advanced filters put each label above its control */
+.advanced-filters .control-group {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xs);
 }
 
 .control-group label {
@@ -798,29 +764,26 @@ tr:last-child td {
   min-width: 200px;
 }
 
-/* Comments Control Hint */
-.control-hint {
+/* Expand and collapse controls, between search and page size */
+.expand-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--space-xs);
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  font-style: italic;
-  margin-left: var(--space-md);
-  padding-left: var(--space-md);
-  border-left: 1px solid var(--gray-300);
 }
 
-.blue-triangle {
-  color: var(--primary-text);
-  font-size: 0.875rem;
-  font-weight: bold;
+.control-hint {
+  margin-left: var(--space-xs);
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
 
 /* Active Filters */
 .filter-controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-sm);
   margin-bottom: var(--space-md);
 }
@@ -875,6 +838,7 @@ tr:last-child td {
 }
 
 .advanced-table {
+  --pin-index-width: 5rem;
   width: 100%;
   border-collapse: collapse;
   min-width: 800px;
@@ -903,14 +867,14 @@ tr:last-child td {
   background: var(--surface-strong);
 }
 
-.advanced-table th[data-sort] {
-  position: relative;
-}
-
 /* Column-specific widths */
-.advanced-table th:nth-child(1) {
-  min-width: 100px;
-} /* Type + expand */
+.advanced-table th:nth-child(1),
+.advanced-table td:nth-child(1) {
+  box-sizing: border-box;
+  width: var(--pin-index-width);
+  min-width: var(--pin-index-width);
+  max-width: var(--pin-index-width);
+} /* Row number */
 .advanced-table th:nth-child(2) {
   min-width: 200px;
 } /* Title */
@@ -952,20 +916,42 @@ tr:last-child td {
   outline: none;
 }
 
-/* Sort Indicators */
-.sort-indicator {
-  display: inline-block;
-  margin-left: var(--space-xs);
-  opacity: 0.5;
-  font-size: 0.75rem;
-  transition: opacity 0.2s ease, color 0.2s ease;
-  width: 12px;
-  text-align: center;
+/* Sorted column, on both preview tables. The arrow keeps the state readable
+   without colour. */
+.advanced-table th[aria-sort],
+#preview-table th[aria-sort] {
+  background: var(--sort-header-bg);
+  color: var(--sort-header-text);
+  box-shadow: inset 0 -3px 0 var(--sort-header-text);
 }
 
-.sort-indicator.active {
+/* Arrows on other columns stay faint until hover or keyboard focus */
+.sort-indicator {
+  display: inline-block;
+  width: 12px;
+  margin-left: var(--space-xs);
+  font-size: 0.75rem;
+  text-align: center;
+  opacity: 0.25;
+  transition: opacity 0.2s ease;
+}
+
+th:hover .sort-indicator,
+.sort-button:focus-visible .sort-indicator {
+  opacity: 0.8;
+}
+
+/* Touch screens have no hover */
+@media (hover: none) {
+  .sort-indicator {
+    opacity: 0.5;
+  }
+}
+
+th[aria-sort] .sort-indicator {
   opacity: 1;
-  color: var(--primary-text);
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 /* Advanced Table Cells */
@@ -984,6 +970,46 @@ tr:last-child td {
 
 .advanced-table tr:last-child td {
   border-bottom: none;
+}
+
+/* # and Title stay at the left while scrolling sideways. Body cells take the
+   row's background, so scrolled cells do not show through. */
+.table-wrapper {
+  scroll-padding-top: 3.5rem;
+}
+
+.advanced-table th:nth-child(-n + 2),
+.advanced-table td:nth-child(-n + 2):not(.table-empty-cell) {
+  position: sticky;
+  left: 0;
+}
+
+.advanced-table th:nth-child(-n + 2) {
+  z-index: 11;
+}
+
+.advanced-table td:nth-child(-n + 2):not(.table-empty-cell) {
+  z-index: 5;
+  background: inherit;
+}
+
+.advanced-table th:nth-child(2),
+.advanced-table td:nth-child(2):not(.table-empty-cell) {
+  left: var(--pin-index-width);
+}
+
+/* Borders on a row do not follow pinned cells, so the row marker and the
+   divider are drawn inside the cells */
+.advanced-table .row-type-comment td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.advanced-table .row-type-viewpoint td:first-child {
+  box-shadow: inset 3px 0 0 #10b981;
+}
+
+.advanced-table td:nth-child(2) {
+  box-shadow: inset -1px 0 0 var(--border);
 }
 
 /* Simple Preview table */
@@ -1025,6 +1051,17 @@ tr:last-child td {
     max-height: 70vh;
   }
 
+  /* No pinned columns on phones; the header row still stays put */
+  .advanced-table th:nth-child(-n + 2) {
+    position: sticky;
+    left: auto;
+    z-index: 10;
+  }
+
+  .advanced-table td:nth-child(-n + 2):not(.table-empty-cell) {
+    position: static;
+  }
+
   #preview-table th,
   #preview-table td {
     padding: var(--space-sm);
@@ -1044,7 +1081,6 @@ tr:last-child td {
 
 .row-type-comment {
   background: var(--surface-subtle);
-  border-left: 3px solid var(--primary);
   animation: slideIn 0.2s ease-out;
 }
 
@@ -1055,7 +1091,6 @@ tr:last-child td {
 /* ✅ Viewpoint row styling - different shade from comments */
 .row-type-viewpoint {
   background-color: var(--viewpoint-bg);
-  border-left: 3px solid #10b981;
   animation: slideIn 0.2s ease-out;
 }
 
@@ -1767,6 +1802,11 @@ tr.row-type-viewpoint:hover {
   color: var(--text-muted);
 }
 
+/* Keeps the field selection clear of the buttons above it */
+.export-buttons + .export-help {
+  margin-bottom: var(--space-md);
+}
+
 /* 
 ==================================================
   15a SECTION CHECKBOX ENHANCEMENTS
@@ -2448,9 +2488,13 @@ footer a:hover {
   }
 
   /* Advanced Preview Mobile */
-  .advanced-controls {
-    flex-direction: column;
-    align-items: stretch;
+  .expand-controls .btn,
+  .filter-controls .btn {
+    width: auto;
+  }
+
+  .advanced-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .control-group {
@@ -2474,10 +2518,6 @@ footer a:hover {
   .pagination-controls {
     flex-wrap: wrap;
     justify-content: center;
-  }
-
-  .data-summary {
-    grid-template-columns: repeat(2, 1fr);
   }
 
   .preview-tabs {
@@ -2516,20 +2556,7 @@ footer a:hover {
   }
 
   .control-hint {
-    flex-direction: column;
-    text-align: center;
-    margin-left: 0;
-    padding-left: 0;
-    border-left: none;
-    border-top: 1px solid var(--gray-300);
-    padding-top: var(--space-xs);
-    margin-top: var(--space-xs);
     font-size: 0.7rem;
-  }
-
-  .control-btn {
-    font-size: 0.7rem;
-    padding: 4px 8px;
   }
 
   .cell-comment-title {
@@ -2596,10 +2623,6 @@ footer a:hover {
     grid-template-columns: 1fr;
   }
 
-  .data-summary {
-    grid-template-columns: 1fr;
-  }
-
   .advanced-table {
     min-width: 500px;
   }
@@ -2614,15 +2637,19 @@ footer a:hover {
     padding: var(--space-md);
   }
 
-  .control-group:has(.control-btn) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-xs);
+  .advanced-filters {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .control-btn {
-    margin-left: 0;
-    text-align: center;
+  /* The search box gives way so it stays inside the panel */
+  .simple-control {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .simple-control .search-input {
+    width: 100%;
+    min-width: 0;
   }
 
   .control-hint {
@@ -2757,11 +2784,15 @@ footer a:hover {
     --gray-300: #aaaaaa;
     --border: #cccccc;
     --surface-strong: #cccccc;
+    --sort-header-bg: #e0e0ff;
+    --sort-header-text: #0000cc;
   }
 
   /* The values above are for a light page; dark mode needs its own full set */
   :root:where([data-theme='dark']) {
     --primary-text: #9ecbff;
+    --sort-header-bg: #1a1a40;
+    --sort-header-text: #9ecbff;
     --danger-text: #ff9999;
     --text-primary: #ffffff;
     --text-secondary: #eeeeee;
