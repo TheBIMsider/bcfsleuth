@@ -299,12 +299,13 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 
 ### Exporter Structure
 
-`CSVExporter.export` and `ExcelExporter.export` are the only entry points called from `app.js`. Everything else is a small static helper, so each step can be read and changed on its own.
+`app.js` calls `CSVExporter.export` and `ExcelExporter.export` for the hierarchical exports; `SimplePreview` calls `exportTable` on each for its flat table. Everything else is a small static helper, so each step can be read and changed on its own.
 
 **`CSVExporter`** (`js/csv-exporter.js`)
 - `export` validates, calls `collectExportRows`, and joins the CSV text.
 - `collectExportRows` walks files and topics; per topic it adds `buildTopicRow`, then `buildViewpointRows` and `buildCommentRows`.
 - `buildTopicFieldMap` and `buildCameraFieldMap` map field names to values; `extractCameraFields` returns `CoordinateUtils.getCameraFields` for one viewpoint.
+- `escapeCsvField` (both CSV exports) prefixes an apostrophe to text starting with `=`, `+`, `-`, `@`, tab or CR unless it is a plain number, because BCF files are untrusted input. `exportTable` also writes a UTF-8 byte-order mark; `export` does not.
 - `getRowTypeLabel` and `isFieldHiddenForRow` apply the per-row-type field rules (`COMMENT_FIELDS`, `COMMENT_ROW_HIDDEN_FIELDS`, `VIEWPOINT_ROW_FIELDS`).
 
 **`ExcelExporter`** (`js/excel-exporter.js`)
@@ -337,13 +338,15 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 
 `js/simple-preview.js` (`SimplePreview`, loaded before `app.js`) builds the Simple Preview tab: one row per topic across all loaded files.
 
-**Columns** are defined in `SimplePreview.COLUMNS`; `getColumnKeys` picks them from the loaded BCF versions (2.0 has no due date, so it shows Created; a mix of 2.0 and newer shows both). Each row keeps its file name, which is not shown on screen.
+**Columns** are defined in `SimplePreview.COLUMNS`; `getColumnKeys` picks them from the loaded BCF versions (2.0 has no due date, so it shows Created; a mix of 2.0 and newer shows both). Each row keeps its file name, project name and BCF version, which are not shown on screen.
 
 **View**: `render` builds the rows, `applyView` filters them by the search term (over the text of the visible columns) and sorts them, and `renderPage` draws the current page. `getVisibleRows` and `getVisibleColumns` return the filtered, sorted rows (all pages) and the shown columns, for export.
 
+**Export**: `exportAs` (`'csv'` or `'excel'`) builds a table of text with `buildExportTable`: the visible columns, then `EXPORT_COLUMNS` (Project Name always; BCF Version and File when more than one is loaded). Dates use the target exporter's `formatDate`. `CSVExporter.exportTable(headers, rows)` quotes like `export`; `ExcelExporter.exportTable(headers, rows, sheetName, { fields, bcfDataArray })` puts the same title and summary block above the header, taking column widths from the field names. SheetJS writes the widths but not the cell styles. The field checkboxes are not used. `updateExportControls` disables the buttons when the table has no rows.
+
 **Sorting** keeps missing and unreadable values last in both directions. It shares `AdvancedPreview.compareDates` and `compareStrings` and uses `PriorityUtils.compare` for priority. Page buttons come from `AdvancedPreview.getPageList`.
 
-Cells are built with `textContent`, never `innerHTML`. The table height is limited to about five rows (`fitTableHeight`).
+Cells are built with `textContent`, never `innerHTML`. The table height is limited to about five rows, and to 70% of the viewport height (`fitTableHeight`). On phones the Advanced table is capped at 70% too, so that both tables' scrollbars stay on screen.
 
 ### Report Builder Structure
 

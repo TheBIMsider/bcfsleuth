@@ -18,14 +18,7 @@ class ExcelExporter {
       selectedFields = this.getAllFieldNames();
     }
 
-    if (typeof XLSX === 'undefined') {
-      throw new Error(
-        'The Excel library (SheetJS) failed to load. Refresh the page and try again.'
-      );
-    }
-
-    // Create a new workbook
-    const workbook = XLSX.utils.book_new();
+    this.requireLibrary();
 
     // Build the professional Excel structure similar to RFI report
     const worksheetData = this.limitCellLengths(
@@ -38,16 +31,62 @@ class ExcelExporter {
     // Apply professional formatting
     this.formatWorksheet(worksheet, worksheetData.length, selectedFields);
 
-    // Add worksheet to workbook
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'BCF Report');
+    return this.writeWorkbook(worksheet, 'BCF Report');
+  }
 
-    // Generate Excel file
-    const excelBuffer = XLSX.write(workbook, {
-      bookType: 'xlsx',
-      type: 'array',
-    });
+  /**
+   * Writes a flat table under the same title and project summary block as
+   * export(), with no hierarchy or grouping.
+   * @param {string[]} headers - Column headings
+   * @param {Array<Array<string>>} rows - Cell values in heading order
+   * @param {string} sheetName - Worksheet name
+   * @param {Object} report
+   * @param {string[]} report.fields - Field name of each column, for its width
+   * @param {Object[]} report.bcfDataArray - Parsed files holding only the
+   *   exported topics, for the summary block
+   * @returns {ArrayBuffer} XLSX file content
+   */
+  static exportTable(headers, rows, sheetName, { fields, bcfDataArray }) {
+    this.requireLibrary();
 
-    return excelBuffer;
+    // The block builders pad to one column more than the fields they are given
+    const otherColumns = headers.slice(1);
+    const blockRows = [
+      ...this.buildTitleRows(otherColumns),
+      ...this.buildSummaryRows(bcfDataArray, otherColumns),
+    ];
+    const data = this.limitCellLengths([...blockRows, headers, ...rows]);
+    const worksheet = XLSX.utils.aoa_to_sheet(data);
+
+    worksheet['!cols'] = fields.map((field) => this.getColumnWidth(field));
+    this.styleTitleRow(worksheet, 0);
+    this.styleProjectInfoRows(worksheet, blockRows.length);
+    this.styleHeaderRow(worksheet, blockRows.length, otherColumns.length);
+
+    return this.writeWorkbook(worksheet, sheetName);
+  }
+
+  /**
+   * @throws {Error} If SheetJS did not load
+   * @returns {void}
+   */
+  static requireLibrary() {
+    if (typeof XLSX === 'undefined') {
+      throw new Error(
+        'The Excel library (SheetJS) failed to load. Refresh the page and try again.'
+      );
+    }
+  }
+
+  /**
+   * @param {Object} worksheet - SheetJS worksheet
+   * @param {string} sheetName - Worksheet name
+   * @returns {ArrayBuffer} XLSX file with that one sheet
+   */
+  static writeWorkbook(worksheet, sheetName) {
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+    return XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
   }
 
   /**

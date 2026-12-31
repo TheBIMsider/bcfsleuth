@@ -359,16 +359,17 @@
                 information and statistics
               </li>
               <li>
-                <strong>Topic Summary:</strong> See total topics, comments,
-                images, and viewpoints
+                <strong>All Topics:</strong> Every topic from all loaded files,
+                with search, column sorting and 25/50/100 rows per page
               </li>
               <li>
-                <strong>Quick Export:</strong> Use the export button for
-                immediate CSV or Excel download with coordinate options
+                <strong>Quick Export:</strong> <strong>Export CSV</strong> and
+                <strong>Export Excel</strong> above the table save what the
+                table shows (see <a href="#export">Export Options</a>)
               </li>
               <li>
-                <strong>File Information:</strong> Check BCF version and
-                processing details
+                <strong>Small Screens:</strong> On a phone, swipe inside the
+                table to see more columns and rows
               </li>
             </ol>
 
@@ -418,8 +419,8 @@
             <h4>Field Selection (Export Options)</h4>
             <p>
               The field checkboxes are under <strong>Export Options</strong>,
-              shown below the Simple Preview, Advanced Preview and
-              Configuration tabs.
+              shown below the Advanced Preview and Configuration tabs. The
+              Simple Preview has its own export buttons and does not use them.
             </p>
             <ol>
               <li>
@@ -877,7 +878,9 @@
               <h4>Simple Preview</h4>
               <ul>
                 <li>Basic BCF information and topic overview</li>
-                <li>Quick export functionality</li>
+                <li>
+                  Export CSV and Export Excel buttons for the rows in the table
+                </li>
                 <li>Project statistics and summary</li>
               </ul>
             </div>
@@ -940,7 +943,39 @@
           <section id="export">
             <h2>Export Options</h2>
 
+            <h3>Simple Preview Export</h3>
+            <p>
+              <strong>Export CSV</strong> and <strong>Export Excel</strong>,
+              above the Simple Preview table, save what the table shows:
+            </p>
+            <ul>
+              <li>
+                Every topic that matches the search, on all pages, in the
+                current sort order
+              </li>
+              <li>The visible columns, followed by <strong>Project Name</strong></li>
+              <li>
+                <strong>BCF Version</strong> when more than one version is
+                loaded, and <strong>File</strong> when more than one file is
+                loaded
+              </li>
+            </ul>
+            <p>
+              The field checkboxes and preview filters on other tabs do not
+              apply. Files are named with your filename template and listed in
+              the processing history. Dates are written the same way as in the
+              other CSV and Excel exports. The Excel file has the same title and
+              project summary at the top; its topic and comment totals count the
+              exported topics. The buttons are disabled when the table has no
+              rows. The CSV file is UTF-8 with a byte-order mark, so Excel shows
+              accented characters correctly.
+            </p>
+
             <h3>Data Export Formats</h3>
+            <p>
+              The formats below are exported from the Advanced Preview and
+              Configuration tabs. In CSV files, text that starts with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> gets a leading apostrophe, so a spreadsheet does not run it as a formula.
+            </p>
 
             <div class="feature-grid">
               <div class="feature-box">

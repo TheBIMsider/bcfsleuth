@@ -3,31 +3,51 @@
  *
  * Shows every topic from every loaded file. Default columns depend on the
  * loaded BCF versions: BCF 2.0 has no due date, so a 2.0-only load shows
- * Created instead, and a mixed 2.0 + 2.1/3.0 load shows both. The source
- * file name is kept on each row for export but is not shown on screen.
+ * Created instead, and a mixed 2.0 + 2.1/3.0 load shows both.
  *
  * The search box filters on the text shown in the visible columns.
  * Every column sorts. Missing values stay at the bottom in both directions.
  * Rows are paged like the Advanced Preview, and the table scrolls so that
- * about five rows are in view at a time.
+ * about five rows are in view at a time, or fewer on a short screen.
+ *
+ * Export CSV and Export Excel write what the table shows: the search matches on
+ * all pages, in the shown order and columns. They add Project Name, then BCF
+ * Version and File when more than one version or file is loaded. The Export
+ * Options field checkboxes do not apply.
  *
  * Cells are built with textContent, so BCF-derived text is never parsed as HTML.
  *
  * Usage:
  *   const preview = new SimplePreview(app);
  *   preview.render(app.parsedData);
- *   preview.getVisibleRows();     // filtered, sorted rows on all pages (for export)
- *   preview.getVisibleColumns();  // columns currently shown (for export)
+ *   preview.getVisibleRows();     // filtered, sorted rows on all pages
+ *   preview.getVisibleColumns();  // columns currently shown
+ *   preview.exportAs('csv');      // or 'excel'
  */
 class SimplePreview {
-  /** Column definitions; value() returns the raw value for one row */
+  /**
+   * Column definitions; value() returns the raw value for one row. field is the
+   * exporters' field name, where it differs from the key.
+   */
   static COLUMNS = {
     title: { label: 'Title', value: (row) => row.topic.title || 'Untitled' },
     status: { label: 'Status', value: (row) => row.topic.topicStatus || '' },
     priority: { label: 'Priority', value: (row) => row.topic.priority || '' },
     assignedTo: { label: 'Assigned To', value: (row) => row.topic.assignedTo || '' },
     dueDate: { label: 'Due Date', value: (row) => row.topic.dueDate || '', isDate: true },
-    createdDate: { label: 'Created', value: (row) => row.topic.creationDate || '', isDate: true },
+    createdDate: {
+      label: 'Created',
+      field: 'creationDate',
+      value: (row) => row.topic.creationDate || '',
+      isDate: true,
+    },
+  };
+
+  /** Export-only columns, added after the visible ones */
+  static EXPORT_COLUMNS = {
+    projectName: { label: 'Project Name', value: (row) => row.projectName },
+    bcfVersion: { label: 'BCF Version', value: (row) => row.bcfVersion },
+    sourceFile: { label: 'File', value: (row) => row.fileName },
   };
 
   /** Rows in view before the table scrolls */
@@ -38,6 +58,7 @@ class SimplePreview {
    */
   constructor(app) {
     this.app = app;
+    this.files = [];
     this.allRows = [];
     this.rows = [];
     this.columns = [];
@@ -50,7 +71,8 @@ class SimplePreview {
   }
 
   /**
-   * Binds the search box, the page size list, the page buttons and table resizing
+   * Binds the search box, the page size list, the page and export buttons and
+   * table resizing
    * @returns {void}
    */
   setupListeners() {
@@ -72,6 +94,13 @@ class SimplePreview {
       document.getElementById(id)?.addEventListener('click', () => this.goToPage(getPage()));
     }
 
+    document
+      .getElementById('simple-export-csv')
+      ?.addEventListener('click', () => this.exportAs('csv'));
+    document
+      .getElementById('simple-export-excel')
+      ?.addEventListener('click', () => this.exportAs('excel'));
+
     // Row heights are only known once the table is on screen, and change with width
     const table = document.getElementById('preview-table');
     if (table) new ResizeObserver(() => this.fitTableHeight(table)).observe(table);
@@ -85,6 +114,7 @@ class SimplePreview {
     const table = document.getElementById('preview-table');
     if (!table) return;
 
+    this.files = parsedData;
     this.columns = this.getColumnKeys(parsedData);
     this.allRows = this.buildRows(parsedData);
     this.sortKey = null;
@@ -102,6 +132,7 @@ class SimplePreview {
    * @returns {void}
    */
   reset() {
+    this.files = [];
     this.allRows = [];
     this.columns = [];
     this.sortKey = null;
@@ -173,6 +204,127 @@ class SimplePreview {
       ? this.allRows.filter((row) => this.matchesSearch(row))
       : [...this.allRows];
     if (this.sortKey) this.rows.sort((a, b) => this.compareRows(a, b));
+    this.updateExportControls();
+  }
+
+  /**
+   * Enables the export buttons when the table has rows, and says why when not
+   * @returns {void}
+   */
+  updateExportControls() {
+    const hasRows = this.rows.length > 0;
+    for (const id of ['simple-export-csv', 'simple-export-excel']) {
+      const button = document.getElementById(id);
+      if (button) button.disabled = !hasRows;
+    }
+
+    let help = 'Exports every topic listed, on all pages, in the order shown.';
+    if (!this.allRows.length) {
+      help = 'No topics to export.';
+    } else if (!hasRows) {
+      help = 'No matching topics to export. Clear the search to enable export.';
+    }
+    const element = document.getElementById('simple-export-help');
+    // Unchanged text is left alone so screen readers do not repeat it
+    if (element && element.textContent !== help) element.textContent = help;
+  }
+
+  /**
+   * Downloads the shown rows and records the export in the processing history
+   * @param {'csv'|'excel'} format - File type
+   * @returns {void}
+   */
+  exportAs(format) {
+    if (!this.rows.length) return;
+    const label = format === 'csv' ? 'CSV' : 'Excel';
+
+    try {
+      const filename = this.app.generateExportFilename(format === 'csv' ? format : 'xlsx');
+      const columnCount =
+        format === 'csv' ? this.downloadCsv(filename) : this.downloadExcel(filename);
+
+      this.app.addToProcessingHistory(format, columnCount);
+      const count = this.rows.length;
+      this.app.showUserFeedback(
+        `${count} ${count === 1 ? 'topic' : 'topics'} exported to ${filename}`,
+        'success'
+      );
+    } catch (error) {
+      console.error(`Error exporting ${label}:`, error);
+      this.app.showUserFeedback(`Error exporting ${label}: ${error.message}`, 'error');
+    }
+  }
+
+  /**
+   * @param {string} filename - Download name
+   * @returns {number} Number of columns written
+   */
+  downloadCsv(filename) {
+    const { headers, rows } = this.buildExportTable((date) => CSVExporter.formatDate(date));
+    this.app.downloadFile(CSVExporter.exportTable(headers, rows), filename, 'text/csv');
+    return headers.length;
+  }
+
+  /**
+   * @param {string} filename - Download name
+   * @returns {number} Number of columns written
+   */
+  downloadExcel(filename) {
+    const { headers, rows, fields } = this.buildExportTable((date) =>
+      ExcelExporter.formatDate(date)
+    );
+    const exported = new Set(this.rows.map((row) => row.topic));
+    const bcfDataArray = this.files.map((data) => ({
+      ...data,
+      topics: (data.topics || []).filter((topic) => exported.has(topic)),
+    }));
+    const buffer = ExcelExporter.exportTable(headers, rows, 'BCF Report', {
+      fields,
+      bcfDataArray,
+    });
+    this.app.downloadExcelFile(buffer, filename);
+    return headers.length;
+  }
+
+  /** @returns {string[]} Export-only column keys that apply to the loaded files */
+  getExportColumnKeys() {
+    const versions = new Set(this.files.map((data) => this.getBcfVersion(data)));
+    const keys = ['projectName'];
+    if (versions.size > 1) keys.push('bcfVersion');
+    if (this.files.length > 1) keys.push('sourceFile');
+    return keys;
+  }
+
+  /**
+   * The shown rows as a flat table of text, with the export-only columns
+   * @param {function(string): string} formatDate - The exporter's date format
+   * @returns {{headers: string[], fields: string[], rows: string[][]}}
+   */
+  buildExportTable(formatDate) {
+    const columns = [
+      ...this.getVisibleColumns().map((key) => {
+        const def = SimplePreview.COLUMNS[key];
+        return {
+          header: def.label,
+          field: def.field || key,
+          // Dates use the exporter's format; other cells read as on screen
+          getValue: def.isDate
+            ? (row) => formatDate(def.value(row))
+            : (row) => this.getCellText(key, row),
+        };
+      }),
+      ...this.getExportColumnKeys().map((key) => ({
+        header: SimplePreview.EXPORT_COLUMNS[key].label,
+        field: key,
+        getValue: SimplePreview.EXPORT_COLUMNS[key].value,
+      })),
+    ];
+
+    return {
+      headers: columns.map((column) => column.header),
+      fields: columns.map((column) => column.field),
+      rows: this.getVisibleRows().map((row) => columns.map((column) => column.getValue(row))),
+    };
   }
 
   /**
@@ -229,7 +381,8 @@ class SimplePreview {
   }
 
   /**
-   * Limits the table's height to the header and the first rows
+   * Limits the table's height to the header and the first rows, and to 70% of
+   * the screen so that its sideways scrollbar stays in view
    * @param {HTMLTableElement} table - The preview table
    */
   fitTableHeight(table) {
@@ -240,7 +393,8 @@ class SimplePreview {
     const wrapper = table.parentElement;
     const last = rows[Math.min(SimplePreview.ROWS_IN_VIEW, rows.length) - 1];
     const scrollbarAndBorder = wrapper.offsetHeight - wrapper.clientHeight;
-    wrapper.style.maxHeight = `${last.offsetTop + last.offsetHeight + scrollbarAndBorder}px`;
+    const rowsHeight = last.offsetTop + last.offsetHeight + scrollbarAndBorder;
+    wrapper.style.maxHeight = `min(${rowsHeight}px, 70vh)`;
   }
 
   /**
@@ -334,13 +488,16 @@ class SimplePreview {
   /**
    * One row per topic across all files
    * @param {Array<Object>} parsedData - Parsed BCF files
-   * @returns {Array<{topic: Object, fileName: string}>} Rows in file and topic order
+   * @returns {Array<{topic: Object, fileName: string, projectName: string,
+   *   bcfVersion: string}>} Rows in file and topic order
    */
   buildRows(parsedData) {
     return parsedData.flatMap((data) =>
       (data.topics || []).map((topic) => ({
         topic,
         fileName: data.filename || '',
+        projectName: data.project?.name || 'Unknown',
+        bcfVersion: data.version || 'Unknown',
       }))
     );
   }
