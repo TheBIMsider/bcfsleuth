@@ -133,12 +133,16 @@ const pick = await DialogUtils.choose({ title, message, choices: [{ value: 'new'
 
 ### DateUtils (`js/utils/date-utils.js`)
 
-**Purpose**: Shared date formatting and the overdue rule.
+**Purpose**: Shared date formatting, date sorting, the overdue rule and the Due Date filter.
 
 ```javascript
 DateUtils.formatDate(topic.creationDate, { style: 'iso', emptyValue: '' });
 DateUtils.formatDate(topic.creationDate, { style: 'local' }); // on-screen YYYY-MM-DD, local day
 DateUtils.isOverdue(topic.dueDate); // true when due before the start of today
+DateUtils.matchesDueFilter(due, 'this-week'); // Due Date filter, Advanced Preview and Image Viewer
+DateUtils.matchesCalendarPeriod(day, 'last-year'); // whole month or year; null for other choices
+DateUtils.isDueWithinDays(due, 0, 7); // days counted from today, inclusive
+DateUtils.compareDates(a, b, true); // sort order; missing dates last in both directions
 DateUtils.getDateStamp(); // today as YYYY-MM-DD (UTC), for filenames
 DateUtils.sortCommentsByDate(topic.comments); // oldest first, in place
 ```
@@ -348,7 +352,7 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 
 **Export**: `exportAs` (`'csv'` or `'excel'`) builds a table of text with `buildExportTable`: the visible columns, then `EXPORT_COLUMNS` (Project Name always; BCF Version and File when more than one is loaded). Dates use the target exporter's `formatDate`. `CSVExporter.exportTable(headers, rows)` quotes like `export`; `ExcelExporter.exportTable(headers, rows, sheetName, { fields, bcfDataArray })` puts the same title and summary block above the header, taking column widths from the field names. SheetJS writes the widths but not the cell styles. The field checkboxes are not used. `updateExportControls` disables the buttons when the table has no rows.
 
-**Sorting** keeps missing and unreadable values last in both directions. It shares `AdvancedPreview.compareDates` and `compareStrings` and uses `PriorityUtils.compare` for priority. Page buttons come from `AdvancedPreview.getPageList`.
+**Sorting** keeps missing and unreadable values last in both directions. It shares `DateUtils.compareDates` and `AdvancedPreview.compareStrings` and uses `PriorityUtils.compare` for priority. Page buttons come from `AdvancedPreview.getPageList`.
 
 Cells are built with `textContent`, never `innerHTML`. The table height is limited to about five rows, and to 70% of the viewport height (`fitTableHeight`). On phones the Advanced table is capped at 70% too, so that both tables' scrollbars stay on screen.
 
@@ -393,7 +397,7 @@ No method in `V02/js` is over 100 lines. Each original method stays as a short o
 
 **`BCFParser.parseExtensions`**: `extractEnumerationValues(doc, keyword)` replaces four copies of the same loop, one each for status, type, priority and label.
 
-**`AdvancedPreview.applyFilters`**: filters by whole topic: `findMatchingTopics` (`matchesSearch` over `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`) picks the topics to keep with their comment and viewpoint rows, then `isRowVisibleByExpansion`, then `sortRows`, then resets the page and re-renders. `sortRows` orders topic rows only and keeps each topic's child rows under it; it does nothing until a header has been used. It compares through `compareRows` (`compareDates`, `compareNumbers`, `compareStrings`; the date and string comparisons are static and shared with `SimplePreview`), with the field lists in the top-level constants `NUMERIC_SORT_FIELDS` and `DATE_SORT_FIELDS`.
+**`AdvancedPreview.applyFilters`**: filters by whole topic: `findMatchingTopics` (`matchesSearch` over `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`) picks the topics to keep with their comment and viewpoint rows, then `isRowVisibleByExpansion`, then `sortRows`, then resets the page and re-renders. `sortRows` orders topic rows only and keeps each topic's child rows under it; it does nothing until a header has been used. It compares through `compareRows` (`DateUtils.compareDates`, `compareNumbers`, `compareStrings`; the date and string comparisons are static and shared with `SimplePreview`), with the field lists in the top-level constants `NUMERIC_SORT_FIELDS` and `DATE_SORT_FIELDS`.
 
 **`ImageViewer.populateFilterOptions`**: `collectFilterValues` gathers the unique values and `sortByPreferredOrder` applies the status and priority orders (`STATUS_ORDER`, `PRIORITY_ORDER`).
 

@@ -575,7 +575,7 @@ class SimplePreview {
     if (!first || !second) return !first - !second;
 
     return def.isDate
-      ? AdvancedPreview.compareDates(first, second, asc)
+      ? DateUtils.compareDates(first, second, asc)
       : AdvancedPreview.compareStrings(first, second, asc);
   }
 

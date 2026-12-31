@@ -2,6 +2,24 @@
 // Preferred dropdown ordering for the image filters
 const STATUS_ORDER = ['Open', 'In Progress', 'Under Review', 'Closed', 'Rejected'];
 
+// Filter name -> image property, for dropdowns that need an exact match
+const EXACT_FILTER_KEYS = {
+  project: 'projectName',
+  status: 'status',
+  priority: 'priority',
+  assignee: 'assignedTo',
+  author: 'author',
+};
+
+// "Sort by" value -> image property, for the alphabetical sorts
+const TEXT_SORT_KEYS = {
+  title: 'title',
+  project: 'projectName',
+  status: 'status',
+  assignee: 'assignedTo',
+  author: 'author',
+};
+
 class ImageViewer {
   constructor(bcfApp) {
     this.app = bcfApp; // Reference to main BCFSleuthApp
@@ -11,14 +29,15 @@ class ImageViewer {
     this.pageSize = 12; // Images per page
     this.filters = {
       project: '',
-      title: '',
       status: '',
       priority: '',
+      assignee: '',
       author: '',
       created: '',
+      due: '',
       search: '',
     };
-    this.sortBy = 'date'; // date, title, status, author
+    this.sortBy = 'date'; // a value of the #image-sort dropdown
     this.isInitialized = false;
 
     // Lightbox state
@@ -44,11 +63,12 @@ class ImageViewer {
     // Filter controls - Enhanced with all filter types
     const filterControls = {
       'image-project-filter': 'project',
-      'image-title-filter': 'title',
       'image-status-filter': 'status',
       'image-priority-filter': 'priority',
+      'image-assignee-filter': 'assignee',
       'image-author-filter': 'author',
       'image-created-filter': 'created',
+      'image-due-filter': 'due',
     };
 
     // Set up all dropdown filters
@@ -398,6 +418,10 @@ class ImageViewer {
                 author: topic.creationAuthor || 'Unknown',
                 creationDate: topic.creationDate || '',
                 assignedTo: topic.assignedTo || '',
+                dueDate: DateUtils.formatDate(topic.dueDate, {
+                  style: 'local',
+                  emptyValue: '',
+                }),
 
                 // Project data
                 projectName: bcfFile.project.name || 'Unknown Project',
@@ -429,29 +453,28 @@ class ImageViewer {
       Array.from(filterData.projects).sort()
     );
 
-    const sortedTitles = Array.from(filterData.titles)
-      .filter((title) => title && title.trim())
-      .sort();
-    this.updateSelectOptions('image-title-filter', sortedTitles);
-
     this.updateSelectOptions(
       'image-status-filter',
       this.sortByPreferredOrder(Array.from(filterData.statuses), STATUS_ORDER)
     );
 
-    const priorities = Array.from(filterData.priorities).filter(
-      (priority) => priority && priority.trim()
-    );
+    const sortedNonBlank = (values, compare) =>
+      Array.from(values)
+        .filter((value) => value && value.trim())
+        .sort(compare);
     this.updateSelectOptions(
       'image-priority-filter',
-      priorities.sort((a, b) => PriorityUtils.compare(a, b))
+      sortedNonBlank(filterData.priorities, (a, b) =>
+        PriorityUtils.compare(a, b)
+      )
     );
-
+    this.updateSelectOptions(
+      'image-assignee-filter',
+      sortedNonBlank(filterData.assignees)
+    );
     this.updateSelectOptions(
       'image-author-filter',
-      Array.from(filterData.authors)
-        .filter((author) => author && author.trim())
-        .sort()
+      sortedNonBlank(filterData.authors)
     );
 
     // Most recent month first
@@ -463,28 +486,28 @@ class ImageViewer {
 
   /**
    * Collect the unique values for each filter dropdown from all images
-   * @returns {Object} Sets keyed by projects, titles, statuses, priorities,
+   * @returns {Object} Sets keyed by projects, statuses, priorities, assignees,
    *   authors and createdDates (month/year strings)
    */
   collectFilterValues() {
     const filterData = {
       projects: new Set(),
-      titles: new Set(),
       statuses: new Set(),
       priorities: new Set(),
+      assignees: new Set(),
       authors: new Set(),
       createdDates: new Set(),
     };
 
     this.allImages.forEach((image) => {
       filterData.projects.add(image.projectName);
-      filterData.titles.add(image.title);
       filterData.statuses.add(image.status);
       filterData.priorities.add(image.priority);
+      filterData.assignees.add(image.assignedTo);
       filterData.authors.add(image.author);
 
       if (image.creationDate) {
-        const date = new Date(image.creationDate);
+        const date = DateUtils.parseLocal(image.creationDate);
         const monthYear = date.toLocaleDateString('en-US', {
           year: 'numeric',
           month: 'long',
@@ -515,10 +538,10 @@ class ImageViewer {
   }
 
   /**
-   * Rebuild a select's options, keeping the first ("All") option and the
-   * current selection. Always rebuilds, so repeated calls never duplicate.
+   * Rebuild a select's data-driven options, keeping the options written in the
+   * markup and the current selection. Repeated calls never duplicate.
    * @param {string} selectId - ID of the select element
-   * @param {Array<string>} options - Values to list after "All"
+   * @param {Array<string>} options - Values to list after the fixed options
    */
   updateSelectOptions(selectId, options) {
     const select = document.getElementById(selectId);
@@ -526,14 +549,15 @@ class ImageViewer {
 
     const currentValue = select.value;
 
-    const firstOption = select.querySelector('option');
-    select.innerHTML = '';
-    select.appendChild(firstOption); // Re-add "All" option
+    select
+      .querySelectorAll('option[data-generated]')
+      .forEach((option) => option.remove());
 
     options.forEach((option) => {
       const optionElement = document.createElement('option');
       optionElement.value = option;
       optionElement.textContent = option;
+      optionElement.dataset.generated = '';
       select.appendChild(optionElement);
     });
 
@@ -565,28 +589,14 @@ class ImageViewer {
    */
   applyFilters() {
     this.filteredImages = this.allImages.filter((image) => {
-      // Project filter
-      if (this.filters.project && image.projectName !== this.filters.project) {
-        return false;
-      }
+      const mismatch = Object.entries(EXACT_FILTER_KEYS).some(
+        ([filter, key]) =>
+          this.filters[filter] && image[key] !== this.filters[filter]
+      );
+      if (mismatch) return false;
 
-      // Title filter
-      if (this.filters.title && image.title !== this.filters.title) {
-        return false;
-      }
-
-      // Status filter
-      if (this.filters.status && image.status !== this.filters.status) {
-        return false;
-      }
-
-      // Priority filter
-      if (this.filters.priority && image.priority !== this.filters.priority) {
-        return false;
-      }
-
-      // Author filter
-      if (this.filters.author && image.author !== this.filters.author) {
+      // Due date filter
+      if (!DateUtils.matchesDueFilter(image.dueDate, this.filters.due)) {
         return false;
       }
 
@@ -633,7 +643,8 @@ class ImageViewer {
   matchesDateFilter(image, filterValue) {
     if (!image.creationDate) return false;
 
-    const imageDate = new Date(image.creationDate);
+    // A date with no time is that local day, not midnight UTC
+    const imageDate = DateUtils.parseLocal(image.creationDate);
     const today = new Date();
 
     switch (filterValue) {
@@ -657,7 +668,13 @@ class ImageViewer {
         thirtyDaysAgo.setDate(today.getDate() - 30);
         return imageDate >= thirtyDaysAgo && imageDate <= today;
 
-      default:
+      default: {
+        const inPeriod = DateUtils.matchesCalendarPeriod(
+          DateUtils.formatDate(image.creationDate, { style: 'local' }),
+          filterValue
+        );
+        if (inPeriod !== null) return inPeriod;
+
         // Check if it's a month/year format (e.g., "January 2024")
         if (filterValue.includes(' ')) {
           const imageMonthYear = imageDate.toLocaleDateString('en-US', {
@@ -667,6 +684,7 @@ class ImageViewer {
           return imageMonthYear === filterValue;
         }
         return false;
+      }
     }
   }
 
@@ -680,27 +698,22 @@ class ImageViewer {
         return PriorityUtils.compare(a.priority, b.priority, false);
       }
 
-      let aVal, bVal;
-
-      switch (this.sortBy) {
-        case 'title':
-          aVal = a.title.toLowerCase();
-          bVal = b.title.toLowerCase();
-          break;
-        case 'status':
-          aVal = a.status.toLowerCase();
-          bVal = b.status.toLowerCase();
-          break;
-        case 'author':
-          aVal = a.author.toLowerCase();
-          bVal = b.author.toLowerCase();
-          break;
-        case 'date':
-        default:
-          aVal = new Date(a.creationDate || '1970-01-01');
-          bVal = new Date(b.creationDate || '1970-01-01');
-          break;
+      // Topics without a due date or assignee go last
+      if (this.sortBy === 'due') {
+        return DateUtils.compareDates(a.dueDate, b.dueDate, true);
       }
+      if (this.sortBy === 'assignee' && !(a.assignedTo && b.assignedTo)) {
+        return !a.assignedTo - !b.assignedTo;
+      }
+
+      // Anything else sorts by creation date
+      const key = TEXT_SORT_KEYS[this.sortBy];
+      const value = (image) =>
+        key
+          ? image[key].toLowerCase()
+          : new Date(image.creationDate || '1970-01-01');
+      const aVal = value(a);
+      const bVal = value(b);
 
       if (aVal < bVal) return -1;
       if (aVal > bVal) return 1;
@@ -799,6 +812,38 @@ class ImageViewer {
   }
 
   /**
+   * Status, priority, assignee and dates shown under a card's title
+   * @param {Object} image - Image data object
+   * @returns {string} Escaped HTML
+   */
+  buildCardMeta(image) {
+    const toClass = (value) =>
+      this.escapeHtml(
+        String(value)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+      );
+    const field = (label, value) =>
+      `<span class="card-field">${label}: ${this.escapeHtml(value)}</span>`;
+    const priority = image.priority
+      ? `<span class="priority-badge priority-${toClass(
+          image.priority
+        )}">${this.escapeHtml(image.priority)} priority</span>`
+      : field('Priority', PriorityUtils.NOT_SET);
+    const due = this.getDueText(image);
+
+    return [
+      `<span class="card-status status-${toClass(image.status)}">${this.escapeHtml(
+        image.status
+      )}</span>`,
+      priority,
+      field('Assigned To', image.assignedTo || PriorityUtils.NOT_SET),
+      due ? field('Due', due) : '',
+      field('Created', this.formatDisplayDate(image.creationDate)),
+    ].join('');
+  }
+
+  /**
    * Create HTML for a single image card
    */
   createImageCard(image, globalIndex) {
@@ -808,18 +853,6 @@ class ImageViewer {
     const imageUrl = `data:${safeType};base64,${this.escapeHtml(
       image.imageData
     )}`;
-    const statusClass = this.escapeHtml(
-      String(image.status).toLowerCase().replace(/[^a-z0-9]+/g, '-')
-    );
-    const priorityClass = this.escapeHtml(
-      String(image.priority).toLowerCase().replace(/[^a-z0-9]+/g, '-')
-    );
-    const priorityBadge = image.priority
-      ? `<span class="priority-badge priority-${priorityClass}">${this.escapeHtml(
-          image.priority
-        )} priority</span>`
-      : '';
-    const formattedDate = this.formatDisplayDate(image.creationDate);
     // Tells apart the same button on different cards for screen readers
     const imageName = `${this.escapeHtml(image.title)}, viewpoint ${Number(
       image.viewpointIndex
@@ -833,12 +866,7 @@ class ImageViewer {
             ${this.escapeHtml(image.title)}
           </div>
           <div class="card-meta">
-            <span class="card-status status-${statusClass}">${this.escapeHtml(
-      image.status
-    )}</span>
-            ${priorityBadge}
-            <span class="card-author">${this.escapeHtml(image.author)}</span>
-            <span class="card-date">${formattedDate}</span>
+            ${this.buildCardMeta(image)}
           </div>
         </div>
 
@@ -981,8 +1009,10 @@ class ImageViewer {
               <h3 class="lightbox-title" id="lightbox-title">Image Title</h3>
               <div class="lightbox-meta" id="lightbox-meta">
                 <span class="lightbox-status" id="lightbox-status">Status</span>
-                <span class="lightbox-author" id="lightbox-author">Author</span>
-                <span class="lightbox-date" id="lightbox-date">Date</span>
+                <span class="lightbox-field" id="lightbox-priority">Priority</span>
+                <span class="lightbox-field" id="lightbox-assignee">Assigned To</span>
+                <span class="lightbox-field" id="lightbox-due">Due</span>
+                <span class="lightbox-field" id="lightbox-date">Created</span>
               </div>
             </div>
             <button class="lightbox-close" data-action="close" aria-label="Close image viewer" title="Close (Esc)">
@@ -1221,10 +1251,7 @@ class ImageViewer {
       .toLowerCase()
       .replace(/\s+/g, '-')}`;
 
-    document.getElementById('lightbox-author').textContent = image.author;
-    document.getElementById('lightbox-date').textContent = this.formatDisplayDate(
-      image.creationDate
-    );
+    this.updateLightboxMeta(image);
 
     // Update counter
     document.getElementById('lightbox-counter').textContent = `${
@@ -1384,6 +1411,39 @@ class ImageViewer {
   }
 
   /**
+   * Fill the line under the lightbox title, after the status badge
+   * @param {Object} image - Image data object
+   */
+  updateLightboxMeta(image) {
+    const notSet = PriorityUtils.NOT_SET;
+    const due = this.getDueText(image);
+    const dueElement = document.getElementById('lightbox-due');
+    dueElement.hidden = !due;
+    dueElement.textContent = `Due: ${due}`;
+
+    document.getElementById('lightbox-priority').textContent = `Priority: ${
+      image.priority || notSet
+    }`;
+    document.getElementById('lightbox-assignee').textContent = `Assigned To: ${
+      image.assignedTo || notSet
+    }`;
+    document.getElementById('lightbox-date').textContent = `Created: ${
+      this.formatDisplayDate(image.creationDate)
+    }`;
+  }
+
+  /**
+   * Due date as shown in the lightbox
+   * @param {Object} image - Image data object
+   * @returns {string} '' for a BCF 2.0 topic with no due date, as that
+   *   version has no due date field
+   */
+  getDueText(image) {
+    if (image.dueDate) return image.dueDate;
+    return image.bcfVersion === '2.0' ? '' : PriorityUtils.NOT_SET;
+  }
+
+  /**
    * Show or hide the details of the current image inside the lightbox
    */
   toggleImageInfo() {
@@ -1416,7 +1476,9 @@ class ImageViewer {
     DetailsPanel.render(panel, [
       ['Topic', image.title],
       ['Status', image.status],
-      ['Priority', image.priority],
+      ['Priority', image.priority || PriorityUtils.NOT_SET],
+      ['Assigned To', image.assignedTo || PriorityUtils.NOT_SET],
+      ['Due', this.getDueText(image)],
       ['Author', image.author],
       ['Created', this.formatDisplayDate(image.creationDate)],
       ['Project', image.projectName],

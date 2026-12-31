@@ -362,6 +362,11 @@
                       <option value="overdue">Overdue</option>
                       <option value="this-week">This Week</option>
                       <option value="next-week">Next Week</option>
+                      <option value="next-month">Next Month</option>
+                      <option value="last-month">Last Month</option>
+                      <option value="last-year">Last Year</option>
+                      <option value="two-years-ago">2 Years Ago</option>
+                      <option value="three-years-ago">3 Years Ago</option>
                       <option value="no-due-date">No Due Date</option>
                     </select>
                   </div>
@@ -487,105 +492,121 @@
             aria-labelledby="image-viewer-tab-button"
           >
           <div class="image-viewer-content">
-            <!-- Image Viewer Header -->
-            <div class="image-viewer-header">
-              <div class="viewer-title">
-                <h3>BCF Image Gallery</h3>
-                <p class="viewer-description">
-                  View images and viewpoints from your BCF files
-                </p>
-              </div>
-              <div class="viewer-stats" id="image-viewer-stats">
-                <div class="stat-item">
-                  <span class="stat-value" id="total-images">0</span>
-                  <span class="stat-label">Images</span>
+            <div class="simple-preview image-gallery-panel">
+              <h3>BCF Image Gallery</h3>
+
+              <!-- Image Viewer Controls -->
+              <div class="image-viewer-controls">
+                <div class="control-group">
+                  <label for="image-project-filter">Project:</label>
+                  <select id="image-project-filter" class="control-input">
+                    <option value="">All Projects</option>
+                    <!-- Options will be populated dynamically -->
+                  </select>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-value" id="total-topics-with-images"
-                    >0</span
-                  >
-                  <span class="stat-label">Topics with Images</span>
+
+                <div class="control-group">
+                  <label for="image-status-filter">Status:</label>
+                  <select id="image-status-filter" class="control-input">
+                    <option value="">All Statuses</option>
+                    <!-- Options will be populated dynamically -->
+                  </select>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-value" id="unique-projects-images">0</span>
-                  <span class="stat-label">Projects</span>
+
+                <div class="control-group">
+                  <label for="image-priority-filter">Priority:</label>
+                  <select id="image-priority-filter" class="control-input">
+                    <option value="">All Priorities</option>
+                    <!-- Options will be populated dynamically -->
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="image-assignee-filter">Assigned To:</label>
+                  <select id="image-assignee-filter" class="control-input">
+                    <option value="">All Assignees</option>
+                    <!-- Options will be populated dynamically -->
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="image-author-filter">Author:</label>
+                  <select id="image-author-filter" class="control-input">
+                    <option value="">All Authors</option>
+                    <!-- Options will be populated dynamically -->
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="image-created-filter">Created:</label>
+                  <select id="image-created-filter" class="control-input">
+                    <option value="">All Dates</option>
+                    <option value="today">Today</option>
+                    <option value="this-week">This Week</option>
+                    <option value="this-month">This Month</option>
+                    <option value="last-30-days">Last 30 Days</option>
+                    <option value="last-month">Last Month</option>
+                    <option value="last-year">Last Year</option>
+                    <option value="two-years-ago">2 Years Ago</option>
+                    <option value="three-years-ago">3 Years Ago</option>
+                    <!-- More options will be populated dynamically -->
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="image-due-filter">Due Date:</label>
+                  <select id="image-due-filter" class="control-input">
+                    <option value="">All Dates</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="this-week">This Week</option>
+                    <option value="next-week">Next Week</option>
+                    <option value="next-month">Next Month</option>
+                    <option value="last-month">Last Month</option>
+                    <option value="last-year">Last Year</option>
+                    <option value="two-years-ago">2 Years Ago</option>
+                    <option value="three-years-ago">3 Years Ago</option>
+                    <option value="no-due-date">No Due Date</option>
+                  </select>
+                </div>
+
+                <div class="control-group image-search-group">
+                  <label for="image-search">Search:</label>
+                  <input
+                    type="text"
+                    id="image-search"
+                    class="control-input search-input"
+                    placeholder="Search topic titles..."
+                  />
+                </div>
+
+                <div class="control-group">
+                  <label for="image-sort">Sort by:</label>
+                  <select id="image-sort" class="control-input">
+                    <option value="title">Title</option>
+                    <option value="project">Project</option>
+                    <option value="status">Status</option>
+                    <option value="priority">Priority</option>
+                    <option value="assignee">Assigned To</option>
+                    <option value="author">Author</option>
+                    <option value="date" selected>Creation Date</option>
+                    <option value="due">Due Date</option>
+                  </select>
                 </div>
               </div>
-            </div>
 
-            <!-- Image Viewer Controls -->
-            <div class="image-viewer-controls">
-              <div class="control-group">
-                <label for="image-project-filter">Project:</label>
-                <select id="image-project-filter" class="control-input">
-                  <option value="">All Projects</option>
-                  <!-- Options will be populated dynamically -->
-                </select>
-              </div>
-
-              <div class="control-group">
-                <label for="image-title-filter">Title:</label>
-                <select id="image-title-filter" class="control-input">
-                  <option value="">All Titles</option>
-                  <!-- Options will be populated dynamically -->
-                </select>
-              </div>
-
-              <div class="control-group">
-                <label for="image-status-filter">Status:</label>
-                <select id="image-status-filter" class="control-input">
-                  <option value="">All Statuses</option>
-                  <!-- Options will be populated dynamically -->
-                </select>
-              </div>
-
-              <div class="control-group">
-                <label for="image-priority-filter">Priority:</label>
-                <select id="image-priority-filter" class="control-input">
-                  <option value="">All Priorities</option>
-                  <!-- Options will be populated dynamically -->
-                </select>
-              </div>
-
-              <div class="control-group">
-                <label for="image-author-filter">Author:</label>
-                <select id="image-author-filter" class="control-input">
-                  <option value="">All Authors</option>
-                  <!-- Options will be populated dynamically -->
-                </select>
-              </div>
-
-              <div class="control-group">
-                <label for="image-created-filter">Created:</label>
-                <select id="image-created-filter" class="control-input">
-                  <option value="">All Dates</option>
-                  <option value="today">Today</option>
-                  <option value="this-week">This Week</option>
-                  <option value="this-month">This Month</option>
-                  <option value="last-30-days">Last 30 Days</option>
-                  <!-- More options will be populated dynamically -->
-                </select>
-              </div>
-
-              <div class="control-group">
-                <label for="image-search">Search:</label>
-                <input
-                  type="text"
-                  id="image-search"
-                  class="control-input search-input"
-                  placeholder="Search topic titles..."
-                />
-              </div>
-
-              <div class="control-group">
-                <label for="image-sort">Sort by:</label>
-                <select id="image-sort" class="control-input">
-                  <option value="title">Topic Title</option>
-                  <option value="date" selected>Creation Date</option>
-                  <option value="status">Status</option>
-                  <option value="priority">Priority</option>
-                  <option value="author">Author</option>
-                </select>
+              <div class="data-summary" id="image-viewer-stats">
+                <div class="summary-item">
+                  <span class="summary-value" id="total-images">0</span>
+                  <span class="summary-label">Images</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-value" id="total-topics-with-images">0</span>
+                  <span class="summary-label">Topics with Images</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-value" id="unique-projects-images">0</span>
+                  <span class="summary-label">Projects</span>
+                </div>
               </div>
             </div>
 
@@ -1654,7 +1675,7 @@
               <span class="lightbox-author" id="chart-lightbox-data-count"
                 >Data Count</span
               >
-              <span class="lightbox-date" id="chart-lightbox-filters"
+              <span class="lightbox-field" id="chart-lightbox-filters"
                 >Filters Applied</span
               >
             </div>
