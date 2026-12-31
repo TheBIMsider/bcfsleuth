@@ -8,6 +8,7 @@
  * - Base64 image data to byte array conversion
  * - Saving a docx Document as a file download
  * - Centered image paragraphs with an "[Image not available]" fallback
+ * - Document sections with page numbers
  *
  * Usage:
  *   WordUtils.createTextParagraph('Title', { bold: true, size: 32 }, { spacing: { after: 400 } });
@@ -124,6 +125,38 @@ class WordUtils {
   }
 
   /**
+   * A document section with a centered page number in the footer of every page
+   * except the first, which is the cover
+   * @param {Array} children - Section content
+   * @returns {Object} - Section for the docx Document "sections" list
+   */
+  static createNumberedSection(children) {
+    const { Footer, Paragraph, TextRun, PageNumber, AlignmentType } =
+      window.docx;
+
+    return {
+      properties: { titlePage: true },
+      footers: {
+        default: new Footer({
+          children: [
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              children: [
+                new TextRun({
+                  children: ['Page ', PageNumber.CURRENT],
+                  size: 18,
+                  color: '64748b',
+                }),
+              ],
+            }),
+          ],
+        }),
+      },
+      children,
+    };
+  }
+
+  /**
    * Create a paragraph holding a single text run
    * @param {string} text - Run text
    * @param {Object} [runOptions] - Extra TextRun options (bold, size, color, ...)
@@ -163,13 +196,15 @@ class WordUtils {
    * @param {{width: number, height: number}} size - Image size in the document
    * @param {Object|null} [spacing] - Paragraph spacing, omitted when null
    * @param {string} [context] - Where the image is going, used in the warning message
+   * @param {Object} [paragraphOptions] - Extra Paragraph options (keepNext, ...)
    * @returns {Paragraph} - docx Paragraph
    */
   static createImageParagraphWithFallback(
     image,
     size,
     spacing = null,
-    context = 'Word document'
+    context = 'Word document',
+    paragraphOptions = {}
   ) {
     const { Paragraph, TextRun, ImageRun, AlignmentType } = window.docx;
     const spacingOptions = spacing ? { spacing } : {};
@@ -194,6 +229,7 @@ class WordUtils {
         ],
         alignment: AlignmentType.CENTER,
         ...spacingOptions,
+        ...paragraphOptions,
       });
     } catch (error) {
       console.warn(`Error adding image to ${context}:`, error);
@@ -208,6 +244,7 @@ class WordUtils {
         ],
         alignment: AlignmentType.CENTER,
         ...spacingOptions,
+        ...paragraphOptions,
       });
     }
   }

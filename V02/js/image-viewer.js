@@ -1,5 +1,22 @@
 // BCFSleuth Image Viewer - Version 2.3.0
 // Preferred dropdown ordering for the image filters
+// Layouts built, in this order, by the "All 3 Reports" choice
+const REPORT_LAYOUTS = ['grid', 'detailed', 'summary'];
+// Cover page titles ("BCF ..."), shared by PDF and Word
+const COVER_TITLES = {
+  grid: 'Image Grid',
+  detailed: 'Detailed Report',
+  summary: 'Executive Summary',
+};
+// Report fields printed under each Summary image
+const SUMMARY_FIELD_LABELS = [
+  'Status:',
+  'Priority:',
+  'Assigned To:',
+  'Due:',
+  'Created:',
+  'Author:',
+];
 const STATUS_ORDER = ['Open', 'In Progress', 'Under Review', 'Closed', 'Rejected'];
 
 // Filter name -> image property, for dropdowns that need an exact match
@@ -432,6 +449,7 @@ class ImageViewer {
                 isOverdue: this.isOverdue(topic.dueDate),
                 hasComments: topic.comments && topic.comments.length > 0,
                 commentsCount: topic.comments ? topic.comments.length : 0,
+                comments: topic.comments || [],
               });
             }
           });
@@ -905,15 +923,7 @@ class ImageViewer {
 
   // Utility methods and lightbox functionality will be added in the next step
 
-  /** Date as printed in the PDF and Word reports */
-  formatDate(dateString) {
-    return DateUtils.formatDate(dateString, {
-      emptyValue: 'Unknown Date',
-      errorValue: 'Invalid Date',
-    });
-  }
-
-  /** Date as shown on screen: cards, lightbox and details */
+  /** Date as shown on the cards, in the lightbox and details, and in reports */
   formatDisplayDate(dateString) {
     return DateUtils.formatDate(dateString, {
       style: 'local',
@@ -2012,6 +2022,7 @@ class ImageViewer {
       return; // User cancelled
     }
 
+    const layouts = layout === 'all' ? REPORT_LAYOUTS : [layout];
     const run = this.beginDownloadRun();
     try {
       // Show progress
@@ -2020,36 +2031,17 @@ class ImageViewer {
         this.filteredImages.length,
         'Generating PDF report...'
       );
-      await this.checkpoint(run, 50); // let the overlay paint
 
-      // Generate PDF based on chosen layout
-      let pdf;
-      switch (layout) {
-        case 'grid':
-          pdf = await this.generateGridPDFReport(run);
-          break;
-        case 'detailed':
-          pdf = await this.generateDetailedPDFReport(run);
-          break;
-        case 'summary':
-          pdf = await this.generateSummaryPDFReport(run);
-          break;
-        default:
-          throw new Error('Invalid layout choice');
+      const filenames = [];
+      for (const name of layouts) {
+        // Lets the overlay paint, and spaces out consecutive downloads
+        await this.checkpoint(run, filenames.length ? 500 : 50);
+        filenames.push(await this.savePDFReport(name, run));
       }
-
-      // Generate filename and download
-      const filename = PDFUtils.generatePDFFilename(
-        this.getCommonProjectName(),
-        layout,
-        DateUtils.getDateStamp()
-      );
-      await this.checkpoint(run, 20); // last chance to cancel before saving
-      pdf.save(filename);
 
       // Hide progress and show success
       this.hideDownloadProgress();
-      this.app.showUserFeedback(`PDF report generated: ${filename}`, 'success');
+      this.showReportsGenerated('PDF report', filenames);
     } catch (error) {
       if (run.cancelled) {
         return;
@@ -2058,6 +2050,47 @@ class ImageViewer {
       this.hideDownloadProgress();
       this.app.showUserFeedback('Error generating PDF report: ' + error.message, 'error');
     }
+  }
+
+  /**
+   * Build one PDF layout and download it
+   * @param {string} layout - 'grid', 'detailed' or 'summary'
+   * @param {{cancelled: boolean}} run - Token from beginDownloadRun()
+   * @returns {Promise<string>} - Name of the saved file
+   * @throws {Error} - If the layout is not recognized or the run was cancelled
+   */
+  async savePDFReport(layout, run) {
+    const builders = {
+      grid: () => this.generateGridPDFReport(run),
+      detailed: () => this.generateDetailedPDFReport(run),
+      summary: () => this.generateSummaryPDFReport(run),
+    };
+    if (!builders[layout]) {
+      throw new Error('Invalid layout choice');
+    }
+    const pdf = await builders[layout]();
+
+    const filename = PDFUtils.generatePDFFilename(
+      this.getCommonProjectName(),
+      layout,
+      DateUtils.getDateStamp()
+    );
+    await this.checkpoint(run, 20); // last chance to cancel before saving
+    pdf.save(filename);
+    return filename;
+  }
+
+  /**
+   * Success message naming the file, or the number of files for "All 3"
+   * @param {string} kind - 'PDF report' or 'Word document'
+   * @param {string[]} filenames - Saved files
+   */
+  showReportsGenerated(kind, filenames) {
+    const what =
+      filenames.length > 1
+        ? `${filenames.length} ${kind}s generated`
+        : `${kind} generated: ${filenames[0]}`;
+    this.app.showUserFeedback(what, 'success');
   }
 
   /**
@@ -2081,6 +2114,7 @@ class ImageViewer {
       return; // User cancelled
     }
 
+    const layouts = layout === 'all' ? REPORT_LAYOUTS : [layout];
     const run = this.beginDownloadRun();
     try {
       // Show progress
@@ -2089,22 +2123,20 @@ class ImageViewer {
         this.filteredImages.length,
         'Generating Word document...'
       );
-      await this.checkpoint(run, 50); // let the overlay paint
 
-      // Generate Word document based on chosen layout
-      const wordDoc = await this.generateWordDocumentForLayout(layout, run);
-
-      // Generate filename and download
-      const filename = this.generateWordFilename(layout);
-      await this.checkpoint(run, 20); // last chance to cancel before packing
-      await WordUtils.downloadDocument(wordDoc, filename, run);
-      if (run.cancelled) {
-        return;
+      const filenames = [];
+      for (const name of layouts) {
+        // Lets the overlay paint, and spaces out consecutive downloads
+        await this.checkpoint(run, filenames.length ? 500 : 50);
+        filenames.push(await this.saveWordReport(name, run));
+        if (run.cancelled) {
+          return;
+        }
       }
 
       // Hide progress and show success
       this.hideDownloadProgress();
-      this.app.showUserFeedback(`Word document generated: ${filename}`, 'success');
+      this.showReportsGenerated('Word document', filenames);
     } catch (error) {
       if (run.cancelled) {
         return;
@@ -2113,6 +2145,21 @@ class ImageViewer {
       this.hideDownloadProgress();
       this.app.showUserFeedback('Error generating Word document: ' + error.message, 'error');
     }
+  }
+
+  /**
+   * Build one Word layout and download it
+   * @param {string} layout - 'grid', 'detailed' or 'summary'
+   * @param {{cancelled: boolean}} run - Token from beginDownloadRun()
+   * @returns {Promise<string>} - Name of the file
+   * @throws {Error} - If the layout is not recognized or the run was cancelled
+   */
+  async saveWordReport(layout, run) {
+    const wordDoc = await this.generateWordDocumentForLayout(layout, run);
+    const filename = this.generateWordFilename(layout);
+    await this.checkpoint(run, 20); // last chance to cancel before packing
+    await WordUtils.downloadDocument(wordDoc, filename, run);
+    return filename;
   }
 
   /**
@@ -2171,6 +2218,12 @@ class ImageViewer {
               <h3>Executive Summary</h3>
               <p>Cover page with statistics plus streamlined image presentation.</p>
               <div class="pdf-option-details">Best for: Management presentations</div>
+            </div>
+            <div class="pdf-layout-option" data-layout="all">
+              <div class="pdf-option-icon" aria-hidden="true">📚</div>
+              <h3>All 3 Reports</h3>
+              <p>Grid, Detailed and Summary, downloaded as three separate files.</p>
+              <div class="pdf-option-details">Best for: Getting every format at once</div>
             </div>
           </div>
 
@@ -2309,10 +2362,7 @@ class ImageViewer {
       description: `Generated by BCFSleuth - ${this.filteredImages.length} images`,
       creator: 'BCFSleuth',
       sections: [
-        {
-          properties: {},
-          children: await this.createWordGridContent(run),
-        },
+        WordUtils.createNumberedSection(await this.createWordGridContent(run)),
       ],
     });
 
@@ -2341,10 +2391,7 @@ class ImageViewer {
       description: `Generated by BCFSleuth - ${this.filteredImages.length} images`,
       creator: 'BCFSleuth',
       sections: [
-        {
-          properties: {},
-          children: await this.createWordDetailedContent(run),
-        },
+        WordUtils.createNumberedSection(await this.createWordDetailedContent(run)),
       ],
     });
 
@@ -2376,10 +2423,7 @@ class ImageViewer {
       description: `Generated by BCFSleuth - ${this.filteredImages.length} images`,
       creator: 'BCFSleuth',
       sections: [
-        {
-          properties: {},
-          children: await this.createWordSummaryContent(run),
-        },
+        WordUtils.createNumberedSection(await this.createWordSummaryContent(run)),
       ],
     });
 
@@ -2391,48 +2435,17 @@ class ImageViewer {
    * @returns {Array} - Array of Word document elements
    */
   async createWordGridContent(run) {
+    const { HeadingLevel } = window.docx;
+
     return [
-      ...this.buildGridWordHeader(),
+      ...this.buildWordCover('grid'),
+      WordUtils.createTextParagraph(
+        'Image Grid',
+        { bold: true, size: 24 },
+        { heading: HeadingLevel.HEADING_1, pageBreakBefore: true }
+      ),
       await this.buildWordGridTable(run),
     ];
-  }
-
-  /**
-   * Build the title block for the grid layout, ending with a spacer paragraph
-   * @returns {Array} - Title, project, generated-info and spacer paragraphs
-   */
-  buildGridWordHeader() {
-    const { Paragraph, AlignmentType, HeadingLevel } = window.docx;
-
-    return [
-      WordUtils.createTextParagraph(
-        `BCF Image Grid Report`,
-        { bold: true, size: 32 },
-        { heading: HeadingLevel.TITLE, alignment: AlignmentType.CENTER }
-      ),
-      WordUtils.createTextParagraph(
-        `Project: ${this.getCommonProjectName()}`,
-        { size: 24 },
-        { alignment: AlignmentType.CENTER }
-      ),
-      WordUtils.createTextParagraph(
-        this.getWordGeneratedInfo(),
-        { size: 20 },
-        { alignment: AlignmentType.CENTER }
-      ),
-      // Add spacing
-      new Paragraph({ text: '' }),
-    ];
-  }
-
-  /**
-   * Get the "Generated: date | Total Images: n" line used in Word report headers
-   * @returns {string} - Info line
-   */
-  getWordGeneratedInfo() {
-    return `Generated: ${new Date().toLocaleDateString()} | Total Images: ${
-      this.filteredImages.length
-    }`;
   }
 
   /**
@@ -2500,6 +2513,23 @@ class ImageViewer {
   }
 
   /**
+   * Grid caption line: status, priority, assignee and due date, values only.
+   * No due value for a BCF 2.0 topic without one.
+   * @param {Object} image - Image data
+   * @returns {string}
+   */
+  getGridCaption(image) {
+    return [
+      image.status || 'Unknown',
+      image.priority || PriorityUtils.NOT_SET,
+      image.assignedTo || PriorityUtils.NOT_SET,
+      this.getDueText(image),
+    ]
+      .filter(Boolean)
+      .join(' | ');
+  }
+
+  /**
    * Create Word image cell content for grid layout
    * Updated for docx 9 API with improved image handling
    * @param {Object} image - Image data
@@ -2512,7 +2542,7 @@ class ImageViewer {
       WordUtils.createImageParagraphWithFallback(
         image,
         { width: 200, height: 150 },
-        null,
+        { before: 120 }, // keeps the picture off the table border
         'Word cell'
       ),
       // Add image metadata with enhanced styling
@@ -2525,7 +2555,7 @@ class ImageViewer {
         }
       ),
       WordUtils.createTextParagraph(
-        [image.status, image.priority, image.author].filter(Boolean).join(' | '),
+        this.getGridCaption(image),
         { size: 16, color: '64748b' }, // Secondary gray color
         { alignment: AlignmentType.CENTER, spacing: { after: 200 } }
       ),
@@ -2538,7 +2568,7 @@ class ImageViewer {
    * @returns {Array} - Array of Word document elements
    */
   async createWordDetailedContent(run) {
-    const elements = this.buildDetailedWordHeader();
+    const elements = this.buildWordCover('detailed');
 
     // Add each image as a separate section
     for (let i = 0; i < this.filteredImages.length; i++) {
@@ -2558,38 +2588,7 @@ class ImageViewer {
   }
 
   /**
-   * Build the title block for the detailed layout
-   * @returns {Array} - Title, project and generated-info paragraphs
-   */
-  buildDetailedWordHeader() {
-    const { AlignmentType, HeadingLevel } = window.docx;
-
-    return [
-      WordUtils.createTextParagraph(
-        `BCF Detailed Image Report`,
-        { bold: true, size: 32, color: '2563eb' },
-        {
-          heading: HeadingLevel.TITLE,
-          alignment: AlignmentType.CENTER,
-          spacing: { after: 400 },
-        }
-      ),
-      WordUtils.createTextParagraph(
-        `Project: ${this.getCommonProjectName()}`,
-        { size: 24, color: '475569' },
-        { alignment: AlignmentType.CENTER, spacing: { after: 200 } }
-      ),
-      WordUtils.createTextParagraph(
-        this.getWordGeneratedInfo(),
-        { size: 20, color: '64748b' },
-        { alignment: AlignmentType.CENTER, spacing: { after: 600 } }
-      ),
-    ];
-  }
-
-  /**
-   * Build one image's section for the detailed layout: page break (except for the
-   * first image), numbered title, image, and topic details
+   * Build one image's section for the detailed layout: page break, numbered title, image, and topic details
    * @param {Object} image - Image data
    * @param {number} index - Zero-based position of the image in the report
    * @returns {Array} - Word document elements for this image
@@ -2598,14 +2597,12 @@ class ImageViewer {
     const { Paragraph, PageBreak, HeadingLevel } = window.docx;
     const elements = [];
 
-    // Add page break (except for first image)
-    if (index > 0) {
-      elements.push(
-        new Paragraph({
-          children: [new PageBreak()],
-        })
-      );
-    }
+    // Each image starts its own page, after the cover
+    elements.push(
+      new Paragraph({
+        children: [new PageBreak()],
+      })
+    );
 
     // Add image title
     elements.push(
@@ -2635,6 +2632,7 @@ class ImageViewer {
       )
     );
     elements.push(...this.buildDetailedMetadataParagraphs(image));
+    elements.push(...this.buildWordCommentParagraphs(image));
 
     // Add spacing before next section
     elements.push(
@@ -2645,23 +2643,14 @@ class ImageViewer {
   }
 
   /**
-   * Build the status/priority/author/date/project/description lines for an image
+   * Build one Word paragraph per detail field for an image
    * @param {Object} image - Image data
    * @returns {Array} - One paragraph per detail line
    */
   buildDetailedMetadataParagraphs(image) {
-    const metadata = [
-      `Status: ${image.status}`,
-      image.priority && `Priority: ${image.priority}`,
-      `Author: ${image.author}`,
-      `Created: ${this.formatDate(image.creationDate)}`,
-      `Project: ${image.projectName}`,
-      `Description: ${image.description || 'No description available'}`,
-    ];
-
-    return metadata.filter(Boolean).map((item) =>
+    return this.getReportFields(image).map(({ label, value }) =>
       WordUtils.createTextParagraph(
-        item,
+        `${label} ${value}`,
         { size: 20, color: '1f2937' },
         { spacing: { after: 100 } }
       )
@@ -2669,68 +2658,184 @@ class ImageViewer {
   }
 
   /**
-   * Create Word document content for summary layout
+   * Create Word document content for summary layout: cover page, then two
+   * images per page with their key fields.
    * @returns {Array} - Array of Word document elements
    */
   async createWordSummaryContent(run) {
-    const { Paragraph, HeadingLevel } = window.docx;
+    const elements = this.buildWordCover('summary');
+    const total = this.filteredImages.length;
 
-    const elements = this.buildSummaryWordStatistics();
+    for (let i = 0; i < total; i++) {
+      await this.checkpoint(run);
+      this.updateDownloadProgress(i + 1, total, 'Creating summary pages...');
 
-    // Add page break
-    elements.push(new Paragraph({ pageBreakBefore: true }));
-
-    // Add images in summary format (same table as the grid layout)
-    elements.push(
-      WordUtils.createTextParagraph(
-        'Image Overview',
-        { bold: true, size: 24 },
-        { heading: HeadingLevel.HEADING_1 }
-      )
-    );
-    elements.push(await this.buildWordGridTable(run));
+      if (i % 2 === 0) {
+        elements.push(this.buildSummaryWordPageHeader(i, total));
+      }
+      elements.push(
+        ...(await this.buildSummaryWordImageSection(this.filteredImages[i]))
+      );
+    }
 
     return elements;
   }
 
   /**
-   * Build the cover title and "Project Statistics" section for the summary layout
-   * @returns {Array} - Title, statistics heading and one paragraph per statistic
+   * "Images 1-2" heading that starts each summary page
+   * @param {number} index - Index of the first image on the page
+   * @param {number} total - Number of images in the report
+   * @returns {Paragraph} - docx Paragraph
    */
-  buildSummaryWordStatistics() {
-    const { AlignmentType, HeadingLevel } = window.docx;
+  buildSummaryWordPageHeader(index, total) {
+    const { HeadingLevel } = window.docx;
 
-    const elements = [
+    return WordUtils.createTextParagraph(
+      index + 1 < total ? `Images ${index + 1}-${index + 2}` : `Image ${index + 1}`,
+      { bold: true, size: 24 },
+      { heading: HeadingLevel.HEADING_1, pageBreakBefore: true, keepNext: true }
+    );
+  }
+
+  /**
+   * Title, picture and key fields of one summary image. The title and picture
+   * are kept with what follows, so a caption stays with its image.
+   * @param {Object} image - Image data
+   * @returns {Promise<Array>} - docx Paragraphs
+   */
+  async buildSummaryWordImageSection(image) {
+    const { HeadingLevel } = window.docx;
+    const fitted = await this.loadPDFImageDimensions(
+      image.imageType,
+      image.imageData,
+      520,
+      260
+    );
+    const size = {
+      width: Math.round(fitted.width),
+      height: Math.round(fitted.height),
+    };
+    const fields = this.getReportFields(image)
+      .filter(({ label }) => SUMMARY_FIELD_LABELS.includes(label))
+      .map(({ label, value }) => `${label} ${value}`)
+      .join('  |  ');
+
+    return [
       WordUtils.createTextParagraph(
-        `BCF Executive Summary`,
-        { bold: true, size: 32 },
-        { heading: HeadingLevel.TITLE, alignment: AlignmentType.CENTER }
+        image.title || 'Untitled',
+        { bold: true, size: 22, color: '2563eb' },
+        {
+          heading: HeadingLevel.HEADING_2,
+          keepNext: true,
+          spacing: { before: 120, after: 80 },
+        }
+      ),
+      WordUtils.createImageParagraphWithFallback(
+        image,
+        size,
+        { after: 80 },
+        'Word document',
+        { keepNext: true }
+      ),
+      WordUtils.createTextParagraph(
+        fields,
+        { size: 18, color: '374151' },
+        { keepLines: true, spacing: { after: 80 } }
       ),
     ];
-
-    const stats = this.calculateImageStatistics();
-    elements.push(
-      WordUtils.createTextParagraph(
-        'Project Statistics',
-        { bold: true, size: 24 },
-        { heading: HeadingLevel.HEADING_1 }
-      )
-    );
-
-    const statLines = [
-      `Total Images: ${this.filteredImages.length}`,
-      `Projects: ${stats.projects.join(', ')}`,
-      `Status Breakdown: ${Object.entries(stats.statusCount)
-        .map(([status, count]) => `${status} (${count})`)
-        .join(', ')}`,
-    ];
-
-    statLines.forEach((line) => {
-      elements.push(WordUtils.createTextParagraph(line, { size: 20 }));
-    });
-
-    return elements;
   }
+
+  /**
+   * "Comments" label and one paragraph per comment, oldest first
+   * @param {Object} image - Image data
+   * @returns {Array} - docx Paragraphs; empty if the topic has no comments
+   */
+  buildWordCommentParagraphs(image) {
+    if (!image.comments.length) return [];
+
+    return [
+      WordUtils.createTextParagraph(
+        'Comments',
+        { bold: true, size: 18 },
+        { keepNext: true, spacing: { after: 40 } }
+      ),
+      ...DateUtils.sortCommentsByDate([...image.comments]).map((comment) =>
+        this.buildWordCommentParagraph(comment)
+      ),
+    ];
+  }
+
+  /**
+   * One comment: author and date, then the text with its line breaks
+   * @param {Object} comment - Parsed comment
+   * @returns {Paragraph} - docx Paragraph
+   */
+  buildWordCommentParagraph(comment) {
+    const { Paragraph, TextRun } = window.docx;
+    const heading = `${comment.author || 'Unknown'} (${this.formatDisplayDate(
+      comment.date
+    )})`;
+    const lines = String(comment.comment || '')
+      .split(/\r?\n/)
+      .map((line) => new TextRun({ text: line, break: 1, size: 18 }));
+
+    return new Paragraph({
+      children: [new TextRun({ text: heading, bold: true, size: 18 }), ...lines],
+      keepLines: true,
+      indent: { left: 240 },
+      spacing: { after: 80 },
+    });
+  }
+
+  /**
+   * Word cover page, with the same information and wording as the PDF cover
+   * (the statistics lines come from the same PDFUtils formatter)
+   * @param {string} layout - 'grid', 'detailed' or 'summary'
+   * @returns {Array} - Cover paragraphs
+   */
+  buildWordCover(layout) {
+    const { HeadingLevel, AlignmentType } = window.docx;
+    const line = (text, size = 24, spacing = { after: 200 }, run = {}) =>
+      WordUtils.createTextParagraph(
+        text,
+        { size, ...run },
+        { alignment: AlignmentType.CENTER, spacing }
+      );
+    const stats = this.getCoverStatistics(layout);
+    const statistics = stats
+      ? [
+          line('Project Statistics', 28, { after: 300 }, { bold: true }),
+          ...PDFUtils.formatCoverStatistics(stats).map((text) => line(text, 22)),
+        ]
+      : [];
+
+    return [
+      WordUtils.createTextParagraph(
+        `BCF ${COVER_TITLES[layout]}`,
+        { bold: true, size: 48 },
+        {
+          heading: HeadingLevel.TITLE,
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 1800, after: 600 },
+        }
+      ),
+      line(`Project: ${this.getProjectDisplayName()}`, 32, { after: 400 }),
+      line(`Generated: ${new Date().toLocaleDateString()}`),
+      line(`Total Images: ${this.filteredImages.length}`, 24, { after: 800 }),
+      ...statistics,
+      line('Generated by BCFSleuth', 20, { before: 1200 }, { italics: true }),
+    ];
+  }
+
+  /**
+   * Statistics printed on a layout's cover; the grid cover has none
+   * @param {string} layout - 'grid', 'detailed' or 'summary'
+   * @returns {Object|null} - Statistics from calculateImageStatistics()
+   */
+  getCoverStatistics(layout) {
+    return layout === 'grid' ? null : this.calculateImageStatistics();
+  }
+
   /**
    * Generate Word document filename
    * @param {string} layout - Layout type
@@ -2780,6 +2885,12 @@ class ImageViewer {
               <p>Cover page with statistics plus 2 images per page with key details.</p>
               <div class="pdf-option-details">Best for: Management reporting</div>
             </div>
+            <div class="pdf-layout-option" data-layout="all">
+              <div class="pdf-option-icon" aria-hidden="true">📚</div>
+              <h3>All 3 Reports</h3>
+              <p>Grid, Detailed and Summary, downloaded as three separate files.</p>
+              <div class="pdf-option-details">Best for: Getting every format at once</div>
+            </div>
           </div>
 
           <div class="pdf-dialog-footer">
@@ -2826,7 +2937,7 @@ class ImageViewer {
     const images = this.filteredImages;
     const imagesPerPage = 4; // 2 x 2 grid
 
-    this.addPDFCoverPage(pdf, 'Grid');
+    this.addPDFCoverPage(pdf, COVER_TITLES.grid);
 
     for (let i = 0; i < images.length; i += imagesPerPage) {
       await this.checkpoint(run);
@@ -3098,14 +3209,24 @@ class ImageViewer {
    * @returns {Array<{label: string, value: string}>} - Items in print order
    */
   getDetailedMetadataItems(image) {
+    return this.getReportFields(image);
+  }
+
+  /**
+   * Fields printed for one image in the Detailed layout. PDF and Word both use
+   * this list, so the order and wording match. Empty values follow the card rules:
+   * "Not set" for priority and assignee, and no Due line for BCF 2.0 without one.
+   * @param {Object} image - Image data
+   * @returns {Array<{label: string, value: string}>} - Labels end with a colon
+   */
+  getReportFields(image) {
     return [
       { label: 'Status:', value: image.status || 'Unknown' },
-      { label: 'Priority:', value: image.priority },
+      { label: 'Priority:', value: image.priority || PriorityUtils.NOT_SET },
+      { label: 'Assigned To:', value: image.assignedTo || PriorityUtils.NOT_SET },
+      { label: 'Due:', value: this.getDueText(image) },
+      { label: 'Created:', value: this.formatDisplayDate(image.creationDate) },
       { label: 'Author:', value: image.author || 'Unknown' },
-      {
-        label: 'Created:',
-        value: this.formatDate(image.creationDate) || 'Unknown',
-      },
       { label: 'Project:', value: image.projectName || 'Unknown' },
       { label: 'Source File:', value: image.sourceFile || 'Unknown' },
       { label: 'BCF Version:', value: image.bcfVersion || 'Unknown' },
@@ -3189,7 +3310,10 @@ class ImageViewer {
     const imagesToUse = this.filteredImages;
 
     // Initialize PDF document with cover page
-    const pdf = this.initializePDFDocument('Detailed');
+    const pdf = this.initializePDFDocument(
+      COVER_TITLES.detailed,
+      this.getCoverStatistics('detailed')
+    );
 
     // Add detailed pages with progress tracking
     await this.addDetailedPagesWithProgress(pdf, imagesToUse, run);
@@ -3208,8 +3332,8 @@ class ImageViewer {
 
     // Initialize PDF document with cover page
     const pdf = this.initializePDFDocument(
-      'Executive',
-      this.calculateImageStatistics()
+      COVER_TITLES.summary,
+      this.getCoverStatistics('summary')
     );
 
     // Add summary pages with progress tracking
@@ -3427,7 +3551,7 @@ class ImageViewer {
           y + maxHeight - 20
         );
         pdf.text(
-          `${this.formatDate(image.creationDate)}`,
+          `${this.formatDisplayDate(image.creationDate)}`,
           x,
           y + maxHeight - 10
         );

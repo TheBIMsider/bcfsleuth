@@ -93,6 +93,7 @@ WordUtils.createImageParagraphWithFallback(image, { width: 400, height: 300 }, {
 - `loadDocx()` - Adds the `libs/docx.iife.js` script tag on first use and returns a shared promise; a failed load removes the tag so the next call retries
 - `createTextParagraph()` - Paragraph with one `TextRun`; extra options are spread after `text` / `children`
 - `base64ToBytes()` - Base64 string to `Uint8Array` for `ImageRun`
+- `createNumberedSection()` - Section with a page number on every page but the cover
 - `createImageParagraphWithFallback()` - Centered image paragraph with the "[Image not available]" fallback; the last argument names where the image is going in the warning message
 - `downloadDocument(doc, filename)` - Saves a docx `Document` as a download, falling back to base64 packing
 
@@ -154,8 +155,7 @@ DateUtils.sortCommentsByDate(topic.comments); // oldest first, in place
 | `AdvancedPreview` | `local` | `''` | original string |
 | `CSVExporter` | `iso` | `''` | original string, with warning |
 | `ExcelExporter` | `date` | `''` | original string, with warning |
-| `ImageViewer.formatDate` (PDF and Word reports) | `date` | `'Unknown Date'` | `'Invalid Date'` |
-| `ImageViewer.formatDisplayDate` (cards, lightbox, details) | `local` | `'Unknown Date'` | `'Invalid Date'` |
+| `ImageViewer.formatDisplayDate` (cards, lightbox, details, PDF and Word image reports) | `local` | `'Unknown Date'` | `'Invalid Date'` |
 | `ConfigurationManager` | `localTime` | not checked | `'Unknown date'` |
 
 An unparseable date throws for every style except `date`, which returns "Invalid Date".
@@ -362,7 +362,7 @@ The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashbo
 
 **`ImageViewer` Word reports**
 - `generateWordReport`: `WordUtils.loadDocxForExport` (loads docx if needed and checks its components), the layout dialog, then `generateWordDocumentForLayout(layout)` which dispatches to the grid, detailed or summary builder.
-- Grid (`createWordGridContent`): `buildGridWordHeader` + `buildWordGridTable`. Detailed (`createWordDetailedContent`): `buildDetailedWordHeader` + one `buildDetailedImageSection` per image (which uses `buildDetailedMetadataParagraphs`). Summary (`createWordSummaryContent`): `buildSummaryWordStatistics`, a page break, an "Image Overview" heading, then `buildWordGridTable` (the same table as the grid layout).
+- Every layout starts with `buildWordCover(layout)`; PDF and Word share `COVER_TITLES` and `getCoverStatistics` (none for Grid). Grid (`createWordGridContent`): the cover, then `buildWordGridTable` (captions from `getGridCaption`). Detailed (`createWordDetailedContent`): the cover, then one `buildDetailedImageSection` per image (which uses `buildDetailedMetadataParagraphs` and `buildWordCommentParagraphs`). Summary (`createWordSummaryContent`): the cover, then two images per page: `buildSummaryWordPageHeader` and one `buildSummaryWordImageSection` per image (which uses `getReportFields`). The "All 3 Reports" choice runs `saveWordReport` (or `savePDFReport` for PDF) once per entry in `REPORT_LAYOUTS`.
 - Grid and summary share `createWordImagePairCells` and `createWordImageCell`; grid and detailed share `getWordGeneratedInfo`.
 
 **`ImageViewer` PDF images** (`addImageToPDF`): `loadPDFImageDimensions` sizes the image (via `PDFUtils.calculateImageDimensions`), `addPDFImagePlaceholder` is the failure fallback, and `addPDFImageMetadata` writes the caption below it. The caption area is 25 mm (compact) or 35 mm tall and is reserved out of the height passed in.
