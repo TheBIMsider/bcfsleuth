@@ -183,7 +183,7 @@
             tabindex="0"
           >
             <div class="simple-preview">
-              <h3>All Topics</h3>
+              <h3>Topics (Issues)</h3>
               <div class="simple-controls">
                 <div class="simple-control">
                   <label for="simple-search-input">Search:</label>
@@ -193,14 +193,6 @@
                     class="control-input search-input"
                     placeholder="Search topics..."
                   />
-                </div>
-                <div class="simple-control">
-                  <label for="simple-page-size">Show:</label>
-                  <select id="simple-page-size" class="control-input">
-                    <option value="25" selected>25 rows</option>
-                    <option value="50">50 rows</option>
-                    <option value="100">100 rows</option>
-                  </select>
                 </div>
                 <div class="simple-control">
                   <button
@@ -221,6 +213,14 @@
                   >
                     Export Excel
                   </button>
+                </div>
+                <div class="simple-control">
+                  <label for="simple-page-size">Show:</label>
+                  <select id="simple-page-size" class="control-input">
+                    <option value="25" selected>25 rows</option>
+                    <option value="50">50 rows</option>
+                    <option value="100">100 rows</option>
+                  </select>
                 </div>
               </div>
               <p id="simple-export-help" class="export-help" aria-live="polite"></p>
@@ -294,23 +294,6 @@
             role="tabpanel"
             aria-labelledby="advanced-tab-button"
           >
-            <!-- Preview Field Connection Notice -->
-            <div class="preview-notice">
-              <div class="notice-content">
-                <div class="notice-icon" aria-hidden="true">ℹ️</div>
-                <div class="notice-text">
-                  <strong
-                    >Table columns match your export field selection.</strong
-                  >
-                  Change field selection in
-                  <a href="#" id="export-options-link"
-                    >Export Options</a
-                  >
-                  below to show different columns.
-                </div>
-              </div>
-            </div>
-
             <!-- Data Summary Stats -->
             <div class="data-summary">
               <div class="summary-item">
@@ -335,140 +318,160 @@
               </div>
             </div>
 
-            <!-- Advanced Controls -->
-            <div class="advanced-controls">
-              <div class="control-group">
-                <label for="search-input">Search:</label>
-                <input
-                  type="text"
-                  id="search-input"
-                  class="control-input search-input"
-                  placeholder="Search across all fields..."
-                />
-              </div>
+            <div class="simple-preview">
+              <h3>Topics (Issues)</h3>
 
-              <div class="control-group">
-                <label for="status-filter">Status:</label>
-                <select id="status-filter" class="control-input">
-                  <option value="">All Statuses</option>
-                  <!-- Options will be populated dynamically -->
-                </select>
-              </div>
-
-              <div class="control-group">
-                <label for="priority-filter">Priority:</label>
-                <select id="priority-filter" class="control-input">
-                  <option value="">All Priorities</option>
-                  <!-- Options will be populated dynamically -->
-                </select>
-              </div>
-
-              <div class="control-group">
-                <label for="assignee-filter">Assigned To:</label>
-                <select id="assignee-filter" class="control-input">
-                  <option value="">All Assignees</option>
-                  <!-- Options will be populated dynamically -->
-                </select>
-              </div>
-
-              <div class="control-group">
-                <label for="due-date-filter">Due Date:</label>
-                <select id="due-date-filter" class="control-input">
-                  <option value="">All Dates</option>
-                  <option value="overdue">Overdue</option>
-                  <option value="this-week">This Week</option>
-                  <option value="next-week">Next Week</option>
-                  <option value="no-due-date">No Due Date</option>
-                </select>
-              </div>
-
-              <div class="control-group">
-                <label for="page-size">Show:</label>
-                <select id="page-size" class="control-input">
-                  <option value="25" selected>25 rows</option>
-                  <option value="50">50 rows</option>
-                  <option value="100">100 rows</option>
-                </select>
-              </div>
-              <div class="control-group">
-                <label>Comments:</label>
-                <button id="expand-all-btn" class="control-btn">
-                  Expand All
-                </button>
-                <button id="collapse-all-btn" class="control-btn">
-                  Collapse All
-                </button>
-                <span class="control-hint">
-                  <span class="blue-triangle" aria-hidden="true">▶</span> Click blue arrows to
-                  expand topics and reveal comment fields (Comment #, Date,
-                  Author, Text) and additional viewpoint coordinates
-                </span>
-              </div>
-            </div>
-
-            <!-- Active Filters -->
-            <div
-              class="filter-controls"
-              id="active-filters"
-              style="display: none"
-            >
-              <!-- Active filter tags will be inserted here -->
-            </div>
-
-            <!-- Advanced Table -->
-            <div class="advanced-table-container">
-              <div class="table-wrapper">
-                <table class="advanced-table" id="advanced-table">
-                  <thead>
-                    <tr id="advanced-table-headers">
-                      <!-- Headers will be populated dynamically based on selected fields -->
-                    </tr>
-                  </thead>
-                  <tbody id="advanced-table-body">
-                    <!-- Table rows will be populated by JavaScript -->
-                  </tbody>
-                </table>
-              </div>
-
-              <!-- Pagination -->
-              <div class="pagination-container">
-                <div class="pagination-info" role="status">
-                  Showing <span id="showing-start">0</span> to
-                  <span id="showing-end">0</span> of
-                  <span id="total-filtered">0</span> rows
+              <div class="advanced-controls">
+                <div class="simple-controls">
+                  <div class="simple-control">
+                    <label for="search-input">Search:</label>
+                    <input
+                      type="text"
+                      id="search-input"
+                      class="control-input search-input"
+                      placeholder="Search across all fields..."
+                    />
+                  </div>
+                  <div class="expand-controls">
+                    <button type="button" id="expand-all-btn" class="btn btn-secondary btn-sm">
+                      Expand All
+                    </button>
+                    <button type="button" id="collapse-all-btn" class="btn btn-primary btn-sm">
+                      Collapse All
+                    </button>
+                    <span class="control-hint">
+                      Use the arrows to show comments and viewpoints.
+                    </span>
+                  </div>
+                  <div class="simple-control">
+                    <label for="page-size">Show:</label>
+                    <select id="page-size" class="control-input">
+                      <option value="25" selected>25 topics</option>
+                      <option value="50">50 topics</option>
+                      <option value="100">100 topics</option>
+                    </select>
+                  </div>
                 </div>
-                <div class="pagination-controls">
-                  <button
-                    class="pagination-button"
-                    id="first-page"
-                    title="First page"
-                  >
-                    ⟨⟨
-                  </button>
-                  <button
-                    class="pagination-button"
-                    id="prev-page"
-                    title="Previous page"
-                  >
-                    ⟨
-                  </button>
-                  <span id="page-numbers">
-                    <!-- Page numbers will be inserted here -->
-                  </span>
-                  <button
-                    class="pagination-button"
-                    id="next-page"
-                    title="Next page"
-                  >
-                    ⟩
-                  </button>
-                  <button
-                    class="pagination-button"
-                    id="last-page"
-                    title="Last page"
-                  >
-                    ⟩⟩
-                  </button>
+
+                <div class="advanced-filters">
+                  <div class="control-group">
+                    <label for="status-filter">Status:</label>
+                    <select id="status-filter" class="control-input">
+                      <option value="">All Statuses</option>
+                      <!-- Options will be populated dynamically -->
+                    </select>
+                  </div>
+
+                  <div class="control-group">
+                    <label for="priority-filter">Priority:</label>
+                    <select id="priority-filter" class="control-input">
+                      <option value="">All Priorities</option>
+                      <!-- Options will be populated dynamically -->
+                    </select>
+                  </div>
+
+                  <div class="control-group">
+                    <label for="assignee-filter">Assigned To:</label>
+                    <select id="assignee-filter" class="control-input">
+                      <option value="">All Assignees</option>
+                      <!-- Options will be populated dynamically -->
+                    </select>
+                  </div>
+
+                  <div class="control-group">
+                    <label for="due-date-filter">Due Date:</label>
+                    <select id="due-date-filter" class="control-input">
+                      <option value="">All Dates</option>
+                      <option value="overdue">Overdue</option>
+                      <option value="this-week">This Week</option>
+                      <option value="next-week">Next Week</option>
+                      <option value="no-due-date">No Due Date</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Active Filters -->
+              <div
+                class="filter-controls"
+                id="active-filters"
+                style="display: none"
+              >
+                <!-- Active filter tags will be inserted here -->
+              </div>
+
+              <!-- Preview Field Connection Notice -->
+              <div class="preview-notice">
+                <div class="notice-content">
+                  <div class="notice-icon" aria-hidden="true">ℹ️</div>
+                  <div class="notice-text">
+                    <strong
+                      >Table columns match your export field selection.</strong
+                    >
+                    Change field selection in
+                    <a href="#" id="export-options-link"
+                      >Export Options</a
+                    >
+                    below to show different columns.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Advanced Table -->
+              <div class="advanced-table-container">
+                <div class="table-wrapper">
+                  <table class="advanced-table" id="advanced-table">
+                    <thead>
+                      <tr id="advanced-table-headers">
+                        <!-- Headers will be populated dynamically based on selected fields -->
+                      </tr>
+                    </thead>
+                    <tbody id="advanced-table-body">
+                      <!-- Table rows will be populated by JavaScript -->
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination-container">
+                  <div class="pagination-info" role="status">
+                    Showing <span id="showing-start">0</span> to
+                    <span id="showing-end">0</span> of
+                    <span id="total-filtered">0</span> topics
+                  </div>
+                  <div class="pagination-controls">
+                    <button
+                      class="pagination-button"
+                      id="first-page"
+                      title="First page"
+                    >
+                      ⟨⟨
+                    </button>
+                    <button
+                      class="pagination-button"
+                      id="prev-page"
+                      title="Previous page"
+                    >
+                      ⟨
+                    </button>
+                    <span id="page-numbers">
+                      <!-- Page numbers will be inserted here -->
+                    </span>
+                    <button
+                      class="pagination-button"
+                      id="next-page"
+                      title="Next page"
+                    >
+                      ⟩
+                    </button>
+                    <button
+                      class="pagination-button"
+                      id="last-page"
+                      title="Last page"
+                    >
+                      ⟩⟩
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1122,6 +1125,17 @@
         <div class="export-controls" id="main-export-controls">
           <h3>Export Options</h3>
 
+          <!-- Export buttons sit above the field selection -->
+          <div class="export-buttons">
+            <button id="export-csv" class="btn btn-secondary">
+              Download CSV
+            </button>
+            <button id="export-excel" class="btn btn-primary" disabled>
+              Download Excel
+            </button>
+          </div>
+          <p id="export-help" class="export-help" aria-live="polite"></p>
+
           <!-- Field Selection -->
           <div class="field-selection">
             <h4>
@@ -1269,17 +1283,6 @@
               </div>
             </div>
           </div>
-
-          <!-- Export buttons sit outside the blue field selection area -->
-          <div class="export-buttons">
-            <button id="export-csv" class="btn btn-secondary">
-              Download CSV
-            </button>
-            <button id="export-excel" class="btn btn-primary" disabled>
-              Download Excel
-            </button>
-          </div>
-          <p id="export-help" class="export-help" aria-live="polite"></p>
         </div>
       </section>
     </main>
@@ -1564,7 +1567,7 @@
                 <div class="faq-item">
                   <h5><span aria-hidden="true">❓</span> How do I expand comments in the table?</h5>
                   <p>
-                    Look for blue <span aria-hidden="true">▶</span> arrows in the first column of the Advanced
+                    Look for blue <span aria-hidden="true">▶</span> arrows in the Title column of the Advanced
                     Preview table. Click these to expand and see all comments
                     for that topic.
                   </p>

@@ -142,7 +142,8 @@ class AdvancedPreview {
   }
 
   /**
-   * Handles the remove button on every filter tag. The listener sits on the
+   * Handles the remove button on every filter tag and the Clear all button.
+   * The listener sits on the
    * container because the tags are rebuilt each time the filters change.
    */
   setupFilterRemoveListener() {
@@ -152,6 +153,7 @@ class AdvancedPreview {
     container.addEventListener('click', (e) => {
       const button = e.target.closest('.filter-remove');
       if (button) this.removeFilter(button.dataset.filterType);
+      if (e.target.closest('.clear-filters-button')) this.clearFilters();
     });
   }
 
@@ -796,68 +798,55 @@ class AdvancedPreview {
     return true;
   }
 
+  /**
+   * Show one tag per active filter, plus a button that clears them all
+   */
   updateActiveFilters() {
-    const activeFiltersContainer = document.getElementById('active-filters');
-    if (!activeFiltersContainer) return;
+    const container = document.getElementById('active-filters');
+    if (!container) return;
 
-    const activeFilters = [];
+    const activeFilters = this.getActiveFilters();
+    const tags = activeFilters.map((filter) => this.createFilterTag(filter));
 
-    // Collect active filters
-    if (this.filters.search) {
-      activeFilters.push({
-        type: 'search',
-        label: `Search: "${this.filters.search}"`,
-      });
-    }
-    if (this.filters.status) {
-      activeFilters.push({
-        type: 'status',
-        label: `Status: ${this.filters.status}`,
-      });
-    }
-    if (this.filters.priority) {
-      activeFilters.push({
-        type: 'priority',
-        label: `Priority: ${this.filters.priority}`,
-      });
-    }
-    if (this.filters.assignee) {
-      activeFilters.push({
-        type: 'assignee',
-        label: `Assigned to: ${this.filters.assignee}`,
-      });
-    }
-    if (this.filters.dueDate) {
-      const dueDateLabels = {
-        overdue: 'Overdue',
-        'this-week': 'Due This Week',
-        'next-week': 'Due Next Week',
-        'no-due-date': 'No Due Date',
-      };
-      activeFilters.push({
-        type: 'dueDate',
-        label: `Due: ${dueDateLabels[this.filters.dueDate]}`,
-      });
-    }
+    container.innerHTML = tags.length
+      ? `${tags.join('')}<button type="button" class="btn btn-secondary btn-sm clear-filters-button">Clear all</button>`
+      : '';
+    container.style.display = tags.length ? 'flex' : 'none';
+  }
 
-    // Render active filters
-    if (activeFilters.length > 0) {
-      activeFiltersContainer.innerHTML = activeFilters
-        .map(
-          (filter) => `
-        <div class="filter-tag">
-          ${this.escapeHtml(filter.label)}
-          <button class="filter-remove" data-filter-type="${filter.type}" aria-label="Remove filter: ${this.escapeHtml(
-            filter.label
-          )}">&times;</button>
-        </div>
-      `
-        )
-        .join('');
-      activeFiltersContainer.style.display = 'flex';
-    } else {
-      activeFiltersContainer.style.display = 'none';
-    }
+  /**
+   * @returns {Array<{type: string, label: string}>} The filters now in use
+   */
+  getActiveFilters() {
+    const dueDateLabels = {
+      overdue: 'Overdue',
+      'this-week': 'Due This Week',
+      'next-week': 'Due Next Week',
+      'no-due-date': 'No Due Date',
+    };
+    const { search, status, priority, assignee, dueDate } = this.filters;
+
+    return [
+      { type: 'search', value: search, label: `Search: "${search}"` },
+      { type: 'status', value: status, label: `Status: ${status}` },
+      { type: 'priority', value: priority, label: `Priority: ${priority}` },
+      { type: 'assignee', value: assignee, label: `Assigned to: ${assignee}` },
+      { type: 'dueDate', value: dueDate, label: `Due: ${dueDateLabels[dueDate]}` },
+    ].filter((filter) => filter.value);
+  }
+
+  /**
+   * @param {{type: string, label: string}} filter - An active filter
+   * @returns {string} Markup for its removable tag
+   */
+  createFilterTag({ type, label }) {
+    const text = this.escapeHtml(label);
+    return `
+      <div class="filter-tag">
+        ${text}
+        <button type="button" class="filter-remove" data-filter-type="${type}" aria-label="Remove filter: ${text}">&times;</button>
+      </div>
+    `;
   }
 
   /**
@@ -1048,11 +1037,10 @@ class AdvancedPreview {
     if (!tbody) return;
 
     const startIndex = (this.currentPage - 1) * this.pageSize;
-    const endIndex = Math.min(
-      startIndex + this.pageSize,
-      this.filteredData.length
-    );
-    const pageData = this.filteredData.slice(startIndex, endIndex);
+    // A page holds whole topics, with their expanded child rows
+    const pageData = this.groupByTopic()
+      .slice(startIndex, startIndex + this.pageSize)
+      .flat();
 
     if (pageData.length === 0) {
       // Only offer to clear filters when there is data behind them
@@ -1112,15 +1100,24 @@ class AdvancedPreview {
     return cells.join('');
   }
 
+  /**
+   * The filtered rows grouped by topic: each group is a topic row followed by
+   * its visible comment and viewpoint rows. Paging counts these groups.
+   * @returns {Array<Array<Object>>}
+   */
+  groupByTopic() {
+    const groups = [];
+    this.filteredData.forEach((row) => {
+      if (row.rowType === 'topic') groups.push([row]);
+      else groups[groups.length - 1].push(row);
+    });
+    return groups;
+  }
+
   updatePaginationInfo() {
-    const startIndex =
-      this.filteredData.length > 0
-        ? (this.currentPage - 1) * this.pageSize + 1
-        : 0;
-    const endIndex = Math.min(
-      this.currentPage * this.pageSize,
-      this.filteredData.length
-    );
+    const total = this.groupByTopic().length;
+    const startIndex = total > 0 ? (this.currentPage - 1) * this.pageSize + 1 : 0;
+    const endIndex = Math.min(this.currentPage * this.pageSize, total);
 
     const showingStart = document.getElementById('showing-start');
     const showingEnd = document.getElementById('showing-end');
@@ -1128,8 +1125,7 @@ class AdvancedPreview {
 
     if (showingStart) showingStart.textContent = startIndex.toLocaleString();
     if (showingEnd) showingEnd.textContent = endIndex.toLocaleString();
-    if (totalFiltered)
-      totalFiltered.textContent = this.filteredData.length.toLocaleString();
+    if (totalFiltered) totalFiltered.textContent = total.toLocaleString();
   }
 
   // Enhanced Pagination - Replace the renderPaginationControls method in advanced-preview.js
@@ -1234,7 +1230,7 @@ class AdvancedPreview {
   }
 
   getTotalPages() {
-    return Math.ceil(this.filteredData.length / this.pageSize);
+    return Math.ceil(this.groupByTopic().length / this.pageSize);
   }
 
   goToPage(page) {
@@ -1728,11 +1724,11 @@ class AdvancedPreview {
    * @param {string} topicGuid - Topic whose button should get focus
    */
   focusExpandButton(topicGuid) {
-    const rowIndex = this.filteredData.findIndex(
-      (row) => row.rowType === 'topic' && row.topicGuid === topicGuid
+    const topicIndex = this.groupByTopic().findIndex(
+      ([topic]) => topic.topicGuid === topicGuid
     );
-    if (rowIndex < 0) return;
-    this.goToPage(Math.floor(rowIndex / this.pageSize) + 1);
+    if (topicIndex < 0) return;
+    this.goToPage(Math.floor(topicIndex / this.pageSize) + 1);
 
     // Compare dataset values: topic IDs come from the file, so they are not
     // safe to put in a selector string

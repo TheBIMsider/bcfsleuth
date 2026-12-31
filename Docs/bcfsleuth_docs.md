@@ -102,7 +102,7 @@ To work with different files, click **Load Other Files** beside the results head
 
 #### Basic Data Review (Simple Preview Tab)
 1. **Project Overview**: View basic project information and statistics
-2. **All Topics**: Every topic from all loaded files, with search, column sorting and 25/50/100 rows per page
+2. **Topics (Issues)**: Every topic from all loaded files, with search, column sorting and 25/50/100 rows per page
 3. **Quick Export**: **Export CSV** and **Export Excel** above the table save what the table shows (see [Simple Preview Export](#simple-preview-export))
 4. **Small Screens**: On a phone, swipe inside the table to see more columns and rows
 
@@ -121,7 +121,7 @@ To work with different files, click **Load Other Files** beside the results head
    - Camera directions and up vectors
    - Field of view and scale information
    - Camera type (Perspective/Orthogonal)
-8. **Adjust View**: Change table pagination (25/50/100 rows per page)
+8. **Adjust View**: Show 25, 50 or 100 topics per page (a topic stays on one page with its expanded comments and viewpoints). On wider screens the row number and Title columns stay in place as you scroll sideways. **Clear all** removes every filter and the search, and the sorted column is highlighted
 9. **Read Shortened Text**: A cell marked with a small blue dot holds more text than it shows. Hover over it, Tab to it or tap it to see the full text. Press Escape to close it; the up and down arrow keys scroll very long text
 10. **Dates**: Shown as YYYY-MM-DD for your local day, here and elsewhere on screen. Exported files keep their own date formats
 
