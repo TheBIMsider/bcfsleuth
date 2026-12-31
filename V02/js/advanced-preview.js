@@ -948,7 +948,7 @@ class AdvancedPreview {
     }
 
     if (DATE_SORT_FIELDS.includes(this.sortField)) {
-      return this.compareDates(aVal, bVal, asc);
+      return AdvancedPreview.compareDates(aVal, bVal, asc);
     }
 
     if (NUMERIC_SORT_FIELDS.includes(this.sortField)) {
@@ -956,17 +956,18 @@ class AdvancedPreview {
       if (result !== null) return result;
     }
 
-    return this.compareStrings(aVal, bVal, asc);
+    return AdvancedPreview.compareStrings(aVal, bVal, asc);
   }
 
   /**
    * Compare two date values; invalid dates sort to the end.
+   * Shared with the Simple Preview.
    * @param {*} aVal - First date value
    * @param {*} bVal - Second date value
    * @param {boolean} asc - True for ascending order
    * @returns {number}
    */
-  compareDates(aVal, bVal, asc) {
+  static compareDates(aVal, bVal, asc) {
     const timeA = new Date(aVal).getTime();
     const timeB = new Date(bVal).getTime();
 
@@ -999,13 +1000,13 @@ class AdvancedPreview {
   }
 
   /**
-   * Case-insensitive, trimmed string comparison.
+   * Case-insensitive, trimmed string comparison. Shared with the Simple Preview.
    * @param {*} aVal - First value
    * @param {*} bVal - Second value
    * @param {boolean} asc - True for ascending order
    * @returns {number}
    */
-  compareStrings(aVal, bVal, asc) {
+  static compareStrings(aVal, bVal, asc) {
     const strA = String(aVal).toLowerCase().trim();
     const strB = String(bVal).toLowerCase().trim();
 
@@ -1015,15 +1016,19 @@ class AdvancedPreview {
   }
 
   updateSortIndicators() {
-    document.querySelectorAll('th[data-sort]').forEach((header) => {
+    // Scoped to this table: the Simple Preview has sortable headers too
+    const table = document.getElementById('advanced-table');
+    if (!table) return;
+
+    table.querySelectorAll('th[data-sort]').forEach((header) => {
       header.removeAttribute('aria-sort');
     });
-    document.querySelectorAll('.sort-indicator').forEach((indicator) => {
+    table.querySelectorAll('.sort-indicator').forEach((indicator) => {
       indicator.classList.remove('active');
       indicator.textContent = '↕';
     });
 
-    const activeHeader = document.querySelector(
+    const activeHeader = table.querySelector(
       `th[data-sort="${this.sortField}"]`
     );
     if (!activeHeader) return;
@@ -1138,47 +1143,38 @@ class AdvancedPreview {
     // Clear existing page numbers
     pageNumbersContainer.innerHTML = '';
 
-    if (totalPages <= 1) {
-      // No pagination needed
-      pageNumbersContainer.innerHTML = '';
-    } else if (totalPages <= 7) {
-      // Show all pages if 7 or fewer
-      for (let i = 1; i <= totalPages; i++) {
-        pageNumbersContainer.appendChild(this.createPageButton(i));
-      }
-    } else {
-      // Smart pagination for many pages
-      const current = this.currentPage;
-
-      // Always show first page
-      pageNumbersContainer.appendChild(this.createPageButton(1));
-
-      if (current > 4) {
-        // Add ellipsis if current page is far from start
-        pageNumbersContainer.appendChild(this.createEllipsis());
-      }
-
-      // Show pages around current page
-      const startPage = Math.max(2, current - 1);
-      const endPage = Math.min(totalPages - 1, current + 1);
-
-      for (let i = startPage; i <= endPage; i++) {
-        pageNumbersContainer.appendChild(this.createPageButton(i));
-      }
-
-      if (current < totalPages - 3) {
-        // Add ellipsis if current page is far from end
-        pageNumbersContainer.appendChild(this.createEllipsis());
-      }
-
-      // Always show last page (if not already shown)
-      if (totalPages > 1) {
-        pageNumbersContainer.appendChild(this.createPageButton(totalPages));
-      }
+    for (const page of AdvancedPreview.getPageList(this.currentPage, totalPages)) {
+      pageNumbersContainer.appendChild(
+        page === null ? this.createEllipsis() : this.createPageButton(page)
+      );
     }
 
     // Update navigation buttons
     this.updateNavigationButtons(totalPages);
+  }
+
+  /**
+   * Page buttons to show, shared with the Simple Preview. All pages up to 7,
+   * otherwise the first, the last and those around the current one.
+   * @param {number} current - Current page, from 1
+   * @param {number} totalPages - Number of pages
+   * @returns {Array<number|null>} Page numbers, with null marking an ellipsis;
+   *   empty when there is only one page
+   */
+  static getPageList(current, totalPages) {
+    if (totalPages <= 1) return [];
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+
+    const startPage = Math.max(2, current - 1);
+    const endPage = Math.min(totalPages - 1, current + 1);
+    const pages = [1];
+    if (startPage > 2) pages.push(null);
+    for (let i = startPage; i <= endPage; i++) pages.push(i);
+    if (endPage < totalPages - 1) pages.push(null);
+    pages.push(totalPages);
+    return pages;
   }
 
   createPageButton(pageNumber) {

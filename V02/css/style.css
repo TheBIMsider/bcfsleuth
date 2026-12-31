@@ -986,6 +986,37 @@ tr:last-child td {
   border-bottom: none;
 }
 
+/* Simple Preview table */
+.simple-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.simple-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* The max height is set by SimplePreview to show about five rows */
+.simple-table-wrapper {
+  overflow-y: auto;
+}
+
+.simple-table-wrapper th {
+  position: sticky;
+  top: 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.simple-date-cell {
+  white-space: nowrap;
+}
+
 /* Row Type Styling */
 .row-type-topic {
   font-weight: 500;
@@ -1404,7 +1435,8 @@ tr.row-type-viewpoint:hover {
   font-weight: 700;
 }
 
-#page-numbers {
+#page-numbers,
+#simple-page-numbers {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
@@ -2581,7 +2613,8 @@ footer a:hover {
     font-size: 0.7rem;
   }
 
-  #page-numbers {
+  #page-numbers,
+  #simple-page-numbers {
     margin: 0 2px;
   }
 }

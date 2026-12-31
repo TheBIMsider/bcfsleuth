@@ -183,20 +183,82 @@
             tabindex="0"
           >
             <div class="simple-preview">
-              <h3>Quick Preview (First 5 Topics)</h3>
-              <div class="table-container">
+              <h3>All Topics</h3>
+              <div class="simple-controls">
+                <div class="simple-control">
+                  <label for="simple-search-input">Search:</label>
+                  <input
+                    type="search"
+                    id="simple-search-input"
+                    class="control-input search-input"
+                    placeholder="Search topics..."
+                  />
+                </div>
+                <div class="simple-control">
+                  <label for="simple-page-size">Show:</label>
+                  <select id="simple-page-size" class="control-input">
+                    <option value="25" selected>25 rows</option>
+                    <option value="50">50 rows</option>
+                    <option value="100">100 rows</option>
+                  </select>
+                </div>
+              </div>
+              <div
+                class="table-container simple-table-wrapper"
+                role="region"
+                aria-label="Topic table"
+                tabindex="0"
+              >
                 <table id="preview-table">
-                  <thead>
-                    <tr>
-                      <th>Title</th>
-                      <th>Status</th>
-                      <th>Priority</th>
-                      <th>Author</th>
-                      <th>Created</th>
-                    </tr>
-                  </thead>
+                  <thead></thead>
                   <tbody id="preview-tbody"></tbody>
                 </table>
+              </div>
+              <div class="pagination-container">
+                <div class="pagination-info" role="status">
+                  Showing <span id="simple-showing-start">0</span> to
+                  <span id="simple-showing-end">0</span> of
+                  <span id="simple-total">0</span> topics
+                </div>
+                <div class="pagination-controls">
+                  <button
+                    type="button"
+                    class="pagination-button"
+                    id="simple-first-page"
+                    title="First page"
+                    aria-label="Go to first page"
+                  >
+                    ⟨⟨
+                  </button>
+                  <button
+                    type="button"
+                    class="pagination-button"
+                    id="simple-prev-page"
+                    title="Previous page"
+                    aria-label="Go to previous page"
+                  >
+                    ⟨
+                  </button>
+                  <span id="simple-page-numbers"></span>
+                  <button
+                    type="button"
+                    class="pagination-button"
+                    id="simple-next-page"
+                    title="Next page"
+                    aria-label="Go to next page"
+                  >
+                    ⟩
+                  </button>
+                  <button
+                    type="button"
+                    class="pagination-button"
+                    id="simple-last-page"
+                    title="Last page"
+                    aria-label="Go to last page"
+                  >
+                    ⟩⟩
+                  </button>
+                </div>
               </div>
               <div class="preview-summary" id="simple-summary">
                 <!-- Summary will be populated by JavaScript -->
@@ -1278,9 +1340,9 @@
                 <div class="tab-explanation">
                   <h5><span aria-hidden="true">📋</span> Simple Preview</h5>
                   <p>
-                    Shows the first 5 topics in a basic table format. Perfect
-                    for getting a quick overview of your BCF file contents
-                    without any complexity.
+                    Shows every topic from all loaded files in a simple table
+                    you can search, sort and page through. Perfect for a quick
+                    overview of your BCF file contents.
                   </p>
                 </div>
                 <div class="tab-explanation">
@@ -1697,6 +1759,7 @@
     <script src="js/image-viewer.js"></script>
     <script src="js/analytics-dashboard.js"></script>
     <script src="js/configuration.js"></script>
+    <script src="js/simple-preview.js"></script>
     <script src="js/app.js"></script>
 
     <!-- Help system and logo controller: after app.js, so their DOMContentLoaded listeners run last, as they did inline -->
