@@ -64,6 +64,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 
 ### 📄 **Multi-Format Reports**
 - **PDF Reports**: Three layout options with project statistics and embedded images
+- **Markdown Reports**: Text-only report grouped by topic, from the Image Viewer
 - **Word Documents**: Fully editable reports perfect for stakeholder collaboration
 - **Excel Export**: Formatted spreadsheets with headers, styling, and coordinate data
 - **CSV Export**: Clean data format with complete coordinate fields for further analysis

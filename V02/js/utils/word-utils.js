@@ -173,6 +173,31 @@ class WordUtils {
   }
 
   /**
+   * Create a paragraph of several runs, where a run with a color is drawn bold
+   * in that color
+   * @param {Array<{text: string, color?: string}>} segments - Runs in order;
+   *   colors are "#rrggbb"
+   * @param {Object} [runOptions] - TextRun options shared by all runs
+   * @param {Object} [paragraphOptions] - Extra Paragraph options
+   * @returns {Paragraph} - docx Paragraph
+   */
+  static createSegmentParagraph(segments, runOptions = {}, paragraphOptions = {}) {
+    const { Paragraph, TextRun } = window.docx;
+
+    return new Paragraph({
+      children: segments.map(
+        ({ text, color }) =>
+          new TextRun({
+            text,
+            ...runOptions,
+            ...(color && { color: color.slice(1), bold: true }),
+          })
+      ),
+      ...paragraphOptions,
+    });
+  }
+
+  /**
    * Convert base64 image data to a byte array for ImageRun
    * @param {string} base64Data - Base64 encoded image data
    * @returns {Uint8Array} - Decoded bytes

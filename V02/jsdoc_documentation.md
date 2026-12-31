@@ -922,7 +922,23 @@ loadPDFImageDimensions(imageType, imageData, maxWidth, maxHeight) {
 }
 ```
 
-The other new helpers (`buildGridWordHeader`, `buildWordGridTable`, `createWordImagePairCells`, `buildDetailedWordHeader`, `buildDetailedImageSection`, `buildDetailedMetadataParagraphs`, `buildSummaryWordStatistics`, `generateWordDocumentForLayout`, `addPDFImagePlaceholder`, `addPDFImageMetadata`, `createSummaryTableRow`, `createSummaryTableCell`, `createResultLineParagraph`, `addChartsPDFTitle`, `addChartsPDFSummary`, `calculateChartPDFSize`, `addChartsPDFFooters`, `calculateLightboxSize`, `applyLightboxCanvasSize`, `buildLightboxChartConfig`) have JSDoc in the source.
+The other new helpers (`buildWordCover`, `buildWordGridTable`, `createWordImagePairCells`, `buildDetailedImageSection`, `buildDetailedMetadataParagraphs`, `buildSummaryWordPageHeader`, `getReportFields`, `getImageFilenames`, `generateWordDocumentForLayout`, `addPDFImagePlaceholder`, `drawPDFImageCard`, `createSummaryTableRow`, `createSummaryTableCell`, `createResultLineParagraph`, `addChartsPDFTitle`, `addChartsPDFSummary`, `calculateChartPDFSize`, `addChartsPDFFooters`, `calculateLightboxSize`, `applyLightboxCanvasSize`, `buildLightboxChartConfig`) have JSDoc in the source.
+
+## js/markdown-report.js
+
+```javascript
+/**
+ * Build the text-only Markdown report. All BCF text is escaped.
+ * @param {Object} report
+ * @param {Array<{label: string, value: string}>} report.header - Summary lines
+ * @param {Array<{label: string, value: string}>} report.filters - Active filters
+ * @param {Array<Object>} report.topics - title, fields, description, comments, imageNames
+ * @returns {string} Markdown text
+ */
+static build({ header, filters, topics }) {
+    // Implementation...
+}
+```
 
 ## App helpers (js/app.js)
 

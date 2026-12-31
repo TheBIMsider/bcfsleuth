@@ -70,7 +70,8 @@ class PDFUtils {
    * Add the "Project Statistics" block to a cover page, wrapping long lines
    * and continuing on a new page if needed
    * @param {jsPDF} pdf - PDF document instance
-   * @param {Object} stats - projects, statusCount, priorityCount, authorCount
+   * @param {Object} stats - projects, statusCount, priorityCount, assigneeCount,
+   *   overdueCount, authorCount
    * @param {number} startY - Position of the block heading in mm
    */
   static addCoverStatistics(pdf, stats, startY) {
@@ -104,7 +105,8 @@ class PDFUtils {
 
   /**
    * Turn a statistics object into one sentence per statistic
-   * @param {Object} stats - projects, statusCount, priorityCount, authorCount
+   * @param {Object} stats - projects, statusCount, priorityCount, assigneeCount,
+   *   overdueCount, authorCount
    * @returns {string[]}
    */
   static formatCoverStatistics(stats) {
@@ -125,6 +127,14 @@ class PDFUtils {
         `Priority Breakdown: ${listCounts(Object.entries(stats.priorityCount))}`
       );
     }
+    if (stats.assigneeCount) {
+      statLines.push(
+        `Assignee Breakdown: ${listCounts(Object.entries(stats.assigneeCount))}`
+      );
+    }
+    if (stats.overdueCount !== undefined) {
+      statLines.push(`Overdue: ${stats.overdueCount}`);
+    }
     if (stats.authorCount) {
       const topAuthors = Object.entries(stats.authorCount)
         .sort(([, a], [, b]) => b - a)
@@ -132,6 +142,94 @@ class PDFUtils {
       statLines.push(`Top Authors: ${listCounts(topAuthors)}`);
     }
     return statLines;
+  }
+
+  /**
+   * Wrap a line made of colored runs. Colored runs are drawn bold, so they are
+   * measured bold. Uses the font size already set on the document.
+   * @param {jsPDF} pdf - PDF document instance
+   * @param {Array<{text: string, color?: string}>} segments - Runs in order
+   * @param {number} maxWidth - Maximum width in mm
+   * @returns {Array<Array<{text: string, color?: string}>>} - Runs per line
+   */
+  static wrapSegmentsForPDF(pdf, segments, maxWidth) {
+    const lines = [[]];
+    let used = 0;
+
+    this.splitSegmentWords(pdf, segments, maxWidth).forEach((word) => {
+      const isSpace = !word.text.trim();
+
+      if (used + word.width > maxWidth && used > 0 && !isSpace) {
+        lines.push([]);
+        used = 0;
+      }
+      if (isSpace && used === 0 && lines.length > 1) return;
+
+      lines[lines.length - 1].push({ text: word.text, color: word.color });
+      used += word.width;
+    });
+
+    return lines;
+  }
+
+  /**
+   * Cut runs into words and spaces with their widths. A word wider than the
+   * line is broken into pieces that fit.
+   * @returns {Array<{text: string, color?: string, width: number}>}
+   */
+  static splitSegmentWords(pdf, segments, maxWidth) {
+    return segments.flatMap(({ text, color }) => {
+      pdf.setFont('helvetica', color ? 'bold' : 'normal');
+
+      return String(text)
+        .split(/(\s+)/)
+        .filter(Boolean)
+        .flatMap((word) =>
+          pdf.getTextWidth(word) > maxWidth
+            ? pdf.splitTextToSize(word, maxWidth)
+            : [word]
+        )
+        .map((word) => ({ text: word, color, width: pdf.getTextWidth(word) }));
+    });
+  }
+
+  /**
+   * Draw one line of runs: colored runs bold in their color, the rest in the
+   * current text color
+   * @param {jsPDF} pdf - PDF document instance
+   * @param {Array<{text: string, color?: string}>} runs - Runs of one line
+   * @param {number} x - Left edge, or the center when align is 'center'
+   * @param {number} y - Vertical position
+   * @param {Object} [options]
+   * @param {string} [options.align='left'] - 'left' or 'center'
+   * @param {string} [options.baseline='alphabetic'] - jsPDF text baseline
+   */
+  static drawSegmentLine(
+    pdf,
+    runs,
+    x,
+    y,
+    { align = 'left', baseline = 'alphabetic' } = {}
+  ) {
+    const baseColor = pdf.getTextColor();
+    const use = ({ color }) =>
+      pdf.setFont('helvetica', color ? 'bold' : 'normal');
+    const widths = runs.map((run) => {
+      use(run);
+      return pdf.getTextWidth(run.text);
+    });
+    const total = widths.reduce((sum, width) => sum + width, 0);
+    let runX = align === 'center' ? x - total / 2 : x;
+
+    runs.forEach((run, index) => {
+      use(run);
+      pdf.setTextColor(run.color || baseColor);
+      pdf.text(run.text, runX, y, { baseline });
+      runX += widths[index];
+    });
+
+    pdf.setTextColor(baseColor);
+    pdf.setFont('helvetica', 'normal');
   }
 
   /**
@@ -157,7 +255,16 @@ class PDFUtils {
       return [''];
     }
 
-    const words = text.toString().trim().split(' ');
+    // A single word wider than the line is broken into pieces that fit
+    const words = text
+      .toString()
+      .trim()
+      .split(' ')
+      .flatMap((word) =>
+        pdf.getTextWidth(word) > maxWidth
+          ? pdf.splitTextToSize(word, maxWidth)
+          : [word]
+      );
     const lines = [];
     let currentLine = '';
 
@@ -193,6 +300,25 @@ class PDFUtils {
     }
 
     return lines.length > 0 ? lines : [''];
+  }
+
+  /**
+   * Print "Page N" at the bottom of every page after the cover
+   * @param {jsPDF} pdf - Finished PDF document
+   */
+  static addPageNumbers(pdf) {
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const total = pdf.getNumberOfPages();
+
+    for (let page = 2; page <= total; page++) {
+      pdf.setPage(page);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(9);
+      pdf.text(`Page ${page}`, pageWidth / 2, pageHeight - 7, {
+        align: 'center',
+      });
+    }
   }
 
   /**
