@@ -3706,16 +3706,13 @@ class ImageViewer {
     { alignTop = false } = {}
   ) {
     try {
-      // Prepare image data
-      const imageData = image.imageData;
-      const imageType = image.imageType;
-
-      // Determine format for jsPDF
-      const format = PDFUtils.getImageFormat(imageType);
-
-      const imageDimensions = await this.loadPDFImageDimensions(
-        imageType,
-        imageData,
+      const source = await PDFUtils.preparePDFImage(
+        image.imageType,
+        image.imageData
+      );
+      const imageDimensions = PDFUtils.calculateImageDimensions(
+        source.width,
+        source.height,
         maxWidth,
         maxHeight
       );
@@ -3728,8 +3725,8 @@ class ImageViewer {
 
       // Add image to PDF with calculated dimensions
       pdf.addImage(
-        `data:${imageType};base64,${imageData}`,
-        format,
+        source.dataUrl,
+        source.format,
         imageX,
         imageY,
         imageDimensions.width,
