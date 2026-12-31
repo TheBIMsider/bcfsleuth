@@ -70,12 +70,13 @@ const filename = PDFUtils.generatePDFFilename('Project ABC', 'Summary', new Date
 - `truncateText()` - Cuts text to a length with `...`, preferring a word boundary (also used by the preview table)
 - `sanitizeFilename()` - Filename-safe text, at most 50 characters (also used by the analytics exports)
 - `generatePDFFilename()` - Standardized filename generation
-- `calculateImageDimensions()` - Aspect-ratio-preserving image sizing (used by `ImageViewer.loadPDFImageDimensions`)
+- `calculateImageDimensions()` - Aspect-ratio-preserving image sizing (used by `ImageViewer` for PDF and Word image sizes)
+- `preparePDFImage()` - Decodes a snapshot and redraws it as a full-size JPEG before embedding (jsPDF stores PNGs almost uncompressed); JPEGs are embedded as they are
 - `wrapSegmentsForPDF()` / `drawSegmentLine()` - Wrap and draw a line made of colored runs
 - `addPageNumbers()` - "Page N" on every page after the cover
 - `getImageFormat()` - Maps an image MIME type to the jsPDF format name (`PNG`, `GIF`, `WEBP`, default `JPEG`)
 
-Note: `ImageViewer.drawPDFImage` draws the report images itself and shares only `calculateImageDimensions` and `getImageFormat` with `PDFUtils`.
+Note: `ImageViewer.drawPDFImage` draws the report images itself and prepares and sizes them with `PDFUtils.preparePDFImage` and `calculateImageDimensions`.
 
 ### WordUtils (`js/utils/word-utils.js`)
 
@@ -371,7 +372,7 @@ The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashbo
 
 **Markdown report** (`js/markdown-report.js`): `ImageViewer.generateMarkdownReport` groups the shown images by topic (`getMarkdownTopics`) and passes plain data to `MarkdownReport.build`, which escapes all BCF text for Markdown and HTML. Image names come from `getImageFilenames`, which the ZIP download also uses. The builder does not depend on the Image Viewer, and `index.html` loads it before `image-viewer.js`.
 
-**`ImageViewer` PDF images** (`drawPDFImage`): `loadPDFImageDimensions` sizes the image (via `PDFUtils.calculateImageDimensions`) and `addPDFImagePlaceholder` is the failure fallback. The Grid and Summary layouts use `drawPDFImageCard`, which wraps the title and caption first and gives the image the height that is left. `PDFUtils.addPageNumbers` numbers every page after the cover.
+**`ImageViewer` PDF images** (`drawPDFImage`): `PDFUtils.preparePDFImage` supplies the data and natural size, `calculateImageDimensions` fits it, and `addPDFImagePlaceholder` is the failure fallback. The Grid and Summary layouts use `drawPDFImageCard`, which wraps the title and caption first and gives the image the height that is left. `PDFUtils.addPageNumbers` numbers every page after the cover.
 
 **`AnalyticsDashboard` Word report** (`createAnalyticsWordContent`): `buildAnalyticsWordTitle`, `buildAnalyticsWordSummary` (rows from `createSummaryTableRow` / `createSummaryTableCell`), `buildAnalyticsWordResults` (one `createResultLineParagraph` per wrapped line) and `buildAnalyticsWordFooter`.
 

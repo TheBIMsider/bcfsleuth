@@ -409,6 +409,60 @@ class PDFUtils {
   }
 
   /**
+   * Get a snapshot ready to embed. jsPDF stores a PNG almost uncompressed,
+   * which makes reports slow to build and very large, so anything that is not
+   * already a JPEG is redrawn as one, at full size with white behind any
+   * transparency.
+   * @param {string} imageType - Image MIME type
+   * @param {string} imageData - Base64 image data
+   * @returns {Promise<{dataUrl: string, format: string, width: number, height: number}>}
+   *   Rejects if the image cannot be decoded or converted
+   */
+  static preparePDFImage(imageType, imageData) {
+    const original = `data:${imageType};base64,${imageData}`;
+    const format = this.getImageFormat(imageType);
+    const img = new Image();
+
+    return new Promise((resolve, reject) => {
+      img.onload = () => {
+        const { width, height } = img;
+        // An error thrown here would otherwise leave the report waiting forever
+        try {
+          const jpeg =
+            imageType === 'image/jpeg' ? '' : this.toJpegDataUrl(img);
+          // A canvas too large for the browser gives no JPEG: keep the original
+          resolve(
+            jpeg.startsWith('data:image/jpeg')
+              ? { dataUrl: jpeg, format: 'JPEG', width, height }
+              : { dataUrl: original, format, width, height }
+          );
+        } catch (error) {
+          reject(error);
+        }
+      };
+      img.onerror = () => reject(new Error('Image could not be decoded'));
+      img.src = original;
+    });
+  }
+
+  /**
+   * @param {HTMLImageElement} img - A loaded image
+   * @returns {string} - JPEG data URL of the image on a white background
+   */
+  static toJpegDataUrl(img) {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, img.width, img.height);
+    context.drawImage(img, 0, 0);
+
+    return canvas.toDataURL('image/jpeg', 0.92);
+  }
+
+  /**
    * Truncate text to specified length with ellipsis
    * @param {string} text - Text to truncate
    * @param {number} maxLength - Maximum length
