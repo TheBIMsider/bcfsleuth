@@ -54,10 +54,10 @@ No installation required - runs entirely in your browser with complete data priv
 - **Professional Viewer**: Full-screen lightbox with zoom controls
 - **Bulk Operations**: Download individual images or create ZIP archives
 - **Smart Naming**: Automatic filename generation with project/topic context
-- **Report Integration**: Embed images in PDF and Word documents
+- **Report Integration**: Embed images in PDF and Word documents, or list them in a Markdown report
 
 ### 📄 Professional Reporting
-- **Multiple Formats**: CSV, Excel, PDF, and Word document generation
+- **Multiple Formats**: CSV, Excel, PDF, Word and Markdown document generation
 - **Three Layout Options**: Grid, detailed, and executive summary formats
 - **Embedded Content**: Include images and charts in reports
 - **Template System**: Save and reuse export configurations
@@ -163,7 +163,7 @@ To work with different files, click **Load Other Files** beside the results head
    - **Single**: Click download icon on any image
    - **All**: Use "Download All" for every image, or "Download as ZIP" for one ZIP file
    - **Some**: Filter or search first. The button then reads "Download Selected", and it, the ZIP and the reports use only the images shown
-4. **Generate Reports**: Create professional documents with embedded images
+4. **Generate Reports**: Create PDF or Word documents with embedded images, or a text-only Markdown report
 
 ### Configuring Viewpoint Coordinate Data
 
@@ -221,17 +221,24 @@ The field checkboxes are under **Export Options**, shown below the Advanced Prev
    - Download automatically starts with coordinate data included
 
 #### Professional Reports
-1. **PDF Reports**: Three layout options available
-   - **Grid Layout**: Multiple images per page, compact format
-   - **Detailed Report**: One image per page with full topic information  
-   - **Executive Summary**: Cover page with statistics plus layout
+The Image Viewer reports use the images currently shown, in the current sort order.
 
-2. **Word Documents**: Fully editable reports in three matching layouts
-   - Perfect for stakeholder collaboration
-   - Embedded images maintain quality
-   - Professional formatting with headers and styles
+1. **PDF Reports**: Every layout has a cover page and page numbers
+   - **Grid Layout**: 4 images per page, captioned with title, status, priority, assignee and due date
+   - **Detailed Report**: One image per page with all topic fields, the description and comments (oldest first)
+   - **Executive Summary**: 2 images per page with key fields, no comments
+   - **All 3 Reports**: Downloads the three layouts as three files
+   - The Detailed and Executive Summary covers count statuses, priorities, assignees, overdue images and top authors
+   - A past due date is shown in bold red
 
-3. **Custom Analytics Reports**: Include charts and analysis in your reports
+2. **Word Documents**: The same layouts and fields as PDF, fully editable
+
+3. **Markdown Report**: One `.md` file, text only, grouped by topic
+   - Fields, description, comments and image file names; the names match those from "Download as ZIP" for the same selection
+   - A short header lists the project, export date, BCF version(s), counts and active filters
+   - Past due dates are bold and marked "(overdue)". Images are not included; get them with "Download as ZIP" (the file names include the date, so download the same day for them to match)
+
+4. **Custom Analytics Reports**: Include charts and analysis in your reports
    - Text format for quick review
    - PDF format for formal presentation
    - Word format for collaborative editing

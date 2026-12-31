@@ -71,9 +71,11 @@ const filename = PDFUtils.generatePDFFilename('Project ABC', 'Summary', new Date
 - `sanitizeFilename()` - Filename-safe text, at most 50 characters (also used by the analytics exports)
 - `generatePDFFilename()` - Standardized filename generation
 - `calculateImageDimensions()` - Aspect-ratio-preserving image sizing (used by `ImageViewer.loadPDFImageDimensions`)
+- `wrapSegmentsForPDF()` / `drawSegmentLine()` - Wrap and draw a line made of colored runs
+- `addPageNumbers()` - "Page N" on every page after the cover
 - `getImageFormat()` - Maps an image MIME type to the jsPDF format name (`PNG`, `GIF`, `WEBP`, default `JPEG`)
 
-Note: `ImageViewer.addImageToPDF` draws its own image plus caption and shares only `calculateImageDimensions`, `getImageFormat` and `truncateText` with `PDFUtils`.
+Note: `ImageViewer.drawPDFImage` draws the report images itself and shares only `calculateImageDimensions` and `getImageFormat` with `PDFUtils`.
 
 ### WordUtils (`js/utils/word-utils.js`)
 
@@ -93,6 +95,8 @@ WordUtils.createImageParagraphWithFallback(image, { width: 400, height: 300 }, {
 - `loadDocx()` - Adds the `libs/docx.iife.js` script tag on first use and returns a shared promise; a failed load removes the tag so the next call retries
 - `createTextParagraph()` - Paragraph with one `TextRun`; extra options are spread after `text` / `children`
 - `base64ToBytes()` - Base64 string to `Uint8Array` for `ImageRun`
+- `createNumberedSection()` - Section with a page number on every page but the cover
+- `createSegmentParagraph()` - Paragraph of several runs; a run with a color is bold in that color
 - `createImageParagraphWithFallback()` - Centered image paragraph with the "[Image not available]" fallback; the last argument names where the image is going in the warning message
 - `downloadDocument(doc, filename)` - Saves a docx `Document` as a download, falling back to base64 packing
 
@@ -154,8 +158,7 @@ DateUtils.sortCommentsByDate(topic.comments); // oldest first, in place
 | `AdvancedPreview` | `local` | `''` | original string |
 | `CSVExporter` | `iso` | `''` | original string, with warning |
 | `ExcelExporter` | `date` | `''` | original string, with warning |
-| `ImageViewer.formatDate` (PDF and Word reports) | `date` | `'Unknown Date'` | `'Invalid Date'` |
-| `ImageViewer.formatDisplayDate` (cards, lightbox, details) | `local` | `'Unknown Date'` | `'Invalid Date'` |
+| `ImageViewer.formatDisplayDate` (cards, lightbox, details, PDF and Word image reports) | `local` | `'Unknown Date'` | `'Invalid Date'` |
 | `ConfigurationManager` | `localTime` | not checked | `'Unknown date'` |
 
 An unparseable date throws for every style except `date`, which returns "Invalid Date".
@@ -362,10 +365,13 @@ The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashbo
 
 **`ImageViewer` Word reports**
 - `generateWordReport`: `WordUtils.loadDocxForExport` (loads docx if needed and checks its components), the layout dialog, then `generateWordDocumentForLayout(layout)` which dispatches to the grid, detailed or summary builder.
-- Grid (`createWordGridContent`): `buildGridWordHeader` + `buildWordGridTable`. Detailed (`createWordDetailedContent`): `buildDetailedWordHeader` + one `buildDetailedImageSection` per image (which uses `buildDetailedMetadataParagraphs`). Summary (`createWordSummaryContent`): `buildSummaryWordStatistics`, a page break, an "Image Overview" heading, then `buildWordGridTable` (the same table as the grid layout).
-- Grid and summary share `createWordImagePairCells` and `createWordImageCell`; grid and detailed share `getWordGeneratedInfo`.
+- Every layout starts with `buildWordCover(layout)`; PDF and Word share `COVER_TITLES` and `getCoverStatistics` (none for Grid). Grid (`createWordGridContent`): the cover, then `buildWordGridTable` (captions from `getGridCaption`). Detailed (`createWordDetailedContent`): the cover, then one `buildDetailedImageSection` per image (which uses `buildDetailedMetadataParagraphs` and `buildWordCommentParagraphs`). Summary (`createWordSummaryContent`): the cover, then two images per page: `buildSummaryWordPageHeader` and one `buildSummaryWordImageSection` per image (which uses `getReportFields`). The "All 3 Reports" choice runs `saveWordReport` (or `savePDFReport` for PDF) once per entry in `REPORT_LAYOUTS`.
+- The Grid table has two fixed columns and half-page rows (4 images per page), filled by `createWordImagePairCells` and `createWordImageCell`.
+- Status and priority values are colored in both formats: `getReportFields` adds a `color` (`getStatusColor`, `getPriorityColor`, both from `ColorManager`), and to a past due date (`ColorManager.OVERDUE_COLOR`); colored runs are bold, drawn with `WordUtils.createSegmentParagraph` or `PDFUtils.wrapSegmentsForPDF` / `drawSegmentLine`.
 
-**`ImageViewer` PDF images** (`addImageToPDF`): `loadPDFImageDimensions` sizes the image (via `PDFUtils.calculateImageDimensions`), `addPDFImagePlaceholder` is the failure fallback, and `addPDFImageMetadata` writes the caption below it. The caption area is 25 mm (compact) or 35 mm tall and is reserved out of the height passed in.
+**Markdown report** (`js/markdown-report.js`): `ImageViewer.generateMarkdownReport` groups the shown images by topic (`getMarkdownTopics`) and passes plain data to `MarkdownReport.build`, which escapes all BCF text for Markdown and HTML. Image names come from `getImageFilenames`, which the ZIP download also uses. The builder does not depend on the Image Viewer, and `index.html` loads it before `image-viewer.js`.
+
+**`ImageViewer` PDF images** (`drawPDFImage`): `loadPDFImageDimensions` sizes the image (via `PDFUtils.calculateImageDimensions`) and `addPDFImagePlaceholder` is the failure fallback. The Grid and Summary layouts use `drawPDFImageCard`, which wraps the title and caption first and gives the image the height that is left. `PDFUtils.addPageNumbers` numbers every page after the cover.
 
 **`AnalyticsDashboard` Word report** (`createAnalyticsWordContent`): `buildAnalyticsWordTitle`, `buildAnalyticsWordSummary` (rows from `createSummaryTableRow` / `createSummaryTableCell`), `buildAnalyticsWordResults` (one `createResultLineParagraph` per wrapped line) and `buildAnalyticsWordFooter`.
 

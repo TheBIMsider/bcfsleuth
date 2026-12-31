@@ -81,6 +81,9 @@ class ColorManager {
     'not set': '#6b7280', // Gray - no priority in the file
   };
 
+  /** A due date that has passed, in reports */
+  static OVERDUE_COLOR = '#dc2626';
+
   /**
    * Light-to-dark blues for ordered ranges, such as comment count bands
    */
