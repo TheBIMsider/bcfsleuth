@@ -61,6 +61,8 @@
   --danger-text: #b91c1c;
   --sort-header-bg: #dbeafe;
   --sort-header-text: #1d4ed8;
+  --tab-bar-bg: #e8edf4;
+  --tab-active-bg: #ffffff;
   --info-panel-bg: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
   --editing-panel-bg: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
   --viewpoint-bg: #fef7f0;
@@ -128,6 +130,8 @@
   --danger-text: #fca5a5;
   --sort-header-bg: #1e3a5f;
   --sort-header-text: #bfdbfe;
+  --tab-bar-bg: #0b1220;
+  --tab-active-bg: #334155;
   --info-panel-bg: linear-gradient(135deg, #0c2a44 0%, #0f3655 100%);
   --editing-panel-bg: linear-gradient(135deg, #451a03 0%, #5c2a06 100%);
   --viewpoint-bg: #2b2118;
@@ -477,40 +481,26 @@ main {
 ==================================================
 */
 .info-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-md);
-  margin-bottom: var(--space-xl);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-lg);
+  row-gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+  font-size: 0.875rem;
 }
 
 .info-item {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-md);
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  transition: all 0.2s ease;
-}
-
-.info-item:hover {
-  background: var(--surface-hover);
-  border-color: var(--primary);
+  align-items: baseline;
 }
 
 .info-item label {
-  font-weight: 600;
   color: var(--text-secondary);
-  font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .info-item span {
   color: var(--text-primary);
   font-weight: 600;
-  font-size: 1.125rem;
 }
 
 /* 
@@ -518,31 +508,41 @@ main {
   9. TAB SYSTEM
 ==================================================
 */
+/* A tinted bar with the selected tab raised on it */
 .preview-tabs {
   display: flex;
-  margin-bottom: var(--space-lg);
-  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: var(--space-md);
+  background: var(--tab-bar-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
 }
 
 .tab-button {
-  padding: var(--space-md) var(--space-lg);
+  padding: var(--space-sm) var(--space-lg);
   border: none;
-  background: none;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
   cursor: pointer;
   font-size: 1rem;
   font-weight: 500;
-  color: var(--text-muted);
-  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
   transition: all 0.2s ease;
-}
-
-.tab-button.active {
-  color: var(--primary-text);
-  border-bottom-color: var(--primary);
 }
 
 .tab-button:hover {
   color: var(--primary-text);
+  background: var(--tab-active-bg);
+}
+
+.tab-button.active {
+  color: var(--primary-text);
+  background: var(--tab-active-bg);
+  border-bottom-color: var(--primary-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
 }
 
 .tab-content {
@@ -559,7 +559,7 @@ main {
 ==================================================
 */
 .data-preview {
-  margin: var(--space-xl) 0;
+  margin: 0 0 var(--space-xl);
 }
 
 .data-preview h3 {
@@ -655,19 +655,19 @@ tr:last-child td {
   align-items: baseline;
   gap: var(--space-xs);
   padding: var(--space-xs) var(--space-md);
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border);
+  background: var(--sort-header-bg);
+  border: 1px solid var(--primary);
   border-radius: 999px;
 }
 
 .summary-value {
   font-weight: 700;
-  color: var(--primary-text);
+  color: var(--sort-header-text);
 }
 
 .summary-label {
   font-size: 0.8rem;
-  color: var(--text-muted);
+  color: var(--text-primary);
   font-weight: 500;
 }
 
@@ -2477,11 +2477,6 @@ footer a:hover {
     flex-direction: column;
   }
 
-  .info-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-sm);
-  }
-
   .btn {
     width: 100%;
     justify-content: center;
@@ -2489,7 +2484,8 @@ footer a:hover {
 
   /* Advanced Preview Mobile */
   .expand-controls .btn,
-  .filter-controls .btn {
+  .filter-controls .btn,
+  .simple-control .btn {
     width: auto;
   }
 
@@ -2520,19 +2516,10 @@ footer a:hover {
     justify-content: center;
   }
 
-  .preview-tabs {
-    flex-direction: column;
-  }
-
+  /* Tabs wrap; each row fills the width */
   .tab-button {
-    text-align: left;
-    border-bottom: none;
-    border-left: 2px solid transparent;
-  }
-
-  .tab-button.active {
-    border-bottom: none;
-    border-left-color: var(--primary);
+    flex: 1 1 auto;
+    padding: var(--space-sm) var(--space-xs);
   }
 
   .advanced-table {
@@ -2597,6 +2584,23 @@ footer a:hover {
   }
 }
 
+/* Too narrow for one row of tabs: three over two, so the rows stay even */
+@media (max-width: 767px) {
+  .preview-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+
+  .tab-button {
+    grid-column: span 2;
+  }
+
+  .tab-button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
 /* Small Screens (Mobile) */
 @media (max-width: 480px) {
   .container {
@@ -2619,8 +2623,10 @@ footer a:hover {
     font-size: 1rem;
   }
 
-  .info-grid {
-    grid-template-columns: 1fr;
+  .tab-button {
+    min-height: 3.25rem;
+    padding: var(--space-xs) 4px;
+    font-size: 0.875rem;
   }
 
   .advanced-table {
@@ -2650,6 +2656,12 @@ footer a:hover {
   .simple-control .search-input {
     width: 100%;
     min-width: 0;
+  }
+
+  .simple-control .btn {
+    padding-left: var(--space-sm);
+    padding-right: var(--space-sm);
+    white-space: nowrap;
   }
 
   .control-hint {
@@ -2786,6 +2798,8 @@ footer a:hover {
     --surface-strong: #cccccc;
     --sort-header-bg: #e0e0ff;
     --sort-header-text: #0000cc;
+    --tab-bar-bg: #e6e6e6;
+    --tab-active-bg: #ffffff;
   }
 
   /* The values above are for a light page; dark mode needs its own full set */
@@ -2793,6 +2807,8 @@ footer a:hover {
     --primary-text: #9ecbff;
     --sort-header-bg: #1a1a40;
     --sort-header-text: #9ecbff;
+    --tab-bar-bg: #1a1a1a;
+    --tab-active-bg: #333333;
     --danger-text: #ff9999;
     --text-primary: #ffffff;
     --text-secondary: #eeeeee;

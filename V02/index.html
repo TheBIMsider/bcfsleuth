@@ -97,25 +97,6 @@
           </button>
         </div>
 
-        <div id="project-info" class="info-grid">
-          <div class="info-item">
-            <label>Project Name:</label>
-            <span id="project-name">-</span>
-          </div>
-          <div class="info-item">
-            <label>BCF Version:</label>
-            <span id="bcf-version">-</span>
-          </div>
-          <div class="info-item">
-            <label>Total Topics:</label>
-            <span id="topic-count">-</span>
-          </div>
-          <div class="info-item">
-            <label>Files Processed:</label>
-            <span id="files-processed">-</span>
-          </div>
-        </div>
-
         <!-- Enhanced Data Preview with Tabs -->
         <div id="data-preview" class="data-preview">
           <!-- Tab Navigation -->
@@ -172,6 +153,26 @@
             >
               Configuration
             </button>
+          </div>
+
+          <!-- Loaded file details, shown on every tab -->
+          <div id="project-info" class="info-grid">
+            <div class="info-item">
+              <label>Project Name:</label>
+              <span id="project-name">-</span>
+            </div>
+            <div class="info-item">
+              <label>BCF Version:</label>
+              <span id="bcf-version">-</span>
+            </div>
+            <div class="info-item">
+              <label>Total Topics:</label>
+              <span id="topic-count">-</span>
+            </div>
+            <div class="info-item">
+              <label>Files Processed:</label>
+              <span id="files-processed">-</span>
+            </div>
           </div>
 
           <!-- Simple Preview Tab (Your existing preview enhanced) -->
@@ -294,30 +295,6 @@
             role="tabpanel"
             aria-labelledby="advanced-tab-button"
           >
-            <!-- Data Summary Stats -->
-            <div class="data-summary">
-              <div class="summary-item">
-                <span class="summary-value" id="summary-total-topics">0</span>
-                <span class="summary-label">Matching Topics</span>
-              </div>
-              <div class="summary-item">
-                <span class="summary-value" id="summary-total-comments">0</span>
-                <span class="summary-label">Total Comments</span>
-              </div>
-              <div class="summary-item">
-                <span class="summary-value" id="summary-open-issues">0</span>
-                <span class="summary-label">Open Topics</span>
-              </div>
-              <div class="summary-item">
-                <span class="summary-value" id="summary-high-priority">0</span>
-                <span class="summary-label">High Priority</span>
-              </div>
-              <div class="summary-item">
-                <span class="summary-value" id="summary-overdue">0</span>
-                <span class="summary-label">Overdue</span>
-              </div>
-            </div>
-
             <div class="simple-preview">
               <h3>Topics (Issues)</h3>
 
@@ -398,6 +375,30 @@
                 style="display: none"
               >
                 <!-- Active filter tags will be inserted here -->
+              </div>
+
+              <!-- Data Summary Stats -->
+              <div class="data-summary">
+                <div class="summary-item">
+                  <span class="summary-value" id="summary-total-topics">0</span>
+                  <span class="summary-label">Matching Topics</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-value" id="summary-total-comments">0</span>
+                  <span class="summary-label">Total Comments</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-value" id="summary-open-issues">0</span>
+                  <span class="summary-label">Open Topics</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-value" id="summary-high-priority">0</span>
+                  <span class="summary-label">High Priority</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-value" id="summary-overdue">0</span>
+                  <span class="summary-label">Overdue</span>
+                </div>
               </div>
 
               <!-- Preview Field Connection Notice -->
