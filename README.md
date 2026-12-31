@@ -13,11 +13,11 @@
 
 A modern web-based BCF (Building Collaboration Format) platform with universal format support, analytics dashboard, viewpoint coordinate extraction, and professional reporting capabilities.
 
-# 🌟 **[Try BCFSleuth V2.2 Live Demo](https://thebimsider.github.io/bcfsleuth/V02/)**
+# 🌟 **[Try BCFSleuth V2.3 Live Demo](https://thebimsider.github.io/bcfsleuth/V02/)**
 
 ## 🤖 AI-Assisted Development
 
-BCFSleuth V2.2 is what happens when real-world AECO/BIM experience meets AI coding horsepower:
+BCFSleuth V2.3 is what happens when real-world AECO/BIM experience meets AI coding horsepower:
 
 - **🧠 AI Assistant**: Claude (Anthropic) helped with architecture ideas, cranked out code, and tracked down bugs  
 - **⚡ Fast Build**: Features that would've taken months the old way came together in days  
@@ -82,7 +82,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
     <td width="50%">
       <h3>📊 Analytics Dashboard</h3>
       <a href="https://github.com/user-attachments/assets/049a2e19-ed1e-460f-aee7-8846d8d8eaf3">
-        <img src="https://github.com/user-attachments/assets/049a2e19-ed1e-460f-aee7-8846d8d8eaf3" alt="BCFSleuth V2.2 Analytics Dashboard" width="100%"/>
+        <img src="https://github.com/user-attachments/assets/049a2e19-ed1e-460f-aee7-8846d8d8eaf3" alt="BCFSleuth V2.3 Analytics Dashboard" width="100%"/>
       </a>
       <p><em>Interactive charts with full-screen lightbox viewing</em></p>
     </td>
@@ -98,7 +98,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
     <td colspan="2">
       <h3>🖼️ Professional Image Viewer</h3>
       <a href="https://github.com/user-attachments/assets/f520fac0-43ee-4a7f-b247-643b4fcee656">
-        <img src="https://github.com/user-attachments/assets/f520fac0-43ee-4a7f-b247-643b4fcee656" alt="BCFSleuth V2.2 Image Lightbox" width="100%"/>
+        <img src="https://github.com/user-attachments/assets/f520fac0-43ee-4a7f-b247-643b4fcee656" alt="BCFSleuth V2.3 Image Lightbox" width="100%"/>
       </a>
       <p><em>Professional image gallery with lightbox viewing and bulk operations</em></p>
     </td>
@@ -107,7 +107,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 
 ## Quick Start
 
-1. **[Open BCFSleuth V2.2](https://thebimsider.github.io/bcfsleuth/V02/)**
+1. **[Open BCFSleuth V2.3](https://thebimsider.github.io/bcfsleuth/V02/)**
 2. **Drag & Drop** your BCF file (supports all versions: 2.0, 2.1, 3.0)
 3. **Configure Fields** (optional): Enable viewpoint coordinate fields under Export Options for spatial analysis
 4. **Explore Your Data**:
