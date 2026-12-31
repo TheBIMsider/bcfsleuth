@@ -137,13 +137,16 @@ class BCFSleuthApp {
 
   /**
    * Binds the "Export Options" link in the preview notice to the scroll helper.
-   * The link keeps its default '#' navigation; this matches the behavior of the
-   * former inline onclick, which did not cancel it.
+   * The default '#' navigation is cancelled because it jumps to the top of the
+   * page and overrides the scroll.
    */
   setupExportOptionsLinkListener() {
     const link = document.getElementById('export-options-link');
     if (link) {
-      link.addEventListener('click', () => scrollToExportOptions());
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        scrollToExportOptions();
+      });
     }
   }
 
@@ -1549,17 +1552,33 @@ class BCFSleuthApp {
       if (topicCount >= maxPreview) break;
     }
 
-    // Update simple preview summary
-    const summaryElement = document.getElementById('simple-summary');
-    if (summaryElement) {
-      summaryElement.innerHTML = `
-  Showing ${Math.min(
-    5,
-    totalTopics
-  )} of ${totalTopics} topics, ${totalComments} total comments. 
-  <strong>Switch to Advanced Preview for full functionality.</strong>
-`;
+    if (totalTopics === 0) {
+      tbody.innerHTML =
+        '<tr><td colspan="5" class="table-empty-cell">No topics found</td></tr>';
     }
+
+    this.updatePreviewSummary(totalTopics, totalComments);
+  }
+
+  /**
+   * Line under the simple preview table: counts and a way to the full table
+   * @param {number} totalTopics - Topics across all loaded files
+   * @param {number} totalComments - Comments across all loaded files
+   */
+  updatePreviewSummary(totalTopics, totalComments) {
+    const summaryElement = document.getElementById('simple-summary');
+    if (!summaryElement) return;
+
+    summaryElement.innerHTML = `
+  Showing ${Math.min(5, totalTopics)} of ${totalTopics} topics, ${totalComments} total comments.
+  <button type="button" class="btn btn-secondary btn-sm">Switch to Advanced Preview for full functionality</button>
+`;
+    summaryElement.querySelector('button').addEventListener('click', () => {
+      // Clicking the tab runs the same code as choosing it by hand
+      const tab = document.getElementById('advanced-tab-button');
+      tab.click();
+      tab.focus();
+    });
   }
 
   formatDate(dateString) {

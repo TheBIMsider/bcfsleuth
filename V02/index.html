@@ -22,7 +22,7 @@
         <div class="header-content">
           <div class="header-nav">
             <button id="help-button" class="help-button" title="Open Help Guide">
-              <span class="help-icon">💡</span>
+              <span class="help-icon" aria-hidden="true">💡</span>
               Help
             </button>
             <a
@@ -31,7 +31,7 @@
               title="About BCFSleuth Project"
               aria-label="About BCFSleuth"
             >
-              <span class="about-icon">📋</span>
+              <span class="about-icon" aria-hidden="true">📋</span>
               About
             </a>
           </div>
@@ -53,7 +53,7 @@
       <section id="upload-section" class="card">
         <div id="drop-zone" class="drop-zone">
           <div class="drop-zone-content">
-            <div class="upload-icon">📁</div>
+            <div class="upload-icon" aria-hidden="true">📁</div>
             <h2>Drop BCF files here</h2>
             <p>or click to browse</p>
             <input
@@ -214,7 +214,7 @@
             <!-- Preview Field Connection Notice -->
             <div class="preview-notice">
               <div class="notice-content">
-                <div class="notice-icon">ℹ️</div>
+                <div class="notice-icon" aria-hidden="true">ℹ️</div>
                 <div class="notice-text">
                   <strong
                     >Table columns match your export field selection.</strong
@@ -232,7 +232,7 @@
             <div class="data-summary">
               <div class="summary-item">
                 <span class="summary-value" id="summary-total-topics">0</span>
-                <span class="summary-label">Total Topics</span>
+                <span class="summary-label">Matching Topics</span>
               </div>
               <div class="summary-item">
                 <span class="summary-value" id="summary-total-comments">0</span>
@@ -240,7 +240,7 @@
               </div>
               <div class="summary-item">
                 <span class="summary-value" id="summary-open-issues">0</span>
-                <span class="summary-label">Open Issues</span>
+                <span class="summary-label">Open Topics</span>
               </div>
               <div class="summary-item">
                 <span class="summary-value" id="summary-high-priority">0</span>
@@ -316,7 +316,7 @@
                   Collapse All
                 </button>
                 <span class="control-hint">
-                  <span class="blue-triangle">▶</span> Click blue arrows to
+                  <span class="blue-triangle" aria-hidden="true">▶</span> Click blue arrows to
                   expand topics and reveal comment fields (Comment #, Date,
                   Author, Text) and additional viewpoint coordinates
                 </span>
@@ -352,7 +352,7 @@
                 <div class="pagination-info" role="status">
                   Showing <span id="showing-start">0</span> to
                   <span id="showing-end">0</span> of
-                  <span id="total-filtered">0</span> items
+                  <span id="total-filtered">0</span> rows
                 </div>
                 <div class="pagination-controls">
                   <button
@@ -519,25 +519,25 @@
                   class="btn btn-primary"
                   id="bulk-download-all"
                 >
-                  💾 Download All
+                  <span><span aria-hidden="true">💾</span> <span id="bulk-download-label">Download All</span></span>
                 </button>
                 <button
                   class="btn btn-secondary"
                   id="bulk-download-zip"
                 >
-                  📦 Download as ZIP
+                  <span><span aria-hidden="true">📦</span> Download as ZIP</span>
                 </button>
                 <button
                   class="btn btn-secondary"
                   id="bulk-pdf-report"
                 >
-                  📄 Generate PDF Report
+                  <span><span aria-hidden="true">📄</span> Generate PDF Report</span>
                 </button>
                 <button
                   class="btn btn-secondary"
                   id="bulk-word-report"
                 >
-                  📝 Generate Word Report
+                  <span><span aria-hidden="true">📝</span> Generate Word Report</span>
                 </button>
               </div>
             </div>
@@ -545,7 +545,7 @@
             <!-- No Images Message (shown when no BCF files loaded) -->
             <div class="no-images-message" id="no-images-message">
               <div class="no-images-content">
-                <div class="no-images-icon">🖼️</div>
+                <div class="no-images-icon" aria-hidden="true">🖼️</div>
                 <h4>No Images Available</h4>
                 <p>
                   Process some BCF files first to view their images and
@@ -650,7 +650,7 @@
               <div class="analytics-stats" id="analytics-stats">
                 <div class="stat-item">
                   <span class="stat-value" id="analytics-total-topics">0</span>
-                  <span class="stat-label">Total Topics</span>
+                  <span class="stat-label">Matching Topics</span>
                 </div>
                 <div class="stat-item">
                   <span class="stat-value" id="analytics-total-comments"
@@ -692,13 +692,13 @@
 
               <div class="control-group">
                 <button id="export-charts-btn" class="btn btn-secondary">
-                  📊 Export Charts (PNG)
+                  <span><span aria-hidden="true">📊</span> Export Charts (PNG)</span>
                 </button>
                 <button id="export-charts-pdf-btn" class="btn btn-secondary">
-                  📄 Export Charts (PDF)
+                  <span><span aria-hidden="true">📄</span> Export Charts (PDF)</span>
                 </button>
                 <button id="custom-report-btn" class="btn btn-secondary">
-                  📋 Custom Report
+                  <span><span aria-hidden="true">📋</span> Custom Report</span>
                 </button>
               </div>
             </div>
@@ -706,7 +706,7 @@
             <!-- No Data Message -->
             <div class="no-analytics-message" id="no-analytics-message">
               <div class="no-analytics-content">
-                <div class="no-analytics-icon">📊</div>
+                <div class="no-analytics-icon" aria-hidden="true">📊</div>
                 <h4>No Data Available</h4>
                 <p>
                   Process some BCF files first to see analytics and insights
@@ -875,14 +875,14 @@
                       class="btn btn-secondary"
                       title="Download all templates as JSON file"
                     >
-                      📁 Export Templates
+                      <span><span aria-hidden="true">📁</span> Export Templates</span>
                     </button>
                     <button
                       id="import-templates-btn"
                       class="btn btn-secondary"
                       title="Import templates from JSON file"
                     >
-                      📥 Import Templates
+                      <span><span aria-hidden="true">📥</span> Import Templates</span>
                     </button>
                     <input
                       type="file"
@@ -1221,7 +1221,7 @@
               class="help-docs-link"
               title="View Full Documentation"
             >
-              📖 Full Docs
+              <span><span aria-hidden="true">📖</span> Full Docs</span>
             </a>
             <button
               class="help-modal-close"
@@ -1238,7 +1238,7 @@
           <div class="help-sections">
             <!-- Quick Start Section -->
             <div class="help-section active" data-section="quick-start">
-              <h4>🚀 Quick Start</h4>
+              <h4><span aria-hidden="true">🚀</span> Quick Start</h4>
               <div class="help-content">
                 <p>Get started with BCFSleuth in 4 simple steps:</p>
                 <ol>
@@ -1264,7 +1264,7 @@
                   <strong>Load Other Files</strong> above the results.
                 </p>
                 <div class="help-tip">
-                  <strong>💡 Pro Tip:</strong> Start with the Simple Preview tab
+                  <strong><span aria-hidden="true">💡</span> Pro Tip:</strong> Start with the Simple Preview tab
                   for a quick overview, then move to Advanced Preview for
                   detailed analysis.
                 </div>
@@ -1273,10 +1273,10 @@
 
             <!-- Understanding Tabs Section -->
             <div class="help-section" data-section="tabs">
-              <h4>📋 Understanding the Interface</h4>
+              <h4><span aria-hidden="true">📋</span> Understanding the Interface</h4>
               <div class="help-content">
                 <div class="tab-explanation">
-                  <h5>📋 Simple Preview</h5>
+                  <h5><span aria-hidden="true">📋</span> Simple Preview</h5>
                   <p>
                     Shows the first 5 topics in a basic table format. Perfect
                     for getting a quick overview of your BCF file contents
@@ -1284,7 +1284,7 @@
                   </p>
                 </div>
                 <div class="tab-explanation">
-                  <h5>🔍 Advanced Preview</h5>
+                  <h5><span aria-hidden="true">🔍</span> Advanced Preview</h5>
                   <p>
                     A powerful data table with sorting, filtering, and search
                     capabilities. Use this to dive deep into your data, filter
@@ -1295,7 +1295,7 @@
                   </p>
                 </div>
                 <div class="tab-explanation">
-                  <h5>🖼️ Image Viewer</h5>
+                  <h5><span aria-hidden="true">🖼️</span> Image Viewer</h5>
                   <p>
                     Browse all images and viewpoints from your BCF files in a
                     visual gallery. Filter images, view them full-screen, and
@@ -1303,7 +1303,7 @@
                   </p>
                 </div>
                 <div class="tab-explanation">
-                  <h5>📊 Analytics</h5>
+                  <h5><span aria-hidden="true">📊</span> Analytics</h5>
                   <p>
                     Visual charts and statistics about your BCF data. See status
                     distributions, priority breakdowns, timeline trends, and
@@ -1311,7 +1311,7 @@
                   </p>
                 </div>
                 <div class="tab-explanation">
-                  <h5>⚙️ Configuration</h5>
+                  <h5><span aria-hidden="true">⚙️</span> Configuration</h5>
                   <p>
                     Manage export templates, set user preferences, and view your
                     processing history. Check the fields you want under Export
@@ -1324,7 +1324,7 @@
 
             <!-- BCF File Basics Section -->
             <div class="help-section" data-section="bcf-basics">
-              <h4>📄 About BCF Files</h4>
+              <h4><span aria-hidden="true">📄</span> About BCF Files</h4>
               <div class="help-content">
                 <p>
                   <strong>BCF (Building Collaboration Format)</strong> is an
@@ -1362,7 +1362,7 @@
                 </ul>
 
                 <div class="help-tip">
-                  <strong>🔒 Your Privacy is Protected:</strong> All file
+                  <strong><span aria-hidden="true">🔒</span> Your Privacy is Protected:</strong> All file
                   processing happens entirely in your browser. No data is ever
                   uploaded to any server or cloud service.
                 </div>
@@ -1371,7 +1371,7 @@
 
             <!-- Key Features Section -->
             <div class="help-section" data-section="features">
-              <h4>⭐ Key Features</h4>
+              <h4><span aria-hidden="true">⭐</span> Key Features</h4>
               <div class="help-content">
                 <div class="feature-group">
                   <h5>Universal Format Support</h5>
@@ -1393,7 +1393,7 @@
                 <div class="feature-group">
                   <h5>Comment Management</h5>
                   <p>
-                    Click the blue ▶ arrows in tables to expand topics and view
+                    Click the blue <span aria-hidden="true">▶</span> arrows in tables to expand topics and view
                     all associated comments inline.
                   </p>
                 </div>
@@ -1429,10 +1429,10 @@
 
             <!-- Troubleshooting Section -->
             <div class="help-section" data-section="troubleshooting">
-              <h4>🔧 Common Questions & Solutions</h4>
+              <h4><span aria-hidden="true">🔧</span> Common Questions & Solutions</h4>
               <div class="help-content">
                 <div class="faq-item">
-                  <h5>❓ My BCF file won't upload</h5>
+                  <h5><span aria-hidden="true">❓</span> My BCF file won't upload</h5>
                   <p>
                     Ensure your file has a .bcf or .bcfzip extension. Files must
                     be valid BCF format. Try refreshing the page and uploading
@@ -1441,7 +1441,7 @@
                 </div>
 
                 <div class="faq-item">
-                  <h5>❓ I don't see any images in the Image Viewer</h5>
+                  <h5><span aria-hidden="true">❓</span> I don't see any images in the Image Viewer</h5>
                   <p>
                     Not all BCF files contain images. Ensure your BCF file was
                     exported with viewpoints/screenshots included from your BIM
@@ -1450,7 +1450,7 @@
                 </div>
 
                 <div class="faq-item">
-                  <h5>❓ Some data fields are missing</h5>
+                  <h5><span aria-hidden="true">❓</span> Some data fields are missing</h5>
                   <p>
                     BCF files vary in content depending on how they were
                     created. Only fields present in your files will be available
@@ -1459,7 +1459,7 @@
                 </div>
 
                 <div class="faq-item">
-                  <h5>❓ Export button is disabled</h5>
+                  <h5><span aria-hidden="true">❓</span> Export button is disabled</h5>
                   <p>
                     You must select at least one field in the Export Options
                     section before you can download files.
@@ -1467,7 +1467,7 @@
                 </div>
 
                 <div class="faq-item">
-                  <h5>❓ Charts aren't loading in Analytics</h5>
+                  <h5><span aria-hidden="true">❓</span> Charts aren't loading in Analytics</h5>
                   <p>
                     Charts require processed BCF data. Make sure you've
                     successfully uploaded and processed BCF files first.
@@ -1475,15 +1475,15 @@
                 </div>
 
                 <div class="faq-item">
-                  <h5>❓ How do I expand comments in the table?</h5>
+                  <h5><span aria-hidden="true">❓</span> How do I expand comments in the table?</h5>
                   <p>
-                    Look for blue ▶ arrows in the first column of the Advanced
+                    Look for blue <span aria-hidden="true">▶</span> arrows in the first column of the Advanced
                     Preview table. Click these to expand and see all comments
                     for that topic.
                   </p>
                 </div>
                 <div class="faq-item">
-                  <h5>❓ I don't see viewpoint coordinate fields</h5>
+                  <h5><span aria-hidden="true">❓</span> I don't see viewpoint coordinate fields</h5>
                   <p>
                     Coordinate fields are unchecked by default. To enable them,
                     look for the "Viewpoint Coordinates" section under Export
@@ -1521,7 +1521,7 @@
     <footer>
       <div class="container">
         <p>
-          Built with ❤️ & 🤖 AI assistance by
+          Built with ❤️ & <span aria-hidden="true">🤖</span> AI assistance by
           <a href="https://thebimsider.com/links/" target="_blank" rel="noopener"
             >The BIMsider</a
           >

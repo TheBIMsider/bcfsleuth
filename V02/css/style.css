@@ -243,11 +243,6 @@ main {
   transition: all 0.2s ease-in-out;
 }
 
-.card:hover {
-  box-shadow: var(--shadow-xl);
-  transform: translateY(-2px);
-}
-
 /* 
 ==================================================
   5. BUTTON SYSTEM
@@ -334,11 +329,6 @@ main {
   transform: none;
 }
 
-.btn:focus {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
 /* Control Buttons */
 .control-btn {
   padding: var(--space-xs) var(--space-sm);
@@ -397,7 +387,7 @@ main {
 .drop-zone:hover,
 .drop-zone.drag-over {
   border-color: var(--primary);
-  background: linear-gradient(135deg, var(--primary) / 5, var(--accent) / 5);
+  background: transparent;
   transform: scale(1.02);
 }
 
@@ -623,6 +613,15 @@ main {
   color: var(--text-muted);
   font-style: italic;
   font-size: 0.875rem;
+}
+
+.preview-summary .btn {
+  margin-top: var(--space-xs);
+}
+
+/* The table scrolls sideways on narrow screens, so a centred message could be out of view */
+#preview-tbody .table-empty-cell {
+  text-align: left;
 }
 
 .table-container {
@@ -1125,14 +1124,15 @@ tr.row-type-viewpoint:hover {
   border: none;
   color: var(--primary-text);
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: 1rem;
   padding: 2px 4px;
   margin-right: var(--space-xs);
   border-radius: var(--radius-sm);
   transition: all 0.2s ease;
   vertical-align: middle;
   line-height: 1;
-  min-width: 16px;
+  min-width: 28px;
+  min-height: 28px;
   text-align: center;
 }
 
@@ -1140,11 +1140,6 @@ tr.row-type-viewpoint:hover {
   background: var(--primary);
   color: white;
   transform: scale(1.1);
-}
-
-.expand-button:focus {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
 }
 
 .expand-button[title*='Collapse']:hover {
@@ -1395,11 +1390,6 @@ tr.row-type-viewpoint:hover {
   transform: none;
 }
 
-.pagination-button:focus {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
 .pagination-button:active:not(:disabled) {
   transform: translateY(0);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -1485,10 +1475,6 @@ tr.row-type-viewpoint:hover {
 }
 
 /* Field Categories */
-.field-category {
-  margin-bottom: var(--space-md);
-}
-
 .field-category h5 {
   font-size: 0.75rem;
   font-weight: 600;
@@ -1507,7 +1493,7 @@ tr.row-type-viewpoint:hover {
   user-select: none;
   margin-bottom: var(--space-xs);
   padding: var(--space-xs);
-  border-radius: var(--border-radius);
+  border-radius: 0;
   transition: all 0.2s ease;
   font-size: 0.875rem;
   font-weight: 600;
@@ -1517,6 +1503,11 @@ tr.row-type-viewpoint:hover {
   min-height: 32px;
   background-color: var(--surface-subtle);
   border: 1px solid var(--border);
+  /* Headers are never collapsed */
+  visibility: visible !important;
+  opacity: 1 !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 .field-category .category-header:hover {
@@ -1582,15 +1573,6 @@ tr.row-type-viewpoint:hover {
   overflow: hidden;
 }
 
-/* IMPORTANT: Ensure category headers are NEVER collapsed */
-.field-category .category-header {
-  display: flex !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  max-height: none !important;
-  overflow: visible !important;
-}
-
 .field-category.expanded .field-grid {
   max-height: 500px;
   opacity: 1;
@@ -1611,14 +1593,6 @@ tr.row-type-viewpoint:hover {
 
 .field-grid.expanded {
   display: grid !important;
-}
-
-/* Default state - expanded */
-.field-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: var(--space-sm);
-  margin-top: var(--space-md);
 }
 
 /* Section expansion button */
@@ -1715,13 +1689,9 @@ tr.row-type-viewpoint:hover {
   color: var(--text-muted);
 }
 
-/* These two keep their earlier sizes, whatever the heading level */
+/* Keeps its earlier size, whatever the heading level */
 .gallery-status h4 {
   font-size: 1.17em;
-}
-
-.custom-report-results h5 {
-  font-size: 0.67em;
 }
 
 .gallery-status .spinner {
@@ -2502,12 +2472,6 @@ footer a:hover {
     font-size: 0.7rem;
   }
 
-  .expand-button {
-    font-size: 0.75rem;
-    padding: 1px 3px;
-    margin-right: 4px;
-  }
-
   .control-btn {
     font-size: 0.7rem;
     padding: 4px 8px;
@@ -2606,10 +2570,6 @@ footer a:hover {
     text-align: center;
   }
 
-  .expand-button {
-    font-size: 0.7rem;
-  }
-
   .control-hint {
     display: none;
   }
@@ -2623,10 +2583,6 @@ footer a:hover {
 
   #page-numbers {
     margin: 0 2px;
-  }
-
-  .pagination-button:not(.active):not([title]):nth-child(n + 6) {
-    display: none;
   }
 }
 
@@ -2858,24 +2814,11 @@ footer a:hover {
   }
 }
 
-/* Modern browser sticky positioning */
-.advanced-table th {
-  position: sticky;
-  position: -webkit-sticky; /* Safari fallback */
-}
-
 /* 
 ==================================================
   26. FINAL CLEANUP & OVERRIDES
 ==================================================
 */
-
-/* Ensure consistent box-sizing */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
 
 /* Remove default focus outlines and replace with custom ones */
 *:focus {
@@ -2930,23 +2873,6 @@ a:focus-visible,
   html {
     scroll-behavior: smooth;
   }
-}
-
-/* Final z-index stacking context */
-.custom-tooltip {
-  z-index: 1000;
-}
-
-.advanced-table th {
-  z-index: 10;
-}
-
-header::before {
-  z-index: 1;
-}
-
-header .container {
-  z-index: 2;
 }
 
 /* 
@@ -3264,70 +3190,19 @@ header .container {
 
 /* Image Lightbox/Modal */
 .image-lightbox {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.9);
-  display: none;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
   padding: var(--space-lg);
 }
 
-.image-lightbox.active {
-  display: flex;
-}
-
 .lightbox-content {
-  position: relative;
   max-width: 90vw;
   max-height: 90vh;
-  background: var(--bg-primary);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-xl);
-}
-
-.lightbox-header {
-  padding: var(--space-md);
-  background: var(--bg-tertiary);
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.lightbox-title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0;
-}
-
-.lightbox-close {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  cursor: pointer;
-  color: var(--text-muted);
-  padding: var(--space-xs);
-  border-radius: var(--radius-sm);
-  transition: all 0.2s ease;
-}
-
-.lightbox-close:hover {
-  background: var(--surface-strong);
-  color: var(--text-primary);
 }
 
 .lightbox-image {
   width: 100%;
   height: auto;
-  max-height: 70vh;
-  object-fit: contain;
   display: block;
 }
 
@@ -3379,13 +3254,8 @@ header .container {
   }
 
   .lightbox-content {
-    margin: var(--space-md);
     max-width: calc(100vw - 2 * var(--space-md));
     max-height: calc(100vh - 2 * var(--space-md));
-  }
-
-  .lightbox-image {
-    max-height: 60vh;
   }
 }
 
@@ -4348,7 +4218,8 @@ canvas[role='button']:focus-visible,
   transition: all 0.2s ease-in-out;
 }
 
-.chart-container:hover {
+/* The Custom Report Builder is also a .chart-container but has no click action */
+.chart-container:not(#custom-report-container):hover {
   box-shadow: var(--shadow-lg);
   transform: translateY(-2px);
 }
@@ -4454,6 +4325,37 @@ canvas[role='button']:focus-visible,
   border-radius: var(--radius-md);
   padding: var(--space-lg);
   background: var(--bg-secondary);
+}
+
+/* Select All / Clear All take their own row above the field checkboxes */
+.report-field-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.custom-report-results h5 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--space-sm);
+}
+
+.field-analysis-section,
+.cross-analysis-section {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--border);
+}
+
+.custom-report-results .distribution {
+  margin-top: var(--space-sm);
+}
+
+/* The global reset removes list padding, which leaves bullets outside the box */
+.custom-report-results ul {
+  padding-left: var(--space-lg);
 }
 
 /* Chart Loading State */
@@ -4719,8 +4621,8 @@ canvas[role='button']:focus-visible,
 }
 
 #chart-lightbox .lightbox-content {
-  width: 95vw; /* Full viewport width */
-  height: 95vh; /* Full viewport height */
+  width: 95vw;
+  height: 95vh;
   max-width: 95vw;
   max-height: 95vh;
   margin: auto;
@@ -4741,6 +4643,7 @@ canvas[role='button']:focus-visible,
   overflow: hidden;
   background: var(--bg-secondary);
   min-height: 0; /* Important for flex child */
+  padding: 20px;
 }
 
 /* Chart-specific styling */
@@ -4820,7 +4723,7 @@ canvas[role='button']:focus-visible,
   z-index: 5;
 }
 
-.chart-container:hover::after {
+.chart-container:not(#custom-report-container):hover::after {
   opacity: 1;
 }
 
@@ -4842,28 +4745,6 @@ canvas[role='button']:focus-visible,
   }
 }
 
-/* Force chart lightbox to use proper desktop dimensions */
-#chart-lightbox .lightbox-content {
-  width: 95vw; /* Use most of screen width */
-  height: 95vh; /* Use most of screen height */
-  max-width: 95vw;
-  max-height: 95vh;
-  display: flex;
-  flex-direction: column;
-}
-
-#chart-lightbox .lightbox-image-container {
-  flex: 1;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: var(--bg-secondary);
-  min-height: 400px; /* Ensure reasonable minimum */
-  padding: 20px;
-}
-
 #chart-lightbox .lightbox-image {
   transition: transform 0.3s ease;
   cursor: default;
@@ -4877,12 +4758,6 @@ canvas[role='button']:focus-visible,
 #chart-lightbox .lightbox-actions {
   flex-shrink: 0;
   height: auto;
-}
-
-/* Ensure image container takes remaining space */
-#chart-lightbox .lightbox-image-container {
-  flex: 1;
-  min-height: 0; /* Important for flex growth */
 }
 
 /* Phones: keep the controls above and below the chart so they never cover it.
@@ -5215,13 +5090,6 @@ canvas[role='button']:focus-visible,
   background: var(--bg-tertiary);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
-}
-
-.help-modal-header h3 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--text-primary);
 }
 
 .help-modal-header h3 {
