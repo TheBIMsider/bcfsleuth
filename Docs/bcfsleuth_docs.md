@@ -151,7 +151,9 @@ To work with different files, click **Load Other Files** beside the results head
    - Export custom analysis in multiple formats
 
 #### Image Management (Image Viewer Tab)
-1. **Browse Images**: View all extracted images in a grid layout
+1. **Browse Images**: View all extracted images in a grid layout. Each card shows status, priority, assignee, due date and created date (BCF 2.0 has no due date)
+   - Filter by project, status, priority, assignee, author, created date or due date, or search
+   - Sort by title, project, status, priority, assignee, author, creation date or due date
 2. **Full-Screen Viewing**: Click any image to open in lightbox
    - Use arrow keys or click arrows to navigate
    - Mouse wheel or +/- keys to zoom, then drag to move around

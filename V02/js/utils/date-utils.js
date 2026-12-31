@@ -110,4 +110,93 @@ class DateUtils {
       return false;
     }
   }
+
+  /**
+   * Compare two date values; invalid dates sort to the end.
+   * Shared with the Simple Preview.
+   * @param {*} aVal - First date value
+   * @param {*} bVal - Second date value
+   * @param {boolean} asc - True for ascending order
+   * @returns {number}
+   */
+  static compareDates(aVal, bVal, asc) {
+    const timeA = new Date(aVal).getTime();
+    const timeB = new Date(bVal).getTime();
+
+    if (isNaN(timeA) && isNaN(timeB)) return 0;
+    if (isNaN(timeA)) return asc ? 1 : -1;
+    if (isNaN(timeB)) return asc ? -1 : 1;
+
+    const comparison = timeA - timeB;
+    return asc ? comparison : -comparison;
+  }
+
+  /**
+   * Whether a due date matches a "Due Date" filter choice, shared by the
+   * Advanced Preview and Image Viewer filters.
+   * @param {string} due - Due date as YYYY-MM-DD, or '' if the topic has none
+   * @param {string} choice - 'overdue', 'this-week', 'next-week',
+   *   'no-due-date', a calendar period (see matchesCalendarPeriod), or
+   *   anything else to match everything
+   * @returns {boolean}
+   */
+  static matchesDueFilter(due, choice) {
+    switch (choice) {
+      case 'overdue':
+        return DateUtils.isOverdue(due);
+      case 'this-week':
+        return DateUtils.isDueWithinDays(due, 0, 7);
+      case 'next-week':
+        return DateUtils.isDueWithinDays(due, 8, 14);
+      case 'no-due-date':
+        return !due;
+      default:
+        return DateUtils.matchesCalendarPeriod(due, choice) ?? true;
+    }
+  }
+
+  /**
+   * Whether a day falls in a whole calendar month or year relative to today.
+   * "2 years ago" means that one calendar year, not everything older.
+   * @param {string} day - Date as YYYY-MM-DD, or ''
+   * @param {string} period - 'last-month', 'next-month', 'last-year',
+   *   'two-years-ago' or 'three-years-ago'
+   * @returns {boolean|null} False for a missing date; null if period is not one
+   *   of these, so callers can handle their other choices
+   */
+  static matchesCalendarPeriod(day, period) {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = (offset) =>
+      DateUtils.toLocalDay(
+        new Date(year, today.getMonth() + offset, 1)
+      ).slice(0, 7);
+    const prefixes = {
+      'last-month': month(-1),
+      'next-month': month(1),
+      'last-year': `${year - 1}-`,
+      'two-years-ago': `${year - 2}-`,
+      'three-years-ago': `${year - 3}-`,
+    };
+    if (!(period in prefixes)) return null;
+    return !!day && day.startsWith(prefixes[period]);
+  }
+
+  /**
+   * Whether a due date falls in a range of days counted from today (inclusive).
+   * @param {string} due - Due date as YYYY-MM-DD, or '' if the topic has none
+   * @param {number} firstDay - Start of the range, in days from today
+   * @param {number} lastDay - End of the range, in days from today
+   * @returns {boolean}
+   */
+  static isDueWithinDays(due, firstDay, lastDay) {
+    if (!due) return false;
+    // Compare date strings, so the time of day and time zone can't drop today
+    const dayFromToday = (offset) => {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      return DateUtils.toLocalDay(date);
+    };
+    return due >= dayFromToday(firstDay) && due <= dayFromToday(lastDay);
+  }
 }

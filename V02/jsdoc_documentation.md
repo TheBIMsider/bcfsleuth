@@ -975,7 +975,7 @@ static extractEnumerationValues(doc, keyword) {
 }
 ```
 
-The other new helpers (`buildComment`, `findMatchingTopics`, `matchesSearch`, `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`, `isRowVisibleByExpansion`, `compareRows`, `compareDates`, `compareNumbers`, `compareStrings`, `collectFilterValues`, `sortByPreferredOrder`) have JSDoc in the source.
+The other new helpers (`buildComment`, `findMatchingTopics`, `matchesSearch`, `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`, `isRowVisibleByExpansion`, `compareRows`, `compareNumbers`, `compareStrings`, `collectFilterValues`, `sortByPreferredOrder`) have JSDoc in the source.
 
 ## File size limits (bcf-parser.js, app.js)
 
@@ -1065,6 +1065,10 @@ This JSDoc documentation provides comprehensive coverage of all optimized method
 ## Shared helpers added by the refactor pass
 
 - `DateUtils.getDateStamp(date?)` returns a YYYY-MM-DD (UTC) stamp; `DateUtils.sortCommentsByDate(comments)` sorts in place, oldest first.
+- `DateUtils.matchesDueFilter(due, choice)` applies a "Due Date" filter choice to a YYYY-MM-DD date (`''` if none); unknown choices match everything.
+- `DateUtils.matchesCalendarPeriod(day, period)` tests a whole calendar month or year relative to today (`last-month`, `next-month`, `last-year`, `two-years-ago`, `three-years-ago`); returns `null` for any other period.
+- `DateUtils.isDueWithinDays(due, firstDay, lastDay)` tests a range of days counted from today, inclusive.
+- `DateUtils.compareDates(a, b, asc)` is a sort comparator that keeps missing and unreadable dates last in both directions.
 - `WordUtils.downloadDocument(doc, filename)` saves a docx document, falling back to base64 packing.
 - `BCFParser.parseXml(xml)` parses XML text; bad XML yields a document holding a `parsererror` element.
 - `CSVExporter.formatReferenceLinks(links, separator)` is also used by the Excel export, with a line break as separator.

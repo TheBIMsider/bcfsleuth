@@ -754,36 +754,7 @@ class AdvancedPreview {
    * @returns {boolean}
    */
   matchesDueDateFilter(row) {
-    switch (this.filters.dueDate) {
-      case 'overdue':
-        return !!row.due && this.isOverdue(row.due);
-      case 'this-week':
-        return this.isDueWithinDays(row.due, 0, 7);
-      case 'next-week':
-        return this.isDueWithinDays(row.due, 8, 14);
-      case 'no-due-date':
-        return !row.due;
-      default:
-        return true;
-    }
-  }
-
-  /**
-   * Whether a due date falls in a range of days counted from today (inclusive).
-   * @param {string} due - Due date as YYYY-MM-DD, or '' if the topic has none
-   * @param {number} firstDay - Start of the range, in days from today
-   * @param {number} lastDay - End of the range, in days from today
-   * @returns {boolean}
-   */
-  isDueWithinDays(due, firstDay, lastDay) {
-    if (!due) return false;
-    // Compare date strings, so the time of day and time zone can't drop today
-    const dayFromToday = (offset) => {
-      const date = new Date();
-      date.setDate(date.getDate() + offset);
-      return DateUtils.toLocalDay(date);
-    };
-    return due >= dayFromToday(firstDay) && due <= dayFromToday(lastDay);
+    return DateUtils.matchesDueFilter(row.due, this.filters.dueDate);
   }
 
   /**
@@ -822,6 +793,11 @@ class AdvancedPreview {
       overdue: 'Overdue',
       'this-week': 'Due This Week',
       'next-week': 'Due Next Week',
+      'next-month': 'Due Next Month',
+      'last-month': 'Due Last Month',
+      'last-year': 'Due Last Year',
+      'two-years-ago': 'Due 2 Years Ago',
+      'three-years-ago': 'Due 3 Years Ago',
       'no-due-date': 'No Due Date',
     };
     const { search, status, priority, assignee, dueDate } = this.filters;
@@ -937,7 +913,7 @@ class AdvancedPreview {
     }
 
     if (DATE_SORT_FIELDS.includes(this.sortField)) {
-      return AdvancedPreview.compareDates(aVal, bVal, asc);
+      return DateUtils.compareDates(aVal, bVal, asc);
     }
 
     if (NUMERIC_SORT_FIELDS.includes(this.sortField)) {
@@ -946,26 +922,6 @@ class AdvancedPreview {
     }
 
     return AdvancedPreview.compareStrings(aVal, bVal, asc);
-  }
-
-  /**
-   * Compare two date values; invalid dates sort to the end.
-   * Shared with the Simple Preview.
-   * @param {*} aVal - First date value
-   * @param {*} bVal - Second date value
-   * @param {boolean} asc - True for ascending order
-   * @returns {number}
-   */
-  static compareDates(aVal, bVal, asc) {
-    const timeA = new Date(aVal).getTime();
-    const timeB = new Date(bVal).getTime();
-
-    if (isNaN(timeA) && isNaN(timeB)) return 0;
-    if (isNaN(timeA)) return asc ? 1 : -1;
-    if (isNaN(timeB)) return asc ? -1 : 1;
-
-    const comparison = timeA - timeB;
-    return asc ? comparison : -comparison;
   }
 
   /**

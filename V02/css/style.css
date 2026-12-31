@@ -730,7 +730,8 @@ tr:last-child td {
 }
 
 /* Advanced filters put each label above its control */
-.advanced-filters .control-group {
+.advanced-filters .control-group,
+.image-viewer-controls .control-group {
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-xs);
@@ -2990,33 +2991,16 @@ a:focus-visible,
   margin: 0 auto;
 }
 
-.image-viewer-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+.image-gallery-panel {
   margin-bottom: var(--space-xl);
-  padding: var(--space-lg);
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
 }
 
-.viewer-title h3 {
-  color: var(--primary-text);
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin-bottom: var(--space-xs);
+.image-gallery-panel h3 {
+  margin-bottom: var(--space-md);
 }
 
-.viewer-description {
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  margin: 0;
-}
-
-.viewer-stats {
-  display: flex;
-  gap: var(--space-lg);
+.image-gallery-panel .data-summary {
+  margin-bottom: 0;
 }
 
 .stat-item {
@@ -3041,15 +3025,30 @@ a:focus-visible,
 }
 
 /* Image Viewer Controls */
+/* Five columns give two rows at desktop widths: nine controls, Search two columns wide. */
 .image-viewer-controls {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-md);
-  margin-bottom: var(--space-xl);
-  padding: var(--space-lg);
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-lg);
-  align-items: center;
+  margin-bottom: var(--space-md);
+  align-items: end;
+}
+
+.image-viewer-controls .control-input {
+  min-width: 0;
+  min-height: 36px; /* keeps the search box level with the selects */
+}
+
+@media (min-width: 1101px) {
+  .image-viewer-controls .image-search-group {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 1100px) {
+  .image-viewer-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* No Images Message */
@@ -3162,16 +3161,11 @@ a:focus-visible,
   letter-spacing: 0.025em;
 }
 
-.card-author {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-}
-
-.card-date {
+.card-field {
   font-size: 0.75rem;
   color: var(--text-muted);
   font-family: var(--font-mono);
+  overflow-wrap: anywhere; /* assignee names can be long email addresses */
 }
 
 /* Image Card Image Section */
@@ -3324,19 +3318,8 @@ a:focus-visible,
 
 /* Responsive Design for Image Viewer */
 @media (max-width: 768px) {
-  .image-viewer-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-md);
-  }
-
-  .viewer-stats {
-    justify-content: space-around;
-  }
-
   .image-viewer-controls {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .image-cards-container {
@@ -3369,11 +3352,6 @@ a:focus-visible,
 
   .card-image-section {
     height: 160px;
-  }
-
-  .viewer-stats {
-    flex-direction: column;
-    gap: var(--space-sm);
   }
 
   .stat-item {
@@ -3462,6 +3440,7 @@ a:focus-visible,
 
 .lightbox-status {
   padding: 2px 8px;
+  border: 1px solid currentColor; /* same outline as the card status badges */
   border-radius: var(--radius-sm);
   font-size: 0.75rem;
   font-weight: 500;
@@ -3470,7 +3449,7 @@ a:focus-visible,
 }
 
 .lightbox-author,
-.lightbox-date {
+.lightbox-field {
   font-size: 0.875rem;
   color: var(--text-secondary);
 }
@@ -3716,6 +3695,12 @@ a:focus-visible,
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-xs);
+  }
+
+  /* Five items stacked would leave too little room for the picture */
+  #bcf-image-lightbox .lightbox-meta {
+    flex-direction: row;
+    align-items: center;
   }
 
   .lightbox-nav {
