@@ -433,6 +433,13 @@ class ConfigurationManager {
 
   applyStoredPreferences() {
     // Apply default page size
+    if (this.app.simplePreview && this.preferences.defaultPageSize) {
+      this.app.simplePreview.setPageSize(this.preferences.defaultPageSize);
+      const simpleSelect = document.getElementById('simple-page-size');
+      if (simpleSelect) {
+        simpleSelect.value = this.preferences.defaultPageSize.toString();
+      }
+    }
     if (this.app.advancedPreview && this.preferences.defaultPageSize) {
       this.app.advancedPreview.pageSize = this.preferences.defaultPageSize;
       const pageSizeSelect = document.getElementById('page-size');

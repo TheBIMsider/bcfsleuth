@@ -150,7 +150,6 @@ DateUtils.sortCommentsByDate(topic.comments); // oldest first, in place
 | `AdvancedPreview` | `local` | `''` | original string |
 | `CSVExporter` | `iso` | `''` | original string, with warning |
 | `ExcelExporter` | `date` | `''` | original string, with warning |
-| `BCFSleuthApp` | `local` | `'Unknown'` | `'Invalid Date'` |
 | `ImageViewer.formatDate` (PDF and Word reports) | `date` | `'Unknown Date'` | `'Invalid Date'` |
 | `ImageViewer.formatDisplayDate` (cards, lightbox, details) | `local` | `'Unknown Date'` | `'Invalid Date'` |
 | `ConfigurationManager` | `localTime` | not checked | `'Unknown date'` |
@@ -334,6 +333,18 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 **Known issues (not changed in the refactor):**
 - The preview lists additional viewpoints by `CoordinateUtils.hasCameraData`, the exports by `viewpointHasCoordinateData`, which also accepts viewpoints with no camera; unifying them would change which viewpoint rows appear.
 
+### Simple Preview Structure
+
+`js/simple-preview.js` (`SimplePreview`, loaded before `app.js`) builds the Simple Preview tab: one row per topic across all loaded files.
+
+**Columns** are defined in `SimplePreview.COLUMNS`; `getColumnKeys` picks them from the loaded BCF versions (2.0 has no due date, so it shows Created; a mix of 2.0 and newer shows both). Each row keeps its file name, which is not shown on screen.
+
+**View**: `render` builds the rows, `applyView` filters them by the search term (over the text of the visible columns) and sorts them, and `renderPage` draws the current page. `getVisibleRows` and `getVisibleColumns` return the filtered, sorted rows (all pages) and the shown columns, for export.
+
+**Sorting** keeps missing and unreadable values last in both directions. It shares `AdvancedPreview.compareDates` and `compareStrings` and uses `PriorityUtils.compare` for priority. Page buttons come from `AdvancedPreview.getPageList`.
+
+Cells are built with `textContent`, never `innerHTML`. The table height is limited to about five rows (`fitTableHeight`).
+
 ### Report Builder Structure
 
 The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashboard.js` are thin orchestrators over small helpers. Public entry points and their names are unchanged (`generateWordReport` is called by the Word Report button, bound in `ImageViewer.bindBulkActions`), so add new steps as helpers rather than growing them.
@@ -375,7 +386,7 @@ No method in `V02/js` is over 100 lines. Each original method stays as a short o
 
 **`BCFParser.parseExtensions`**: `extractEnumerationValues(doc, keyword)` replaces four copies of the same loop, one each for status, type, priority and label.
 
-**`AdvancedPreview.applyFilters`**: filters by whole topic: `findMatchingTopics` (`matchesSearch` over `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`) picks the topics to keep with their comment and viewpoint rows, then `isRowVisibleByExpansion`, then `sortRows`, then resets the page and re-renders. `sortRows` orders topic rows only and keeps each topic's child rows under it; it does nothing until a header has been used. It compares through `compareRows` (`compareDates`, `compareNumbers`, `compareStrings`), with the field lists in the top-level constants `NUMERIC_SORT_FIELDS` and `DATE_SORT_FIELDS`.
+**`AdvancedPreview.applyFilters`**: filters by whole topic: `findMatchingTopics` (`matchesSearch` over `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`) picks the topics to keep with their comment and viewpoint rows, then `isRowVisibleByExpansion`, then `sortRows`, then resets the page and re-renders. `sortRows` orders topic rows only and keeps each topic's child rows under it; it does nothing until a header has been used. It compares through `compareRows` (`compareDates`, `compareNumbers`, `compareStrings`; the date and string comparisons are static and shared with `SimplePreview`), with the field lists in the top-level constants `NUMERIC_SORT_FIELDS` and `DATE_SORT_FIELDS`.
 
 **`ImageViewer.populateFilterOptions`**: `collectFilterValues` gathers the unique values and `sortByPreferredOrder` applies the status and priority orders (`STATUS_ORDER`, `PRIORITY_ORDER`).
 
@@ -383,7 +394,7 @@ Old and new versions were compared in node harnesses (parser in jsdom) with iden
 
 ### Loading Other Files
 
-`BCFSleuthApp.loadOtherFiles` returns to the upload screen without a page reload. It clears the app's own file state, then calls `reset()` on `AdvancedPreview`, `ImageViewer` and `AnalyticsDashboard`. A module that starts keeping per-file state must clear it in its `reset()`.
+`BCFSleuthApp.loadOtherFiles` returns to the upload screen without a page reload. It clears the app's own file state, then calls `reset()` on `SimplePreview`, `AdvancedPreview`, `ImageViewer` and `AnalyticsDashboard`. A module that starts keeping per-file state must clear it in its `reset()`.
 
 ## File Size Limits
 

@@ -79,6 +79,7 @@ class BCFSleuthApp {
     this.initializeFieldSelection();
     this.showSection('upload-section');
     this.advancedPreview = new AdvancedPreview(this);
+    this.simplePreview = new SimplePreview(this);
     this.configManager = new ConfigurationManager(this);
     this.imageViewer = new ImageViewer(this); // Initialize Image Viewer
     this.analyticsDashboard = new AnalyticsDashboard(this); // Initialize Analytics Dashboard
@@ -121,11 +122,11 @@ class BCFSleuthApp {
     document.getElementById('file-input').value = '';
     document.getElementById('selected-files').innerHTML = '';
     document.getElementById('file-list').classList.add('hidden');
-    document.getElementById('preview-tbody').innerHTML = '';
     // Warnings about the previous files stay up until closed
     document.getElementById('feedback-container')?.replaceChildren();
 
     this.switchToTab('simple');
+    this.simplePreview?.reset();
     this.advancedPreview?.reset();
     this.imageViewer?.reset();
     this.analyticsDashboard?.reset();
@@ -1503,60 +1504,16 @@ class BCFSleuthApp {
   }
 
   displayPreviewTable() {
-    const tbody = document.getElementById('preview-tbody');
-    tbody.innerHTML = '';
+    this.simplePreview.render(this.parsedData);
 
-    // Get first 5 topics across all files
-    let topicCount = 0;
-    const maxPreview = 5;
     let totalTopics = 0;
     let totalComments = 0;
-
-    // Count totals
     for (const data of this.parsedData) {
       totalTopics += data.topics.length;
       for (const topic of data.topics) {
         totalComments += topic.comments ? topic.comments.length : 0;
       }
     }
-
-    // Display first 5 topics
-    for (const data of this.parsedData) {
-      for (const topic of data.topics) {
-        if (topicCount >= maxPreview) break;
-
-        const row = document.createElement('tr');
-        row.className = 'row-type-topic';
-        row.innerHTML = `
-        <td>${this.escapeHtml(topic.title || 'Untitled')}</td>
-        <td><span class="status-badge status-${(topic.topicStatus || 'unknown')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')}">${this.escapeHtml(
-          topic.topicStatus || 'Unknown'
-        )}</span></td>
-        <td>${
-          topic.priority
-            ? `<span class="priority-badge priority-${topic.priority
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')}">${this.escapeHtml(
-                topic.priority
-              )}</span>`
-            : ''
-        }</td>
-        <td>${this.escapeHtml(topic.creationAuthor || 'Unknown')}</td>
-        <td>${this.formatDate(topic.creationDate)}</td>
-      `;
-        tbody.appendChild(row);
-        topicCount++;
-      }
-      if (topicCount >= maxPreview) break;
-    }
-
-    if (totalTopics === 0) {
-      tbody.innerHTML =
-        '<tr><td colspan="5" class="table-empty-cell">No topics found</td></tr>';
-    }
-
     this.updatePreviewSummary(totalTopics, totalComments);
   }
 
@@ -1570,7 +1527,7 @@ class BCFSleuthApp {
     if (!summaryElement) return;
 
     summaryElement.innerHTML = `
-  Showing ${Math.min(5, totalTopics)} of ${totalTopics} topics, ${totalComments} total comments.
+  ${totalTopics} topics, ${totalComments} total comments.
   <button type="button" class="btn btn-secondary btn-sm">Switch to Advanced Preview for full functionality</button>
 `;
     summaryElement.querySelector('button').addEventListener('click', () => {
@@ -1578,14 +1535,6 @@ class BCFSleuthApp {
       const tab = document.getElementById('advanced-tab-button');
       tab.click();
       tab.focus();
-    });
-  }
-
-  formatDate(dateString) {
-    return DateUtils.formatDate(dateString, {
-      style: 'local',
-      emptyValue: 'Unknown',
-      errorValue: 'Invalid Date',
     });
   }
 
