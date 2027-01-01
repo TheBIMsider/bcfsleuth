@@ -537,7 +537,13 @@ class AnalyticsDashboard {
     table.createCaption().textContent = `${this.getChartTitle(chartKey)} data`;
 
     const headingRow = table.createTHead().insertRow();
-    AnalyticsCharts.getDefinition(chartKey).tableHeadings.forEach((heading) => {
+    const { tableHeadings } = AnalyticsCharts.getDefinition(chartKey);
+    // With several series, each gets its own column under its name
+    const headings =
+      datasets.length > 1
+        ? [tableHeadings[0], ...datasets.map((dataset) => dataset.label)]
+        : tableHeadings;
+    headings.forEach((heading) => {
       headingRow.appendChild(this.createHeaderCell(heading, 'col'));
     });
 
@@ -545,7 +551,9 @@ class AnalyticsDashboard {
     fullLabels.forEach((label, index) => {
       const row = body.insertRow();
       row.appendChild(this.createHeaderCell(label, 'row'));
-      row.insertCell().textContent = datasets[0].data[index];
+      datasets.forEach((dataset) => {
+        row.insertCell().textContent = dataset.data[index];
+      });
     });
 
     return table;
@@ -3370,17 +3378,11 @@ class AnalyticsDashboard {
   /**
    * Helper method to get chart data count
    * @param {string} chartKey - Chart type key
-   * @returns {number} - Number of data points in chart
+   * @returns {number} - Number of data points in chart, counting the values of
+   *   several series under one label once
    */
   getChartDataCount(chartKey) {
-    const chart = this.charts[chartKey];
-    if (!chart || !chart.data || !chart.data.datasets) {
-      return 0;
-    }
-
-    return chart.data.datasets.reduce((total, dataset) => {
-      return total + (dataset.data ? dataset.data.length : 0);
-    }, 0);
+    return this.charts[chartKey]?.data?.labels?.length ?? 0;
   }
 
   /**

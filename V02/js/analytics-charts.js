@@ -53,7 +53,9 @@ const MAX_POINTS = 10;
  * The dashboard charts, in the order they appear. Each card is built from its
  * title, subtitle and wide flag. Each getData returns
  * {labels, values, colors}, with borders, fullLabels or seriesName where the
- * chart needs them, and null when there is nothing to draw.
+ * chart needs them, and null when there is nothing to draw. A chart with
+ * several series returns series: [{name, values, colors}] in place of values
+ * and colors; only the bar types draw those.
  */
 const CHART_DEFINITIONS = {
   status: {
@@ -177,7 +179,7 @@ class AnalyticsCharts {
         : data;
     }
     if (!definition.maxBars) return data;
-    const first = [...data.values.keys()].slice(0, definition.maxBars);
+    const first = [...data.labels.keys()].slice(0, definition.maxBars);
     return this.pickValues(data, first);
   }
 
@@ -208,11 +210,18 @@ class AnalyticsCharts {
   /** @returns {Object} A copy of the data with only the values at the indexes */
   static pickValues(data, indexes) {
     const pick = (list) => indexes.map((index) => list[index]);
-    const picked = {
-      ...data,
-      labels: pick(data.labels),
-      values: pick(data.values),
-    };
+    const picked = { ...data, labels: pick(data.labels) };
+    if (data.values) picked.values = pick(data.values);
+    if (data.series) {
+      picked.series = data.series.map((series) => ({
+        ...series,
+        values: pick(series.values),
+        // One color per value, or one for the whole series
+        colors: Array.isArray(series.colors)
+          ? pick(series.colors)
+          : series.colors,
+      }));
+    }
     if (data.fullLabels) picked.fullLabels = pick(data.fullLabels);
     return picked;
   }
@@ -479,22 +488,11 @@ class AnalyticsCharts {
   static buildBarConfig(data, horizontal) {
     const chartData = {
       labels: data.labels,
-      datasets: [
-        {
-          label: data.seriesName,
-          data: data.values,
-          backgroundColor: data.barColors ?? data.colors,
-          borderWidth: 1,
-          borderColor:
-            data.borders ??
-            data.colors.map((color) => this.darkenColor(color)),
-        },
-      ],
+      datasets: this.buildBarDatasets(data),
     };
-    const plugins = {
-      ...CHART_BASE_OPTIONS.plugins,
-      legend: { display: false },
-    };
+    const plugins = { ...CHART_BASE_OPTIONS.plugins };
+    // Several series need the legend to tell them apart
+    if (!data.series) plugins.legend = { display: false };
 
     if (data.fullLabels) {
       chartData.fullLabels = data.fullLabels;
@@ -510,6 +508,33 @@ class AnalyticsCharts {
     if (horizontal) options.indexAxis = 'y';
 
     return { type: 'bar', data: chartData, options };
+  }
+
+  /**
+   * @param {Object} data - From a definition's getData
+   * @returns {Object[]} One Chart.js dataset per series
+   */
+  static buildBarDatasets(data) {
+    const series = data.series ?? [
+      {
+        name: data.seriesName,
+        values: data.values,
+        colors: data.barColors ?? data.colors,
+        borders: data.borders,
+      },
+    ];
+    const darken = (colors) =>
+      Array.isArray(colors)
+        ? colors.map((color) => this.darkenColor(color))
+        : this.darkenColor(colors);
+
+    return series.map(({ name, values, colors, borders }) => ({
+      label: name,
+      data: values,
+      backgroundColor: colors,
+      borderWidth: 1,
+      borderColor: borders ?? darken(colors),
+    }));
   }
 
   static buildLineConfig(data, filled) {
