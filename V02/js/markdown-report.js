@@ -68,7 +68,7 @@ class MarkdownReport {
    * @param {string} [topic.description]
    * @param {Array<{author?: string, date?: string, text?: string,
    *   status?: string, number?: number}>} topic.comments - Oldest first;
-   *   number labels a comment with no author
+   *   a number is shown before the author
    * @param {Array<{title: string, fields: Array<Object>}>} [topic.viewpoints]
    * @param {string[]} [topic.imageNames]
    * @param {number} number - Position in the report
@@ -108,12 +108,11 @@ class MarkdownReport {
    * @returns {string[]} The comment's heading line and any quoted text
    */
   static buildComment({ author, number, date, status, text }) {
-    const name = author === undefined ? `Comment ${number}` : author;
-    const when = [date, status && `Status: ${status}`].filter(
-      (part) => part !== undefined && part !== ''
-    );
-    const detail =
-      date === undefined && !status ? '' : ` (${this.escapeInline(when.join(', '))})`;
+    const name =
+      [number && `Comment ${number}`, author].filter(Boolean).join(': ') ||
+      'Comment';
+    const when = [date, status && `Status: ${status}`].filter(Boolean).join(', ');
+    const detail = when ? ` (${this.escapeInline(when)})` : '';
     const heading = `**${this.escapeInline(name)}**${detail}`;
 
     return text === undefined ? [heading] : [heading, this.quote(text)];

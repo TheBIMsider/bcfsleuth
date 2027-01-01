@@ -11,32 +11,6 @@
  *   // rows: [{ topic, fileName, projectName, bcfVersion }], in print order
  */
 class TopicMarkdown {
-  /** Export field name behind each line of a topic's field list. */
-  static FIELD_KEYS = {
-    Status: 'status',
-    Priority: 'priority',
-    'Assigned To': 'assignedTo',
-    Due: 'dueDate',
-    Created: 'creationDate',
-    Author: 'creationAuthor',
-    Project: 'projectName',
-    'Source File': 'sourceFile',
-    'BCF Version': 'bcfVersion',
-    'Topic GUID': 'topicGuid',
-    Type: 'type',
-    Stage: 'stage',
-    Labels: 'labels',
-    Modified: 'modifiedDate',
-    'Modified By': 'modifiedAuthor',
-    Index: 'topicIndex',
-    'Server Assigned ID': 'serverAssignedId',
-    'Reference Links': 'referenceLinks',
-    'Document References': 'documentReferences',
-    'Header Files': 'headerFiles',
-    Comments: 'commentsCount',
-    Viewpoints: 'viewpointsCount',
-  };
-
   /**
    * Downloads the Advanced report and says whether it worked
    * @param {Object} app - BCFSleuthApp instance
@@ -73,10 +47,7 @@ class TopicMarkdown {
       const content = build();
       const filename = app.generateExportFilename('md', view);
 
-      FileUtils.downloadBlob(
-        new Blob([content], { type: 'text/markdown;charset=utf-8' }),
-        filename
-      );
+      app.downloadFile(content, filename, 'text/markdown;charset=utf-8');
       const count = rows.length;
       app.showUserFeedback(
         `${count} ${count === 1 ? 'topic' : 'topics'} exported to ${filename}`,
@@ -135,7 +106,7 @@ class TopicMarkdown {
     return {
       ...report,
       title: selected.has('title') ? report.title : 'Topic',
-      fields: report.fields.filter(({ label }) => selected.has(this.FIELD_KEYS[label])),
+      fields: report.fields.filter(({ key }) => selected.has(key)),
       description: selected.has('description') ? report.description : '',
       comments: this.keepCommentParts(report.comments, selected),
       viewpoints: this.getViewpoints(topic, coordinateKeys),
@@ -153,7 +124,7 @@ class TopicMarkdown {
 
     return comments.map((comment, index) => ({
       author: selected.has('commentAuthor') ? comment.author : undefined,
-      number: index + 1,
+      number: selected.has('commentNumber') ? index + 1 : undefined,
       date: selected.has('commentDate') ? comment.date : undefined,
       status: selected.has('commentStatus') ? comment.status : undefined,
       text: selected.has('commentText') ? comment.text : undefined,
@@ -188,7 +159,7 @@ class TopicMarkdown {
    */
   static fromRow({ topic, fileName, projectName, bcfVersion }) {
     const comments = topic.comments || [];
-    const report = this.fromData({
+    const data = {
       title: topic.title || 'Untitled',
       status: topic.topicStatus,
       priority: topic.priority,
@@ -202,41 +173,44 @@ class TopicMarkdown {
       topicGuid: topic.guid,
       description: topic.description,
       comments,
-    });
+      isOverdue: DateUtils.isOverdue(topic.dueDate),
+    };
+    const report = this.fromData(data, { withStatus: true });
 
     report.fields.push(
       ...this.getOptionalFields(topic),
-      { label: 'Comments', value: String(comments.length) },
-      { label: 'Viewpoints', value: String(topic.viewpoints?.length || 0) }
+      { key: 'commentsCount', label: 'Comments', value: String(comments.length) },
+      {
+        key: 'viewpointsCount',
+        label: 'Viewpoints',
+        value: String(topic.viewpoints?.length || 0),
+      }
     );
-    report.viewpoints = this.getViewpoints(topic);
-    // fromData sorts the same way, so the statuses line up
-    DateUtils.sortCommentsByDate([...comments]).forEach((comment, index) => {
-      report.comments[index].status = comment.status;
-    });
     return report;
   }
 
   /**
    * The part shared with the Image Viewer report, so both word fields alike
    * @param {Object} data - Topic values named as on an Image Viewer image
+   * @param {{withStatus?: boolean}} [options] - Add each comment's status
    * @returns {Object} The topic, with no image names
    */
-  static fromData(data) {
+  static fromData(data, { withStatus = false } = {}) {
     return {
       title: data.title || 'Untitled',
       fields: ImageViewer.getReportValues(data)
         .filter(({ label }) => label !== 'Description:')
-        .map(({ label, value }) =>
+        .map(({ key, label, value }) =>
           label === 'Due:' && data.isOverdue
-            ? { label: 'Due', value, bold: true, note: 'overdue' }
-            : { label: label.slice(0, -1), value }
+            ? { key, label: 'Due', value, bold: true, note: 'overdue' }
+            : { key, label: label.slice(0, -1), value }
         ),
       description: data.description,
       comments: DateUtils.sortCommentsByDate([...data.comments]).map((comment) => ({
         author: comment.author || 'Unknown',
         date: ImageViewer.formatDisplayDate(comment.date),
         text: String(comment.comment || ''),
+        ...(withStatus && { status: comment.status }),
       })),
       imageNames: [],
     };
@@ -244,11 +218,13 @@ class TopicMarkdown {
 
   /**
    * @param {Object} topic - Parsed topic
-   * @param {string[]} [keys] - Coordinate fields to list
+   * @param {string[]} keys - Coordinate fields to list
    * @returns {Array<{title: string, fields: Array<Object>}>} Every viewpoint
    *   with camera data, as in the CSV export's viewpoint rows
    */
-  static getViewpoints(topic, keys = CoordinateUtils.COORDINATE_FIELDS) {
+  static getViewpoints(topic, keys) {
+    if (!keys.length) return [];
+
     // The CSV headings, without its "Row Type" and "Topic #" columns
     const labels = CSVExporter.getCSVHeaders(keys).slice(2);
     const primary = CoordinateUtils.getPrimaryViewpoint(topic);
@@ -256,19 +232,15 @@ class TopicMarkdown {
     return (topic.viewpoints || [])
       .filter((viewpoint) => CoordinateUtils.viewpointHasCoordinateData(viewpoint))
       .map((viewpoint) => {
-        const values = CoordinateUtils.getCameraFields(viewpoint);
+        const values = CSVExporter.buildCameraFieldMap(
+          CoordinateUtils.getCameraFields(viewpoint)
+        );
         const mark = viewpoint === primary ? ' (primary)' : '';
 
         return {
           title: `Viewpoint ${viewpoint.index + 1}${mark}`,
           fields: keys
-            .map((key, i) => ({
-              label: labels[i],
-              value:
-                key === 'cameraType'
-                  ? values[key] || ''
-                  : CoordinateUtils.formatCoordinate(values[key]),
-            }))
+            .map((key, i) => ({ label: labels[i], value: values[key] }))
             .filter(({ value }) => value !== ''),
         };
       })
@@ -277,7 +249,8 @@ class TopicMarkdown {
 
   /**
    * @param {Object} topic - Parsed topic
-   * @returns {Array<{label: string, value: string}>} Fields the topic has
+   * @returns {Array<{key: string, label: string, value: string}>} Fields the
+   *   topic has, each with its export field name
    */
   static getOptionalFields(topic) {
     const modified = topic.modifiedDate
@@ -285,22 +258,31 @@ class TopicMarkdown {
       : '';
 
     return [
-      ['Type', topic.topicType],
-      ['Stage', topic.stage],
-      ['Labels', (topic.labels || []).join(', ')],
-      ['Modified', modified],
-      ['Modified By', topic.modifiedAuthor],
-      ['Index', topic.topicIndex],
-      ['Server Assigned ID', topic.serverAssignedId],
-      ['Reference Links', CSVExporter.formatReferenceLinks(topic.referenceLinks)],
+      ['type', 'Type', topic.topicType],
+      ['stage', 'Stage', topic.stage],
+      ['labels', 'Labels', (topic.labels || []).join(', ')],
+      ['modifiedDate', 'Modified', modified],
+      ['modifiedAuthor', 'Modified By', topic.modifiedAuthor],
+      ['topicIndex', 'Index', topic.topicIndex],
+      ['serverAssignedId', 'Server Assigned ID', topic.serverAssignedId],
       [
+        'referenceLinks',
+        'Reference Links',
+        CSVExporter.formatReferenceLinks(topic.referenceLinks),
+      ],
+      [
+        'documentReferences',
         'Document References',
         CSVExporter.formatDocumentReferences(topic.documentReferences),
       ],
-      ['Header Files', CSVExporter.formatHeaderFiles(topic.headerFiles)],
+      [
+        'headerFiles',
+        'Header Files',
+        CSVExporter.formatHeaderFiles(topic.headerFiles),
+      ],
     ]
-      .filter(([, value]) => value)
-      .map(([label, value]) => ({ label, value: String(value) }));
+      .filter(([, , value]) => value)
+      .map(([key, label, value]) => ({ key, label, value: String(value) }));
   }
 }
 

@@ -117,6 +117,7 @@ class BCFSleuthApp {
   loadOtherFiles() {
     this.selectedFiles = [];
     this.parsedData = [];
+    this.updateFieldCount(); // disables the Export Options buttons
 
     // Without this, choosing the same file again would not fire 'change'
     document.getElementById('file-input').value = '';
