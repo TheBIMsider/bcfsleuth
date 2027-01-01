@@ -195,7 +195,7 @@
                     placeholder="Search topics..."
                   />
                 </div>
-                <div class="simple-control">
+                <div class="simple-control simple-export-buttons">
                   <button
                     type="button"
                     id="simple-export-csv"
@@ -213,6 +213,16 @@
                     disabled
                   >
                     Export Excel
+                  </button>
+                  <button
+                    type="button"
+                    id="simple-export-markdown"
+                    class="btn btn-secondary btn-sm"
+                    aria-label="Export Markdown of the listed topics"
+                    aria-describedby="simple-export-help"
+                    disabled
+                  >
+                    Export Markdown
                   </button>
                 </div>
                 <div class="simple-control">
@@ -1161,6 +1171,14 @@
             <button id="export-excel" class="btn btn-primary" disabled>
               Download Excel
             </button>
+            <button
+              type="button"
+              id="export-markdown"
+              class="btn btn-secondary"
+              disabled
+            >
+              Download Markdown
+            </button>
           </div>
           <p id="export-help" class="export-help" aria-live="polite"></p>
 
@@ -1396,7 +1414,7 @@
                     you can search, sort and page through. Export CSV and Export
                     Excel save every matching topic, on all pages, in the order
                     shown. They add the project name, and the BCF version or
-                    file name when more than one is loaded.
+                    file name when more than one is loaded. Export Markdown saves the same table as a Markdown file.
                   </p>
                 </div>
                 <div class="tab-explanation">
@@ -1405,7 +1423,8 @@
                     A powerful data table with sorting, filtering, and search
                     capabilities. Use this to dive deep into your data, filter
                     by status or priority, and expand topics to see comments and
-                    additional viewpoint coordinates. Column headers sort by
+                    additional viewpoint coordinates. Download Markdown, under
+                    Export Options, saves every topic with the fields checked there. Column headers sort by
                     click or keyboard; hover, Tab to or tap a cell with a blue
                     dot to read its full text.
                   </p>
@@ -1815,6 +1834,7 @@
     <script src="js/excel-exporter.js"></script>
     <script src="js/advanced-preview.js"></script>
     <script src="js/markdown-report.js"></script>
+    <script src="js/topic-markdown.js"></script>
     <script src="js/image-viewer.js"></script>
     <script src="js/analytics-dashboard.js"></script>
     <script src="js/configuration.js"></script>

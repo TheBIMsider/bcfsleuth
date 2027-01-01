@@ -365,7 +365,8 @@
               <li>
                 <strong>Quick Export:</strong> <strong>Export CSV</strong> and
                 <strong>Export Excel</strong> above the table save what the
-                table shows (see <a href="#export">Export Options</a>)
+                table shows (see <a href="#export">Export Options</a>).
+                <strong>Export Markdown</strong> saves the same table as Markdown
               </li>
               <li>
                 <strong>Small Screens:</strong> On a phone, swipe inside the
@@ -392,6 +393,11 @@
               <li>
                 <strong>Apply Filters:</strong> Use dropdown filters for Status,
                 Priority, Assigned To, and Due Date
+              </li>
+              <li>
+                <strong>Download Markdown:</strong> The button under Export
+                Options saves every topic with the checked fields (see
+                <a href="#export">Export Options</a>)
               </li>
               <li>
                 <strong>Expand Comments:</strong> Click blue ▶ arrows to read
@@ -923,7 +929,8 @@
               <ul>
                 <li>Basic BCF information and topic overview</li>
                 <li>
-                  Export CSV and Export Excel buttons for the rows in the table
+                  Export CSV, Export Excel and Export Markdown buttons for the
+                  topics in the table
                 </li>
                 <li>Project statistics and summary</li>
               </ul>
@@ -1006,13 +1013,46 @@
             </ul>
             <p>
               The field checkboxes and preview filters on other tabs do not
-              apply. Files are named with your filename template and listed in
-              the processing history. Dates are written the same way as in the
+              apply. Files are named with your filename template followed by <code>_Simple</code> (<code>_Advanced</code> for the Export Options downloads), and listed in the processing history. The Excel title row says Simple or Advanced too. Dates are written the same way as in the
               other CSV and Excel exports. The Excel file has the same title and
               project summary at the top; its topic and comment totals count the
               exported topics. The buttons are disabled when the table has no
               rows. The CSV file is UTF-8 with a byte-order mark, so Excel shows
               accented characters correctly.
+            </p>
+
+            <h3>Markdown Export</h3>
+            <p>
+              <strong>Export Markdown</strong> on the Simple Preview tab, and
+              <strong>Download Markdown</strong> under Export Options on the
+              Advanced Preview tab, save the Markdown version of that tab's CSV and Excel exports, to
+              read, paste into notes or give to another tool:
+            </p>
+            <ul>
+              <li>
+                <strong>Export Markdown:</strong> a table with the same topics, order
+                and columns as <strong>Export CSV</strong>
+              </li>
+              <li>
+                <strong>Download Markdown:</strong> every topic in the loaded files,
+                one section each, with the fields checked in Export Options.
+                Comments (oldest first) and viewpoint coordinates are included
+                when their fields are checked; with <strong>Title</strong>
+                unchecked, headings read "Topic". Preview filters, search and
+                sorting do not apply
+              </li>
+              <li>
+                A heading that says Simple or Advanced, then the project, export
+                date, BCF version(s) and topic and comment counts
+              </li>
+              <li>
+                No images
+              </li>
+            </ul>
+            <p>
+              The file is named with your filename template followed by
+              <code>_Simple</code> or <code>_Advanced</code>. It is not listed
+              in the processing history.
             </p>
 
             <h3>Data Export Formats</h3>

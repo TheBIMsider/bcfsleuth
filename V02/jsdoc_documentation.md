@@ -930,12 +930,13 @@ The other new helpers (`buildWordCover`, `buildWordGridTable`, `createWordImageP
 /**
  * Build the text-only Markdown report. All BCF text is escaped.
  * @param {Object} report
+ * @param {string} report.note - Trusted text quoted under the heading
  * @param {Array<{label: string, value: string}>} report.header - Summary lines
  * @param {Array<{label: string, value: string}>} report.filters - Active filters
- * @param {Array<Object>} report.topics - title, fields, description, comments, imageNames
+ * @param {Array<Object>} report.topics - title, fields, description, comments (optional status), optional viewpoints and imageNames
  * @returns {string} Markdown text
  */
-static build({ header, filters, topics }) {
+static build({ note, header, filters, topics }) {
     // Implementation...
 }
 ```
@@ -1080,7 +1081,7 @@ This JSDoc documentation provides comprehensive coverage of all optimized method
 
 ## Shared helpers added by the refactor pass
 
-- `DateUtils.getDateStamp(date?)` returns a YYYY-MM-DD (UTC) stamp; `DateUtils.sortCommentsByDate(comments)` sorts in place, oldest first.
+- `DateUtils.getDateStamp(date?)` returns a YYYY-MM-DD stamp for the local day; `DateUtils.sortCommentsByDate(comments)` sorts in place, oldest first.
 - `DateUtils.matchesDueFilter(due, choice)` applies a "Due Date" filter choice to a YYYY-MM-DD date (`''` if none); unknown choices match everything.
 - `DateUtils.matchesCalendarPeriod(day, period)` tests a whole calendar month or year relative to today (`last-month`, `next-month`, `last-year`, `two-years-ago`, `three-years-ago`); returns `null` for any other period.
 - `DateUtils.isDueWithinDays(due, firstDay, lastDay)` tests a range of days counted from today, inclusive.
@@ -1088,3 +1089,29 @@ This JSDoc documentation provides comprehensive coverage of all optimized method
 - `WordUtils.downloadDocument(doc, filename)` saves a docx document, falling back to base64 packing.
 - `BCFParser.parseXml(xml)` parses XML text; bad XML yields a document holding a `parsererror` element.
 - `CSVExporter.formatReferenceLinks(links, separator)` is also used by the Excel export, with a line break as separator.
+
+## js/topic-markdown.js
+
+```javascript
+/**
+ * Download the Advanced Preview export as Markdown
+ * @param {Object} app - BCFSleuthApp instance
+ * @param {Array<Object>} rows - {topic, fileName, projectName, bcfVersion}, in print order
+ * @param {string[]} fieldNames - Export fields to include
+ * @returns {void}
+ */
+static download(app, rows, fieldNames) {
+    // Implementation...
+}
+
+/**
+ * Download the Simple Preview export as a Markdown table
+ * @param {Object} app - BCFSleuthApp instance
+ * @param {Array<Object>} rows - Topic rows behind the table
+ * @param {{headers: string[], rows: string[][]}} table - As exported to CSV
+ * @returns {void}
+ */
+static downloadTable(app, rows, table) {
+    // Implementation...
+}
+```

@@ -103,7 +103,7 @@ To work with different files, click **Load Other Files** beside the results head
 #### Basic Data Review (Simple Preview Tab)
 1. **Project Overview**: View basic project information and statistics
 2. **Topics (Issues)**: Every topic from all loaded files, with search, column sorting and 25/50/100 rows per page
-3. **Quick Export**: **Export CSV** and **Export Excel** above the table save what the table shows (see [Simple Preview Export](#simple-preview-export))
+3. **Quick Export**: **Export CSV** and **Export Excel** above the table save what the table shows (see [Simple Preview Export](#simple-preview-export)). **Export Markdown** saves the same table as Markdown (see [Markdown Export](#markdown-export))
 4. **Small Screens**: On a phone, swipe inside the table to see more columns and rows
 
 #### Detailed Analysis (Advanced Preview Tab)
@@ -111,7 +111,7 @@ To work with different files, click **Load Other Files** beside the results head
 2. **Sort Columns**: Click any column header to sort (click again to reverse), or Tab to it and press Enter or Space. The order is kept while you search, filter and expand topics, and comments and viewpoints stay under their topic
 3. **Search Everything**: Use the search box to find topics across all fields
 4. **Apply Filters**: Use dropdown filters for Status, Priority, Assigned To, and Due Date
-5. **Expand Comments**: Click blue ▶ arrows to read full comment threads
+5. **Expand Comments**: Click blue ▶ arrows to read full comment threads. **Download Markdown**, under Export Options, saves every topic with the checked fields (see [Markdown Export](#markdown-export))
 6. **View Viewpoints**: Click blue ▶ arrows next to topics with multiple viewpoints to see:
    - **Primary Viewpoint**: Coordinate data displayed in main topic row
    - **Additional Viewpoints**: Expandable rows showing all camera coordinates with distinctive orange background and green left border
@@ -324,7 +324,7 @@ With the keyboard, Tab moves to the selected tab; the Left, Right, Home and End 
 
 **Simple Preview**
 - Basic BCF information and topic overview
-- Export CSV and Export Excel buttons for the rows in the table
+- Export CSV, Export Excel and Export Markdown buttons for the topics in the table
 - Project statistics and summary
 
 **Advanced Preview**
@@ -367,7 +367,20 @@ With the keyboard, Tab moves to the selected tab; the Left, Right, Home and End 
 - The visible columns, followed by **Project Name**
 - **BCF Version** when more than one version is loaded, and **File** when more than one file is loaded
 
-The field checkboxes and preview filters on other tabs do not apply. Files are named with your filename template and listed in the processing history. Dates are written the same way as in the other CSV and Excel exports. The Excel file has the same title and project summary at the top; its topic and comment totals count the exported topics. The buttons are disabled when the table has no rows. The CSV file is UTF-8 with a byte-order mark, so Excel shows accented characters correctly.
+The field checkboxes and preview filters on other tabs do not apply. Files are named with your filename template followed by `_Simple` (`_Advanced` for the Export Options downloads), and listed in the processing history. The Excel title row says Simple or Advanced too. Dates are written the same way as in the other CSV and Excel exports. The Excel file has the same title and project summary at the top; its topic and comment totals count the exported topics. The buttons are disabled when the table has no rows. The CSV file is UTF-8 with a byte-order mark, so Excel shows accented characters correctly.
+
+### Markdown Export
+
+**Export Markdown** on the Simple Preview tab, and **Download Markdown** under Export Options on the Advanced Preview tab, save the Markdown version of that tab's CSV and Excel exports, to read, paste into notes or give to another tool:
+
+- **Export Markdown:** a table with the same topics, order and columns as **Export CSV**
+- **Download Markdown:** every topic in the loaded files, one section each, with the fields checked in Export Options. Comments (oldest first) and viewpoint coordinates are included when their fields are checked; with **Title** unchecked, headings read "Topic". Preview filters, search and sorting do not apply
+
+
+- A heading that says Simple or Advanced, then the project, export date, BCF version(s) and topic and comment counts
+- No images
+
+The file is named with your filename template followed by `_Simple` or `_Advanced`. It is not listed in the processing history.
 
 ### Data Export Formats
 

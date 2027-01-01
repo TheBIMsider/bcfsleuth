@@ -52,7 +52,7 @@ class ExcelExporter {
     // The block builders pad to one column more than the fields they are given
     const otherColumns = headers.slice(1);
     const blockRows = [
-      ...this.buildTitleRows(otherColumns),
+      ...this.buildTitleRows(otherColumns, 'Simple'),
       ...this.buildSummaryRows(bcfDataArray, otherColumns),
     ];
     const data = this.limitCellLengths([...blockRows, headers, ...rows]);
@@ -209,12 +209,13 @@ class ExcelExporter {
   /**
    * Builds the report title row followed by an empty row.
    * @param {string[]} selectedFields - Selected field names
+   * @param {'Simple'|'Advanced'} view - Preview tab the export belongs to
    * @returns {Array[]} Title rows
    */
-  static buildTitleRows(selectedFields) {
+  static buildTitleRows(selectedFields, view = 'Advanced') {
     const today = new Date().toLocaleDateString();
     return [
-      this.padRow([`BCF Analysis Report ${today}`], selectedFields.length + 1),
+      this.padRow([`BCF Analysis Report - ${view} ${today}`], selectedFields.length + 1),
       [],
     ];
   }

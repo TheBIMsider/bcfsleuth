@@ -15,6 +15,9 @@
  * Version and File when more than one version or file is loaded. The Export
  * Options field checkboxes do not apply.
  *
+ * Export Markdown writes the same columns and rows as a Markdown table (see
+ * TopicMarkdown).
+ *
  * Cells are built with textContent, so BCF-derived text is never parsed as HTML.
  *
  * Usage:
@@ -100,6 +103,9 @@ class SimplePreview {
     document
       .getElementById('simple-export-excel')
       ?.addEventListener('click', () => this.exportAs('excel'));
+    document
+      .getElementById('simple-export-markdown')
+      ?.addEventListener('click', () => this.exportMarkdown());
 
     // Row heights are only known once the table is on screen, and change with width
     const table = document.getElementById('preview-table');
@@ -213,7 +219,8 @@ class SimplePreview {
    */
   updateExportControls() {
     const hasRows = this.rows.length > 0;
-    for (const id of ['simple-export-csv', 'simple-export-excel']) {
+    const ids = ['simple-export-csv', 'simple-export-excel', 'simple-export-markdown'];
+    for (const id of ids) {
       const button = document.getElementById(id);
       if (button) button.disabled = !hasRows;
     }
@@ -239,7 +246,10 @@ class SimplePreview {
     const label = format === 'csv' ? 'CSV' : 'Excel';
 
     try {
-      const filename = this.app.generateExportFilename(format === 'csv' ? format : 'xlsx');
+      const filename = this.app.generateExportFilename(
+        format === 'csv' ? format : 'xlsx',
+        'Simple'
+      );
       const columnCount =
         format === 'csv' ? this.downloadCsv(filename) : this.downloadExcel(filename);
 
@@ -253,6 +263,15 @@ class SimplePreview {
       console.error(`Error exporting ${label}:`, error);
       this.app.showUserFeedback(`Error exporting ${label}: ${error.message}`, 'error');
     }
+  }
+
+  /**
+   * Downloads what the CSV export holds as a Markdown table
+   * @returns {void}
+   */
+  exportMarkdown() {
+    const table = this.buildExportTable((date) => CSVExporter.formatDate(date));
+    TopicMarkdown.downloadTable(this.app, this.getVisibleRows(), table);
   }
 
   /**
