@@ -4273,6 +4273,13 @@ canvas[role='button']:focus-visible,
   gap: var(--space-md);
 }
 
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+}
+
 .chart-type-control {
   display: flex;
   align-items: center;
@@ -4281,8 +4288,33 @@ canvas[role='button']:focus-visible,
   font-size: 0.875rem;
 }
 
-.chart-container.exporting .chart-type-control {
+.chart-container.exporting .chart-controls {
   display: none;
+}
+
+.hidden-charts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.hidden-charts[hidden] {
+  display: none;
+}
+
+.hidden-charts-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.hidden-charts p {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 /* Chart Wrapper */

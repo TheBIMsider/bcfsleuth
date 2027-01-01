@@ -25,6 +25,7 @@ class AnalyticsDashboard {
     this.filteredData = []; // Filtered data based on controls
     this.charts = {}; // Store chart instances
     this.chartTypes = {}; // Types chosen in the dropdowns, by chart key
+    this.hiddenCharts = new Set();
     this.filters = this.getEmptyFilters();
     this.isInitialized = false;
 
@@ -54,6 +55,7 @@ class AnalyticsDashboard {
   setupEventListeners() {
     this.bindThemeListeners();
     this.setupChartTypeControls();
+    this.setupChartVisibilityControls();
 
     // Filter controls
     Object.keys(this.filters).forEach((name) => {
@@ -449,7 +451,7 @@ class AnalyticsDashboard {
       this.destroyExistingCharts();
       this.refreshChartTheme();
 
-      AnalyticsCharts.getKeys().forEach((key) => this.generateChart(key));
+      this.getVisibleChartKeys().forEach((key) => this.generateChart(key));
       this.addChartTables();
 
       // Add click handlers to all charts for lightbox functionality
@@ -665,18 +667,138 @@ class AnalyticsDashboard {
    * @param {string} chartKey - Key known to AnalyticsCharts
    */
   redrawChart(chartKey) {
-    if (!this.filteredData.length) return;
+    if (!this.filteredData.length || this.hiddenCharts.has(chartKey)) return;
 
-    const canvas = document.getElementById(`${chartKey}-chart`);
-    const card = canvas?.closest('.chart-container');
+    const card = this.getChartCard(chartKey);
     if (!card) return;
 
-    this.charts[chartKey]?.destroy();
-    delete this.charts[chartKey];
-    card.querySelector('.chart-data-table')?.remove();
+    this.removeChart(chartKey);
     this.generateChart(chartKey);
     this.addChartTable(chartKey);
     this.addChartClickHandlers();
+  }
+
+  /**
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   * @returns {HTMLElement|null} The card the chart is drawn in
+   */
+  getChartCard(chartKey) {
+    const canvas = document.getElementById(`${chartKey}-chart`);
+    return canvas?.closest('.chart-container') ?? null;
+  }
+
+  /**
+   * Take a chart off its card, with its data table and any message
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   */
+  removeChart(chartKey) {
+    this.charts[chartKey]?.destroy();
+    delete this.charts[chartKey];
+
+    const card = this.getChartCard(chartKey);
+    if (!card) return;
+    card.querySelector('.chart-data-table')?.remove();
+    card.querySelector('.chart-error')?.remove();
+    card.querySelector('canvas').style.display = '';
+  }
+
+  /** @returns {string[]} Keys of the charts not hidden, in dashboard order */
+  getVisibleChartKeys() {
+    return AnalyticsCharts.getKeys().filter(
+      (key) => !this.hiddenCharts.has(key)
+    );
+  }
+
+  /**
+   * @returns {Array<[string, Chart]>} The charts on screen in dashboard order,
+   *   which redrawing one does not change
+   */
+  getDrawnCharts() {
+    return AnalyticsCharts.getKeys()
+      .filter((key) => this.charts[key])
+      .map((key) => [key, this.charts[key]]);
+  }
+
+  /**
+   * Handle each card's "Hide" button and the "Show" buttons of the hidden
+   * charts with one listener on the grid
+   */
+  setupChartVisibilityControls() {
+    document
+      .getElementById('analytics-charts-grid')
+      ?.addEventListener('click', (event) => {
+        const button = event.target.closest(
+          '[data-hide-chart], [data-show-chart]'
+        );
+        if (!button) return;
+
+        const { hideChart, showChart } = button.dataset;
+        if (hideChart) this.hideChart(hideChart);
+        else this.showChart(showChart);
+      });
+    this.updateChartVisibility();
+  }
+
+  /**
+   * Hide a chart and move focus to the button that brings it back
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   */
+  hideChart(chartKey) {
+    this.hiddenCharts.add(chartKey);
+    this.removeChart(chartKey);
+    this.updateChartVisibility();
+    this.addChartClickHandlers();
+    document.querySelector(`[data-show-chart="${chartKey}"]`)?.focus();
+  }
+
+  /**
+   * Bring a hidden chart back and move focus to its type dropdown
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   */
+  showChart(chartKey) {
+    this.hiddenCharts.delete(chartKey);
+    this.updateChartVisibility();
+    this.redrawChart(chartKey);
+    document.getElementById(`${chartKey}-chart-type`)?.focus();
+  }
+
+  /**
+   * Show or hide the cards to match, and list the hidden charts
+   */
+  updateChartVisibility() {
+    const keys = AnalyticsCharts.getKeys();
+    keys.forEach((key) => {
+      const card = this.getChartCard(key);
+      if (card) card.hidden = this.hiddenCharts.has(key);
+    });
+
+    const row = document.getElementById('hidden-charts');
+    if (!row) return;
+    const hidden = keys.filter((key) => this.hiddenCharts.has(key));
+    row.hidden = hidden.length === 0;
+    document.getElementById('all-charts-hidden').hidden =
+      hidden.length < keys.length;
+    document
+      .getElementById('hidden-charts-list')
+      .replaceChildren(...hidden.map((key) => this.createShowButton(key)));
+  }
+
+  /**
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   * @returns {HTMLButtonElement} Button that brings the chart back
+   */
+  createShowButton(chartKey) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-secondary btn-sm';
+    button.dataset.showChart = chartKey;
+
+    const { title } = AnalyticsCharts.getDefinition(chartKey);
+    const suffix = document.createElement('span');
+    suffix.className = 'visually-hidden';
+    suffix.textContent = ' chart';
+    button.append(`Show ${title}`, suffix);
+    return button;
   }
 
   /**
@@ -805,7 +927,7 @@ class AnalyticsDashboard {
    * Export each chart on screen as its own PNG file
    */
   exportChartsIndividually() {
-    const charts = Object.entries(this.charts);
+    const charts = this.getDrawnCharts();
     if (charts.length === 0) {
       this.app.showUserFeedback('No charts available to export', 'warning');
       return;
@@ -954,7 +1076,7 @@ class AnalyticsDashboard {
     }
 
     try {
-      const charts = Object.entries(this.charts);
+      const charts = this.getDrawnCharts();
       if (charts.length === 0) {
         this.app.showUserFeedback('No charts available to export', 'warning');
         return;
@@ -2414,8 +2536,8 @@ class AnalyticsDashboard {
    */
   addChartClickHandlers() {
 
-    // Define the chart order for navigation
-    this.chartOrder = AnalyticsCharts.getKeys();
+    // The lightbox steps through the charts on screen
+    this.chartOrder = this.getDrawnCharts().map(([key]) => key);
     this.currentChartIndex = 0;
     this.currentZoom = 1;
     this.minZoom = 0.5;
@@ -2423,10 +2545,10 @@ class AnalyticsDashboard {
     this.zoomStep = 0.2;
 
     // Add click event listeners to each chart canvas
-    this.chartOrder.forEach((chartKey, index) => {
+    AnalyticsCharts.getKeys().forEach((chartKey) => {
       const chart = this.charts[chartKey];
       if (chart && chart.canvas) {
-        this.bindChartOpener(chart.canvas, chartKey, index);
+        this.bindChartOpener(chart.canvas, chartKey);
       }
       // Only a card with a chart to show looks and acts clickable
       document
@@ -2443,10 +2565,9 @@ class AnalyticsDashboard {
    * Open the lightbox by a click anywhere on the chart's card, or by Enter or
    * Space on its canvas. The cards outlive their charts, so each is bound once.
    * @param {HTMLCanvasElement} canvas - Chart canvas
-   * @param {string} chartKey - Key in chartOrder, used in the button name
-   * @param {number} index - Position in chartOrder
+   * @param {string} chartKey - Key known to AnalyticsCharts
    */
-  bindChartOpener(canvas, chartKey, index) {
+  bindChartOpener(canvas, chartKey) {
     canvas.style.cursor = 'pointer';
     canvas.title = 'Click to expand chart';
     canvas.setAttribute('role', 'button');
@@ -2456,19 +2577,21 @@ class AnalyticsDashboard {
     if (canvas.dataset.lightboxBound) return;
     canvas.dataset.lightboxBound = 'true';
 
+    // Looked up on each use, because hiding a chart moves the others
+    const open = () =>
+      this.openChartLightbox(this.chartOrder.indexOf(chartKey));
     const card = canvas.closest('.chart-container');
     card.addEventListener('click', (event) => {
       // Controls on the card do their own job
-      if (event.target.closest('button, select, input, label, a')) return;
-      if (card.classList.contains('chart-clickable')) {
-        this.openChartLightbox(index);
-      }
+      const controls = '.chart-controls, button, select, input, label, a';
+      if (event.target.closest(controls)) return;
+      if (card.classList.contains('chart-clickable')) open();
     });
     canvas.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       // Stops page scroll, and a click on the button that receives focus
       event.preventDefault();
-      this.openChartLightbox(index);
+      open();
     });
   }
 
