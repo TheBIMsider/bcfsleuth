@@ -66,7 +66,7 @@ const filename = PDFUtils.generatePDFFilename('Project ABC', 'Summary', new Date
 
 **Key Methods**:
 - `addStandardizedCoverPage()` - Consistent cover page formatting
-- `wrapTextForPDF()` - Smart text wrapping for PDF constraints; pass `{ preserveLineBreaks: true }` to keep the text's own line breaks and blank lines (used by the analytics PDF report)
+- `wrapTextForPDF()` - Smart text wrapping for PDF constraints; pass `{ preserveLineBreaks: true }` to keep the text's own line breaks and blank lines
 - `truncateText()` - Cuts text to a length with `...`, preferring a word boundary (also used by the preview table)
 - `sanitizeFilename()` - Filename-safe text, at most 50 characters (also used by the analytics exports)
 - `generatePDFFilename()` - Standardized filename generation
@@ -416,7 +416,7 @@ Cells are built with `textContent`, never `innerHTML`. The table height is limit
 
 ### Report Builder Structure
 
-The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashboard.js` are thin orchestrators over small helpers. Public entry points and their names are unchanged (`generateWordReport` is called by the Word Report button, bound in `ImageViewer.bindBulkActions`), so add new steps as helpers rather than growing them.
+The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-report.js` are thin orchestrators over small helpers. Public entry points and their names are unchanged (`generateWordReport` is called by the Word Report button, bound in `ImageViewer.bindBulkActions`), so add new steps as helpers rather than growing them.
 
 **`ImageViewer` Word reports**
 - `generateWordReport`: `WordUtils.loadDocxForExport` (loads docx if needed and checks its components), the layout dialog, then `generateWordDocumentForLayout(layout)` which dispatches to the grid, detailed or summary builder.
@@ -430,9 +430,9 @@ The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashbo
 
 **`ImageViewer` PDF images** (`drawPDFImage`): `PDFUtils.preparePDFImage` supplies the data and natural size, `calculateImageDimensions` fits it, and `addPDFImagePlaceholder` is the failure fallback. The Grid and Summary layouts use `drawPDFImageCard`, which wraps the title and caption first and gives the image the height that is left. `PDFUtils.addPageNumbers` numbers every page after the cover.
 
-**`AnalyticsDashboard` Word report** (`createAnalyticsWordContent`): `buildAnalyticsWordTitle`, `buildAnalyticsWordSummary` (rows from `createSummaryTableRow` / `createSummaryTableCell`), `buildAnalyticsWordResults` (one `createResultLineParagraph` per wrapped line) and `buildAnalyticsWordFooter`.
+**Analytics report** (`js/analytics-report.js`, `AnalyticsReport`): the Report buttons call `export(format)`. PDF and Word first ask for a layout (`DialogUtils.choose` with `tiles`); Markdown has none. `build` turns the dashboard into plain data that all three formats read: the cover lines and one section per drawn chart (title, note, headings, rows), in dashboard order. Tables come from `definition.getData(topics, { full: true })`, not from the chart, so nothing is trimmed or grouped as "Other"; a new chart's `getData` should honor `full` if it trims. `buildPDF` and `buildWord` draw the cover, then per layout: Grid (four square charts a page), Detailed (one chart and its table a page, the header row repeating) or Summary (two charts a page). Charts are captured by `AnalyticsDashboard.getLightChartImage` at `REPORT_CHART_SIZE` or `REPORT_GRID_SIZE`, so card width and theme do not matter. "All 3 Reports" saves one file per entry in `ANALYTICS_LAYOUTS`. `index.html` loads the file after `analytics-dashboard.js`.
 
-**`AnalyticsDashboard` charts PDF** (`exportChartsToPDF`): after the checks, a `layout` object (`pageWidth`, `pageHeight`, `margin`) is passed through `addChartsPDFTitle`, `addChartsPDFSummary`, `addChartToPDF` per chart (page break, title, image drawn at one fixed size (600x350) for every chart, so the card's width does not matter, sized by `calculateChartPDFSize`, or an error note) and `addChartsPDFFooters`. Each helper that draws returns the next Y position.
+**Chart images**: **Charts (PNG)** and **Charts (ZIP)** (`exportChartsAsZip`, `createChartsZip`) both draw each card with `renderChartCardPNG`, in the colors on screen. ZIP entries are numbered in dashboard order.
 
 **`AnalyticsDashboard` lightbox** (`renderChartInLightbox`): `calculateLightboxSize` (landscape preference, minimum 600x400), `applyLightboxCanvasSize` and `buildLightboxChartConfig`. If the container has no size yet it retries after 100 ms.
 

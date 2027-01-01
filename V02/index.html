@@ -874,19 +874,25 @@
             </div>
 
             <!-- Export and Report Actions -->
-            <div class="image-bulk-actions">
+            <div class="image-bulk-actions analytics-export-actions">
               <div class="bulk-actions-header">
                 <h4>Export &amp; Reports</h4>
               </div>
               <div class="bulk-actions-buttons">
                 <button id="export-charts-btn" class="btn btn-primary">
-                  <span><span aria-hidden="true">📊</span> Export Charts (PNG)</span>
+                  <span><span aria-hidden="true">📊</span> Charts (PNG)</span>
                 </button>
-                <button id="export-charts-pdf-btn" class="btn btn-secondary">
-                  <span><span aria-hidden="true">📄</span> Export Charts (PDF)</span>
+                <button type="button" id="export-charts-zip-btn" class="btn btn-secondary">
+                  <span><span aria-hidden="true">📦</span> Charts (ZIP)</span>
                 </button>
-                <button id="custom-report-btn" class="btn btn-secondary">
-                  <span><span aria-hidden="true">📋</span> Custom Report</span>
+                <button type="button" id="analytics-pdf-report" class="btn btn-secondary">
+                  <span><span aria-hidden="true">📄</span> PDF Report</span>
+                </button>
+                <button type="button" id="analytics-word-report" class="btn btn-secondary">
+                  <span><span aria-hidden="true">📝</span> Word Report</span>
+                </button>
+                <button type="button" id="analytics-markdown-report" class="btn btn-secondary">
+                  <span><span aria-hidden="true">🧾</span> Markdown Report</span>
                 </button>
                 <button
                   type="button"
@@ -983,58 +989,6 @@
 
               <!-- The chart cards are built by AnalyticsDashboard and go here -->
 
-              <!-- Custom Report Builder -->
-              <div
-                class="chart-container"
-                id="custom-report-container"
-                style="display: none"
-              >
-                <div class="chart-header">
-                  <h4>Custom Report Builder</h4>
-                  <p>Create custom analytics based on selected fields</p>
-                </div>
-                <div class="custom-report-builder">
-                  <div class="report-field-selection">
-                    <h5>Select Fields for Analysis:</h5>
-                    <div class="report-field-grid" id="report-field-grid">
-                      <!-- Dynamic field checkboxes will be populated here -->
-                    </div>
-                  </div>
-                  <div class="report-actions">
-                    <button id="generate-report-btn" class="btn btn-primary">
-                      Generate Analysis
-                    </button>
-                    <div class="export-format-group">
-                      <label for="report-export-format">Export as:</label>
-                      <select
-                        id="report-export-format"
-                        class="control-input"
-                        disabled
-                      >
-                        <option value="text">📄 Text File</option>
-                        <option value="pdf">📄 PDF Document</option>
-                        <option value="word">📝 Word Document</option>
-                      </select>
-                      <button
-                        id="export-custom-report-btn"
-                        class="btn btn-secondary"
-                        disabled
-                      >
-                        Export Report
-                      </button>
-                    </div>
-                    <button
-                      id="close-report-builder-btn"
-                      class="btn btn-secondary"
-                    >
-                      Close Builder
-                    </button>
-                  </div>
-                  <div class="custom-report-results" id="custom-report-results">
-                    <!-- Custom analysis results will appear here -->
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -1508,8 +1462,8 @@
                   <p>
                     Visual charts and statistics about your BCF data. See status,
                     priority, workload, due dates, types, stages, labels and
-                    timeline trends, and create custom analytics reports. Filter or search the
-                    topics to change what the charts, exports and reports show.
+                    timeline trends. Filter or search the
+                    topics to change what the charts and exports show.
                   </p>
                 </div>
                 <div class="tab-explanation">
@@ -1646,9 +1600,14 @@
                     the default order and widths.
                   </p>
                   <p>
-                    Export Charts (PNG) saves the charts in the colors on screen,
+                    Charts (PNG) saves each chart as its own file, and Charts (ZIP)
+                    puts them all in one. Both use the colors on screen,
                     so in the dark theme the images have dark backgrounds.
-                    Switch to Light first for white ones. The PDF, and the PNG
+                    Switch to Light first for white ones. PDF Report and Word Report
+                    offer Grid (4 charts per page), Detailed (1 per page, each
+                    with a table of every value), Summary (2 per page) or all
+                    three. Markdown Report holds the tables only. Report charts,
+                    and the PNG
                     saved from the full-screen view, are always white.
                   </p>
                   <p>
@@ -1936,6 +1895,7 @@
     <script src="js/analytics-data.js"></script>
     <script src="js/analytics-charts.js"></script>
     <script src="js/analytics-dashboard.js"></script>
+    <script src="js/analytics-report.js"></script>
     <script src="js/configuration.js"></script>
     <script src="js/simple-preview.js"></script>
     <script src="js/app.js"></script>

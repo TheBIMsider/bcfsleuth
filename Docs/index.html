@@ -120,7 +120,7 @@
             </div>
             <div class="step-container">
               <h4>3. Analyze</h4>
-              <p>Generate interactive charts and custom analytics</p>
+              <p>Generate interactive charts and chart reports</p>
             </div>
             <div class="step-container">
               <h4>4. Export</h4>
@@ -153,12 +153,12 @@
                     lightbox mode with zoom and navigation
                   </li>
                   <li>
-                    <strong>Custom Analytics:</strong> Build specialized reports
-                    with field selection
+                    <strong>Dashboard Reports:</strong> PDF, Word or Markdown
+                    reports of the charts you see
                   </li>
                   <li>
-                    <strong>Export Charts:</strong> Download as PNG or include
-                    in comprehensive reports
+                    <strong>Chart Images:</strong> Save the charts as PNG files,
+                    or all together in a ZIP
                   </li>
                 </ul>
               </div>
@@ -654,8 +654,8 @@
               author, created date or due date, or search topic titles,
               descriptions, authors and project names. The filters work like
               those on the Image Viewer tab, and apply to the counts, every
-              chart, both chart exports and the Custom Report. The chart details,
-              the charts PDF and the full-screen chart's PNG list the filters in use. Choose
+              chart, the chart images and the reports. The chart
+              details, the PDF and Word report covers and the full-screen chart's PNG list the filters in use. Choose
               <strong>Clear all</strong> to reset them, or
               <strong>Clear filters</strong> if no topics match.
             </p>
@@ -666,13 +666,23 @@
             </p>
 
             <p>
-              <strong>3. Custom Analytics:</strong> Use the analytics builder
-              to:
+              <strong>3. Chart Images and Reports:</strong> Use the buttons under
+              <strong>Export &amp; Reports</strong>:
             </p>
             <ul>
-              <li>Select specific fields to analyze</li>
-              <li>Generate custom cross-field reports</li>
-              <li>Export custom analysis in multiple formats</li>
+              <li>
+                <strong>Charts (PNG)</strong> saves each chart as its own image;
+                <strong>Charts (ZIP)</strong> puts the same images in one file,
+                numbered in dashboard order
+              </li>
+              <li>
+                <strong>PDF Report</strong> and <strong>Word Report</strong> ask
+                for a layout (see Report Formats)
+              </li>
+              <li>
+                <strong>Markdown Report</strong> saves a table for each chart,
+                without the charts
+              </li>
             </ul>
 
             <h4>Image Management (Image Viewer Tab)</h4>
@@ -844,13 +854,29 @@
             </ul>
 
             <p>
-              <strong>4. Custom Analytics Reports:</strong> Include charts and
-              analysis in your reports
+              <strong>4. Analytics Dashboard Reports:</strong> The charts you see,
+              from the Analytics tab. Hidden charts are left out, and the others follow the order you arranged
             </p>
             <ul>
-              <li>Text format for quick review</li>
-              <li>PDF format for formal presentation</li>
-              <li>Word format for collaborative editing</li>
+              <li><strong>Grid:</strong> 4 charts per page</li>
+              <li>
+                <strong>Detailed:</strong> 1 chart per page, each with a table of
+                every value
+              </li>
+              <li><strong>Summary:</strong> 2 charts per page</li>
+              <li>
+                <strong>All 3 Reports</strong> saves the three layouts as
+                separate files
+              </li>
+              <li>
+                PDF and Word reports start with a cover page listing the
+                project, date, counts and filters; their charts are always on a
+                white background
+              </li>
+              <li>
+                <strong>Markdown:</strong> the tables only, with the same summary
+                at the top
+              </li>
             </ul>
 
             <h3>Advanced Features</h3>
@@ -1019,7 +1045,7 @@
               The dropdown at the top right of the app sets the theme. The home page and this documentation have the same dropdown in their navigation bar (on a phone, the home page keeps it in the menu), and one choice covers all three. <strong>System</strong> (the default) follows your operating system, including changes made while the page is open. <strong>Light</strong> and <strong>Dark</strong> keep that theme whatever the system setting is. The choice is remembered in this browser, and clearing the processing history does not reset it.
             </p>
             <p>
-              PDF, Word, Excel and CSV files look the same in either theme. <strong>Export Charts (PNG)</strong> saves the chart cards in the colors you see on screen, so in Dark the images have dark backgrounds, not white. Switch to <strong>Light</strong> first if you want white ones. The PNG saved from a chart's full-screen view always has a white background.
+              PDF, Word, Excel and CSV files look the same in either theme. <strong>Charts (PNG)</strong> and <strong>Charts (ZIP)</strong> save the chart cards in the colors you see on screen, so in Dark the images have dark backgrounds, not white. Switch to <strong>Light</strong> first if you want white ones. The PNG saved from a chart's full-screen view always has a white background.
             </p>
 
             <h3>Main Interface Tabs</h3>
@@ -1076,8 +1102,8 @@
                   10 of your own
                 </li>
                 <li>Chart lightbox for full-screen analysis</li>
-                <li>Custom analytics builder</li>
-                <li>Chart export and report integration</li>
+                <li>Chart images as PNG or ZIP</li>
+                <li>PDF, Word and Markdown reports of the dashboard</li>
               </ul>
             </div>
 
@@ -1271,7 +1297,8 @@
                   <li>Suitable for presentations and reports</li>
                   <li>Direct download from analytics dashboard</li>
                   <li>Lightbox export capability</li>
-                  <li><strong>Export Charts (PNG)</strong> button on the Analytics tab downloads each chart with its title and subtitle as a PNG, at twice the on-screen resolution, with the same light or dark background you see on screen. If no charts are shown, the app warns you instead</li>
+                  <li><strong>Charts (PNG)</strong> button on the Analytics tab downloads each chart with its title and subtitle as a PNG, at twice the on-screen resolution, with the same light or dark background you see on screen. If no charts are shown, the app warns you instead</li>
+                  <li><strong>Charts (ZIP)</strong> downloads the same images in one ZIP file, numbered in dashboard order</li>
                 </ul>
               </div>
 
@@ -1379,23 +1406,20 @@
               </li>
             </ul>
 
-            <h3>Custom Analytics</h3>
+            <h3>Dashboard Reports</h3>
             <ul>
+              <li><strong>Formats:</strong> PDF, Word and Markdown</li>
               <li>
-                <strong>Field Selection:</strong> Choose any combination of BCF
-                fields
+                <strong>Layouts:</strong> Grid, Detailed, Summary or all three
+                (PDF and Word)
               </li>
               <li>
-                <strong>Cross-Field Analysis:</strong> Discover data
-                relationships
+                <strong>Full Tables:</strong> Detailed and Markdown list every
+                value, including those a chart groups as "Other" or leaves off
               </li>
               <li>
-                <strong>Dynamic Updates:</strong> Real-time analysis as you
-                modify selection
-              </li>
-              <li>
-                <strong>Multi-Format Export:</strong> Text, PDF, and Word output
-                options
+                <strong>Follows the Dashboard:</strong> Filters, chart types,
+                hidden charts and their order carry into the report
               </li>
             </ul>
 

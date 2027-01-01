@@ -18,7 +18,7 @@ BCFSleuth is a comprehensive web-based platform for analyzing Building Collabora
 1. **Upload BCF Files**: Drag and drop your BCF files (supports v2.0, 2.1, and 3.0)
 2. **Explore Data**: Use the tabbed interface to navigate different views
 3. **Configure Fields**: Select desired data fields including viewpoint coordinates
-4. **Analyze**: Generate interactive charts and custom analytics
+4. **Analyze**: Generate interactive charts and chart reports
 5. **Export**: Create professional reports in multiple formats with complete coordinate data
 6. **Manage Images**: View, download, and include images in reports
 
@@ -31,8 +31,8 @@ No installation required - runs entirely in your browser with complete data priv
 ### 📊 Analytics Dashboard
 - **Interactive Charts**: 11 charts covering status, priority, timeline, authors, comments, workload, due dates, types, stages, labels, and new and total topics
 - **Full-Screen Viewing**: Click any chart for lightbox mode with zoom and navigation
-- **Custom Analytics**: Build specialized reports with field selection
-- **Export Charts**: Download as PNG or include in comprehensive reports
+- **Dashboard Reports**: PDF, Word or Markdown reports of the charts you see
+- **Chart Images**: Save the charts as PNG files, or all together in a ZIP
 
 ### 🔍 Advanced Data Explorer
 - **Sortable Tables**: Click column headers (or use the keyboard) to sort by any field
@@ -163,14 +163,14 @@ To work with different files, click **Load Other Files** beside the results head
    - Choose **Export PNG** to save the chart, with its title, on a white background
    - Choose **Chart Info** to show details about the chart, and again to hide them
 
-   Filter above the charts by project, status, priority, assignee, author, created date or due date, or search topic titles, descriptions, authors and project names. The filters work like those on the Image Viewer tab, and apply to the counts, every chart, both chart exports and the Custom Report. The chart details, the charts PDF and the full-screen chart's PNG list the filters in use. Choose **Clear all** to reset them, or **Clear filters** if no topics match.
+   Filter above the charts by project, status, priority, assignee, author, created date or due date, or search topic titles, descriptions, authors and project names. The filters work like those on the Image Viewer tab, and apply to the counts, every chart, the chart images and the reports. The chart details, the PDF and Word report covers and the full-screen chart's PNG list the filters in use. Choose **Clear all** to reset them, or **Clear filters** if no topics match.
 
    A topic with no priority is left blank in tables, cards and exports. Charts and summaries count it as **Not set**.
 
-3. **Custom Analytics**: Use the analytics builder to:
-   - Select specific fields to analyze
-   - Generate custom cross-field reports
-   - Export custom analysis in multiple formats
+3. **Chart Images and Reports**: Use the buttons under **Export & Reports**:
+   - **Charts (PNG)** saves each chart as its own image; **Charts (ZIP)** puts the same images in one file, numbered in dashboard order
+   - **PDF Report** and **Word Report** ask for a layout (see Report Formats)
+   - **Markdown Report** saves a table for each chart, without the charts
 
 #### Image Management (Image Viewer Tab)
 1. **Browse Images**: View all extracted images in a grid layout. Each card shows status, priority, assignee, due date and created date (BCF 2.0 has no due date)
@@ -260,10 +260,13 @@ The Image Viewer reports use the images currently shown, in the current sort ord
    - A short header lists the project, export date, BCF version(s), counts and active filters
    - Past due dates are bold and marked "(overdue)". Images are not included; get them with "Download as ZIP" (the file names include the date, so download the same day for them to match)
 
-4. **Custom Analytics Reports**: Include charts and analysis in your reports
-   - Text format for quick review
-   - PDF format for formal presentation
-   - Word format for collaborative editing
+4. **Analytics Dashboard Reports**: The charts you see, from the Analytics tab. Hidden charts are left out, and the others follow the order you arranged
+   - **Grid**: 4 charts per page
+   - **Detailed**: 1 chart per page, each with a table of every value
+   - **Summary**: 2 charts per page
+   - **All 3 Reports** saves the three layouts as separate files
+   - PDF and Word reports start with a cover page listing the project, date, counts and filters; their charts are always on a white background
+   - **Markdown**: the tables only, with the same summary at the top
 
 ### Advanced Features
 
@@ -338,7 +341,7 @@ The Image Viewer reports use the images currently shown, in the current sort ord
 
 The dropdown at the top right of the app sets the theme. The home page and this documentation have the same dropdown in their navigation bar (on a phone, the home page keeps it in the menu), and one choice covers all three. **System** (the default) follows your operating system, including changes made while the page is open. **Light** and **Dark** keep that theme whatever the system setting is. The choice is remembered in this browser, and clearing the processing history does not reset it.
 
-PDF, Word, Excel and CSV files look the same in either theme. **Export Charts (PNG)** saves the chart cards in the colors you see on screen, so in Dark the images have dark backgrounds, not white. Switch to **Light** first if you want white ones. The PNG saved from a chart's full-screen view always has a white background.
+PDF, Word, Excel and CSV files look the same in either theme. **Charts (PNG)** and **Charts (ZIP)** save the chart cards in the colors you see on screen, so in Dark the images have dark backgrounds, not white. Switch to **Light** first if you want white ones. The PNG saved from a chart's full-screen view always has a white background.
 
 ### Main Interface Tabs
 
@@ -366,8 +369,8 @@ With the keyboard, Tab moves to the selected tab; the Left, Right, Home and End 
 **Analytics Dashboard**
 - 11 interactive charts with a choice of chart types, plus up to 10 of your own
 - Chart lightbox for full-screen analysis
-- Custom analytics builder
-- Chart export and report integration
+- Chart images as PNG or ZIP
+- PDF, Word and Markdown reports of the dashboard
 
 **Configuration**
 - Export template management including coordinate field selection
@@ -460,7 +463,8 @@ Some fields exist only in one BCF version. They are offered for export only when
 - Suitable for presentations and reports
 - Direct download from analytics dashboard
 - Lightbox export capability
-- **Export Charts (PNG)** button on the Analytics tab downloads each chart with its title and subtitle as a PNG, at twice the on-screen resolution, with the same light or dark background you see on screen. If no charts are shown, the app warns you instead
+- **Charts (PNG)** button on the Analytics tab downloads each chart with its title and subtitle as a PNG, at twice the on-screen resolution, with the same light or dark background you see on screen. If no charts are shown, the app warns you instead
+- **Charts (ZIP)** downloads the same images in one ZIP file, numbered in dashboard order
 
 **Bulk Image Operations**
 - Sequential downloads with progress tracking
@@ -535,11 +539,11 @@ BCFSleuth operates with complete client-side processing:
 - **Version Control**: Track template changes and coordinate field usage
 - **Smart Defaults**: Automatic template application with coordinate preferences
 
-### Custom Analytics
-- **Field Selection**: Choose any combination of BCF fields including coordinates
-- **Cross-Field Analysis**: Discover relationships between coordinate and issue data
-- **Dynamic Updates**: Real-time analysis as you modify coordinate field selection
-- **Multi-Format Export**: Text, PDF, and Word output options with coordinate data
+### Dashboard Reports
+- **Formats**: PDF, Word and Markdown
+- **Layouts**: Grid, Detailed, Summary or all three (PDF and Word)
+- **Full Tables**: Detailed and Markdown list every value, including those a chart groups as "Other" or leaves off
+- **Follows the Dashboard**: Filters, chart types, hidden charts and their order carry into the report
 
 ### Processing History
 - **Export Tracking**: Each CSV and Excel export is recorded
