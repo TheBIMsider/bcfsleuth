@@ -270,6 +270,7 @@ class AnalyticsDashboard {
           priority: topic.priority || '', // Never invent a priority
           type: topic.topicType || 'Issue',
           stage: topic.stage || '',
+          labels: topic.labels || [],
 
           // People and dates
           author: topic.creationAuthor || 'Unknown',

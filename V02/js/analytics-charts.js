@@ -157,6 +157,17 @@ const CHART_DEFINITIONS = {
     getData: (topics) =>
       AnalyticsCharts.getCategoryData(topics.map((topic) => topic.stage)),
   },
+  labels: {
+    title: 'Labels',
+    subtitle: 'A topic with several labels counts under each',
+    tableHeadings: ['Label', 'Topics'],
+    defaultType: 'horizontalBar',
+    // No pie or doughnut: the counts add up to more than the topics
+    types: ['horizontalBar', 'bar', 'radar'],
+    maxBars: 10,
+    emptyMessage: 'No labels in these files',
+    getData: (topics) => AnalyticsCharts.getLabelData(topics),
+  },
 };
 
 /**
@@ -380,7 +391,7 @@ class AnalyticsCharts {
   }
 
   /**
-   * @param {string} name - A person's name
+   * @param {string} name - A person's name or a label
    * @returns {string} The name, cut to fit on a chart axis
    */
   static shortenName(name) {
@@ -506,6 +517,30 @@ class AnalyticsCharts {
       labels: ranked.map(([name]) => name),
       values: ranked.map(([, count]) => count),
       colors,
+      seriesName: 'Topics',
+    };
+  }
+
+  /**
+   * Topics carrying each label, most used first, with long names shortened on
+   * the axis. A topic counts once per label; one without labels is left out.
+   * @returns {Object|null} Null when no topic has a label
+   */
+  static getLabelData(topics) {
+    const counts = new Map();
+    topics.forEach(({ labels }) => {
+      const names = new Set(labels.map((label) => label.trim()).filter(Boolean));
+      names.forEach((name) => counts.set(name, (counts.get(name) || 0) + 1));
+    });
+    if (counts.size === 0) return null;
+
+    const ranked = [...counts].sort(([, a], [, b]) => b - a);
+    return {
+      labels: ranked.map(([name]) => this.shortenName(name)),
+      fullLabels: ranked.map(([name]) => name),
+      values: ranked.map(([, count]) => count),
+      colors: ColorManager.SERIES_COLORS.labels.fill,
+      borders: ColorManager.SERIES_COLORS.labels.border,
       seriesName: 'Topics',
     };
   }
