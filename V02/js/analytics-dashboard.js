@@ -2346,6 +2346,11 @@ class AnalyticsDashboard {
       if (chart && chart.canvas) {
         this.bindChartOpener(chart.canvas, chartKey, index);
       }
+      // Only a card with a chart to show looks and acts clickable
+      document
+        .getElementById(`${chartKey}-chart`)
+        ?.closest('.chart-container')
+        ?.classList.toggle('chart-clickable', Boolean(chart?.canvas));
     });
 
     // Set up keyboard navigation (similar to Image Viewer)
@@ -2353,8 +2358,8 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Make a chart canvas open the lightbox by click, Enter or Space. The
-   * canvases outlive their charts, so each one is bound only once.
+   * Open the lightbox by a click anywhere on the chart's card, or by Enter or
+   * Space on its canvas. The cards outlive their charts, so each is bound once.
    * @param {HTMLCanvasElement} canvas - Chart canvas
    * @param {string} chartKey - Key in chartOrder, used in the button name
    * @param {number} index - Position in chartOrder
@@ -2369,9 +2374,13 @@ class AnalyticsDashboard {
     if (canvas.dataset.lightboxBound) return;
     canvas.dataset.lightboxBound = 'true';
 
-    canvas.addEventListener('click', (event) => {
-      event.stopPropagation();
-      this.openChartLightbox(index);
+    const card = canvas.closest('.chart-container');
+    card.addEventListener('click', (event) => {
+      // Controls on the card do their own job
+      if (event.target.closest('button, select, input, label, a')) return;
+      if (card.classList.contains('chart-clickable')) {
+        this.openChartLightbox(index);
+      }
     });
     canvas.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;

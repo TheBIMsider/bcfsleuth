@@ -4231,8 +4231,12 @@ canvas[role='button']:focus-visible,
   transition: all 0.2s ease-in-out;
 }
 
-/* The Custom Report Builder is also a .chart-container but has no click action */
-.chart-container:not(#custom-report-container):hover {
+/* Only cards that open the lightbox react to the pointer */
+.chart-container.chart-clickable {
+  cursor: pointer;
+}
+
+.chart-container.chart-clickable:hover {
   box-shadow: var(--shadow-lg);
   transform: translateY(-2px);
 }
@@ -4712,7 +4716,7 @@ canvas[role='button']:focus-visible,
   z-index: 5;
 }
 
-.chart-container:not(#custom-report-container):hover::after {
+.chart-container.chart-clickable:hover::after {
   opacity: 1;
 }
 
