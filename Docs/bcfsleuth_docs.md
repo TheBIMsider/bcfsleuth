@@ -141,7 +141,7 @@ To work with different files, click **Load Other Files** beside the results head
    - Choose **Export PNG** to save the chart, with its title, on a white background
    - Choose **Chart Info** to show details about the chart, and again to hide them
 
-   Filter above the charts by project, status, priority, assignee, author, created date or due date, or search topic titles, descriptions, authors and project names. The filters work like those on the Image Viewer tab, and apply to the counts, every chart, both chart exports and the Custom Report. The chart details and the exports list the filters in use. Choose **Clear all** to reset them, or **Clear filters** if no topics match.
+   Filter above the charts by project, status, priority, assignee, author, created date or due date, or search topic titles, descriptions, authors and project names. The filters work like those on the Image Viewer tab, and apply to the counts, every chart, both chart exports and the Custom Report. The chart details, the charts PDF and the full-screen chart's PNG list the filters in use. Choose **Clear all** to reset them, or **Clear filters** if no topics match.
 
    A topic with no priority is left blank in tables, cards and exports. Charts and summaries count it as **Not set**.
 

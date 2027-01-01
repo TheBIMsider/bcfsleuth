@@ -992,7 +992,7 @@ static extractEnumerationValues(doc, keyword) {
 }
 ```
 
-The other new helpers (`buildComment`, `findMatchingTopics`, `matchesSearch`, `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`, `isRowVisibleByExpansion`, `compareRows`, `compareNumbers`, `compareStrings`, `collectFilterValues`, `sortByPreferredOrder`) have JSDoc in the source.
+The other new helpers (`buildComment`, `findMatchingTopics`, `matchesSearch`, `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`, `isRowVisibleByExpansion`, `compareRows`, `compareNumbers`, `compareStrings`) have JSDoc in the source.
 
 ## File size limits (bcf-parser.js, app.js)
 
