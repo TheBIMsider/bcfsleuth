@@ -572,13 +572,13 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Remove per-chart error messages and bring their canvases back
+   * Remove per-chart "no data" messages and bring their canvases back
    */
   clearChartErrors() {
     document
       .querySelectorAll('#analytics-charts-grid .chart-wrapper')
       .forEach((wrapper) => {
-        wrapper.querySelector('.chart-error')?.remove();
+        wrapper.querySelector('.chart-empty')?.remove();
         const canvas = wrapper.querySelector('canvas');
         if (canvas) canvas.style.display = '';
       });
@@ -751,7 +751,7 @@ class AnalyticsDashboard {
     const card = this.getChartCard(chartKey);
     if (!card) return;
     card.querySelector('.chart-data-table')?.remove();
-    card.querySelector('.chart-error')?.remove();
+    card.querySelector('.chart-empty')?.remove();
     card.querySelector('canvas').style.display = '';
   }
 
@@ -895,7 +895,7 @@ class AnalyticsDashboard {
     );
     if (!config) {
       const { emptyMessage } = AnalyticsCharts.getDefinition(chartKey);
-      this.showChartError(canvas, emptyMessage);
+      this.showEmptyChart(canvas, emptyMessage);
       return;
     }
 
@@ -903,26 +903,20 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Show a message in place of one chart. The canvas is only hidden, so the
+   * Say why one chart has nothing to draw. The canvas is only hidden, so the
    * chart can be drawn again when the data changes.
    * @param {HTMLCanvasElement} canvas - Canvas element
-   * @param {string} message - Error message
+   * @param {string} message - Why there is no chart
    */
-  showChartError(canvas, message) {
+  showEmptyChart(canvas, message) {
     const wrapper = canvas.closest('.chart-wrapper');
     if (!wrapper) return;
 
+    const note = document.createElement('p');
+    note.className = 'chart-empty';
+    note.textContent = message;
     canvas.style.display = 'none';
-    wrapper.insertAdjacentHTML(
-      'beforeend',
-      `
-        <div class="chart-error">
-          <div class="chart-error-icon" aria-hidden="true">⚠️</div>
-          <div class="chart-error-text">Chart Unavailable</div>
-          <div class="chart-error-details">${HtmlUtils.escape(message)}</div>
-        </div>
-      `
-    );
+    wrapper.appendChild(note);
   }
 
   /**
