@@ -882,31 +882,17 @@ static createImageParagraphWithFallback(image, size, spacing = null, context = '
 
 `base64ToBytes`, `injectDocxScript` and `verifyDocxComponents` have JSDoc in the source.
 
-## Report builders (js/image-viewer.js, js/analytics-dashboard.js)
+## Report builders (js/image-viewer.js, js/analytics-report.js)
 
 ```javascript
 /**
- * Create Word document content for analytics report
- * @param {Object} reportData - Report data object
- * @returns {Array} Array of Word document elements
+ * Build the Analytics report in one format and download it. PDF and Word ask
+ * for the layout first. Clicks made while one is being built are ignored.
+ * @param {'pdf'|'word'|'markdown'} format
+ * @returns {Promise<void>}
  */
-async createAnalyticsWordContent(reportData) {
-    // Orchestrates buildAnalyticsWordTitle, buildAnalyticsWordSummary,
-    // buildAnalyticsWordResults, buildAnalyticsWordFooter
-}
-
-/**
- * Add one chart (title and image) to the charts PDF, starting a new page when
- * there is not enough room. On failure a short note is written in its place.
- * @param {jsPDF} pdf - PDF document
- * @param {string} chartKey - Chart key (status, priority, etc.)
- * @param {Chart} chart - Chart.js instance with a canvas
- * @param {{pageWidth: number, pageHeight: number, margin: number}} layout - Page layout in mm
- * @param {number} startY - Y position to start at
- * @returns {number} Y position below the chart
- */
-addChartToPDF(pdf, chartKey, chart, layout, startY) {
-    // Implementation...
+async AnalyticsReport.prototype.export(format) {
+    // chooseLayouts, then build once and save one file per layout
 }
 
 /**
@@ -922,7 +908,7 @@ loadPDFImageDimensions(imageType, imageData, maxWidth, maxHeight) {
 }
 ```
 
-The other new helpers (`buildWordCover`, `buildWordGridTable`, `createWordImagePairCells`, `buildDetailedImageSection`, `buildDetailedMetadataParagraphs`, `buildSummaryWordPageHeader`, `getReportFields`, `getImageFilenames`, `generateWordDocumentForLayout`, `addPDFImagePlaceholder`, `drawPDFImageCard`, `createSummaryTableRow`, `createSummaryTableCell`, `createResultLineParagraph`, `addChartsPDFTitle`, `addChartsPDFSummary`, `calculateChartPDFSize`, `addChartsPDFFooters`, `calculateLightboxSize`, `applyLightboxCanvasSize`, `buildLightboxChartConfig`) have JSDoc in the source.
+The other new helpers (`buildWordCover`, `buildWordGridTable`, `createWordImagePairCells`, `buildDetailedImageSection`, `buildDetailedMetadataParagraphs`, `buildSummaryWordPageHeader`, `getReportFields`, `getImageFilenames`, `generateWordDocumentForLayout`, `addPDFImagePlaceholder`, `drawPDFImageCard`, `calculateLightboxSize`, `applyLightboxCanvasSize`, `buildLightboxChartConfig`) have JSDoc in the source.
 
 ## js/analytics-data.js
 
@@ -1038,10 +1024,12 @@ static AnalyticsCharts.addChart(field, split) {
  * @returns {Object|null} One series per split value; null when no topic has a
  *   value for either field
  */
-static AnalyticsData.getSplitData(topics, main, split) {
+static AnalyticsData.getSplitData(topics, main, split, { full } = {}) {
     // Implementation...
 }
 ```
+
+`DialogUtils.choose({ tiles: true })` shows its choices as layout tiles; each may have an `icon`, `description` and `details`.
 
 ## js/markdown-report.js
 

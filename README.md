@@ -39,8 +39,8 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 ### 📊 **Analytics Dashboard**
 - **Interactive Charts**: 11 charts covering status, priority, timeline, authors, comments, workload, due dates, types, stages, labels, and new and total topics
 - **Chart Lightbox**: Full-screen viewing with zoom, navigation, and export capabilities
-- **Custom Analytics**: Build specialized reports with field selection and cross-analysis
-- **Professional Export**: Charts integrated into PDF and Word reports
+- **Dashboard Reports**: PDF and Word reports in three layouts, or Markdown tables
+- **Chart Images**: Save charts as PNG files or one ZIP
 
 ### 🔍 **Advanced Data Preview**
 - **Smart Table**: Sortable columns with multi-criteria filtering (search, status, priority, assignee, dates)
@@ -112,7 +112,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 2. **Drag & Drop** your BCF file (supports all versions: 2.0, 2.1, 3.0)
 3. **Configure Fields** (optional): Enable viewpoint coordinate fields under Export Options for spatial analysis
 4. **Explore Your Data**:
-   - **Analytics tab**: View interactive charts and create custom analysis
+   - **Analytics tab**: View interactive charts and export dashboard reports
    - **Advanced Preview**: Sort, filter, and expand comments and viewpoints in your BCF data
    - **Image Viewer**: Browse all images with professional lightbox viewing
    - **Configuration**: Set up templates and preferences for your workflow
