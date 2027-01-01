@@ -127,6 +127,10 @@ class AnalyticsReport {
     for (const layout of layouts) {
       // Lets the message and the previous download through
       await new Promise((resolve) => setTimeout(resolve, 50));
+      // A filter change during the wait replaces the charts
+      if (report.sections.some(({ key, chart }) => this.isReplaced(key, chart))) {
+        throw new Error('The charts changed. Please export again.');
+      }
       filenames.push(await this.save(format, layout, report));
     }
 
@@ -136,6 +140,11 @@ class AnalyticsReport {
         : `Report exported successfully!\nFilename: ${filenames[0]}`,
       'success'
     );
+  }
+
+  /** @returns {boolean} Whether the dashboard has redrawn this chart */
+  isReplaced(key, chart) {
+    return this.dashboard.charts[key] !== chart;
   }
 
   /**
@@ -169,7 +178,7 @@ class AnalyticsReport {
   /**
    * The report's content, which all three formats read
    * @returns {{header: Array<{label: string, value: string}>,
-   *   sections: Array<{title: string, note: string, headings: string[],
+   *   sections: Array<{key: string, title: string, note: string, headings: string[],
    *   rows: string[][], chart: Chart}>}}
    */
   build() {
@@ -209,6 +218,7 @@ class AnalyticsReport {
     const countsLabels = key === 'labels' || definition.field === 'labels';
 
     return {
+      key,
       title: definition.title,
       note: countsLabels ? 'A topic with several labels counts under each' : '',
       headings: data.series
@@ -529,36 +539,17 @@ class AnalyticsReport {
    *   split, and two of them fill a page.
    */
   buildWordGrid(sections) {
-    const { Table, TableRow, TableCell, WidthType, HeadingLevel } = window.docx;
+    const { Table, TableRow, WidthType, HeadingLevel } = window.docx;
     const width = Math.floor(REPORT_WORD_WIDTH / 2);
-    const buildCell = (section) =>
-      new TableCell({
-        width: { size: width, type: WidthType.DXA },
-        children: section
-          ? [
-              WordUtils.createTextParagraph(section.title, { bold: true }),
-              ...(section.note
-                ? [
-                    WordUtils.createTextParagraph(section.note, {
-                      italics: true,
-                      size: 14,
-                    }),
-                  ]
-                : []),
-              this.buildWordImage(
-                section.chart,
-                REPORT_GRID_SIZE,
-                REPORT_WORD_GRID_SIZE
-              ),
-            ]
-          : [WordUtils.createTextParagraph('')],
-      });
+    const size = { size: width, type: WidthType.DXA };
     const rows = [];
     for (let i = 0; i < sections.length; i += 2) {
       rows.push(
         new TableRow({
           cantSplit: true,
-          children: [buildCell(sections[i]), buildCell(sections[i + 1])],
+          children: [sections[i], sections[i + 1]].map((section) =>
+            this.buildWordGridCell(section, size)
+          ),
         })
       );
     }
@@ -571,6 +562,33 @@ class AnalyticsReport {
       ),
       new Table({ columnWidths: [width, width], rows }),
     ];
+  }
+
+  /**
+   * @param {Object} [section] - Missing for the empty cell after an odd chart
+   * @param {{size: number, type: string}} width - The cell's width
+   * @returns {Object} A docx table cell with title, note and chart
+   */
+  buildWordGridCell(section, width) {
+    const { TableCell } = window.docx;
+    if (!section) {
+      return new TableCell({
+        width,
+        children: [WordUtils.createTextParagraph('')],
+      });
+    }
+    const { title, note, chart } = section;
+
+    return new TableCell({
+      width,
+      children: [
+        WordUtils.createTextParagraph(title, { bold: true }),
+        ...(note
+          ? [WordUtils.createTextParagraph(note, { italics: true, size: 14 })]
+          : []),
+        this.buildWordImage(chart, REPORT_GRID_SIZE, REPORT_WORD_GRID_SIZE),
+      ],
+    });
   }
 
   /** @returns {Object} A docx table whose header row repeats on each page */

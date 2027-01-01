@@ -1418,6 +1418,9 @@ class AnalyticsDashboard {
         failed++;
       }
     }
+    if (failed === charts.length) {
+      throw new Error('No chart could be captured.');
+    }
 
     return { zip, failed };
   }
