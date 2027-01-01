@@ -1,5 +1,8 @@
 // BCFSleuth Analytics Dashboard - Chart.js charts, custom analytics, and chart/report export
 
+/** Width of each chart image in the charts PDF, about 240 dpi on the page */
+const PDF_CHART_PIXEL_WIDTH = 1600;
+
 /** Phone layouts of the chart lightbox, upright or sideways; matches style.css */
 const COMPACT_LIGHTBOX_QUERY =
   '(max-width: 768px), (orientation: landscape) and (max-height: 500px)';
@@ -631,15 +634,21 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Capture a chart in light colors, for files that are not on a themed page
+   * Capture a chart for the charts PDF: in light colors, since the page is not
+   * themed, and redrawn large enough to stay sharp when zoomed
    * @param {Chart} chart - Chart.js instance
-   * @returns {string} PNG data URL
+   * @returns {string} JPEG data URL, which jsPDF embeds as it is
    */
   getLightChartImage(chart) {
+    const screenRatio = chart.options.devicePixelRatio;
     try {
+      chart.options.devicePixelRatio = PDF_CHART_PIXEL_WIDTH / chart.width;
+      chart.resize();
       this.applyChartColors(chart, ColorManager.getChartTextColors(true));
-      return chart.canvas.toDataURL('image/png');
+      return PDFUtils.toJpegDataUrl(chart.canvas);
     } finally {
+      chart.options.devicePixelRatio = screenRatio;
+      chart.resize();
       this.applyChartColors(chart);
     }
   }
@@ -1319,7 +1328,7 @@ class AnalyticsDashboard {
       const imgX = (pageWidth - imgWidth) / 2;
 
       // Add image to PDF
-      pdf.addImage(imageData, 'PNG', imgX, currentY, imgWidth, imgHeight);
+      pdf.addImage(imageData, 'JPEG', imgX, currentY, imgWidth, imgHeight);
       currentY += imgHeight + 15;
     } catch (error) {
       console.warn(`Failed to add ${chartKey} chart to PDF:`, error);

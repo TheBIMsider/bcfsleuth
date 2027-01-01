@@ -446,7 +446,7 @@ class PDFUtils {
   }
 
   /**
-   * @param {HTMLImageElement} img - A loaded image
+   * @param {HTMLImageElement|HTMLCanvasElement} img - A loaded image or a canvas
    * @returns {string} - JPEG data URL of the image on a white background
    */
   static toJpegDataUrl(img) {
