@@ -178,8 +178,10 @@ class AnalyticsData {
   /**
    * Open and closed topics of the busiest assignees, then of the topics with
    * nobody assigned, if any
+   * @param {Object[]} topics - Dashboard topics
+   * @param {{full?: boolean}} [options] - full lists every assignee
    */
-  static getAssigneeData(topics) {
+  static getAssigneeData(topics, { full = false } = {}) {
     const counts = new Map();
     const unassigned = { name: 'Not assigned', open: 0, closed: 0 };
 
@@ -195,7 +197,7 @@ class AnalyticsData {
     const total = (entry) => entry.open + entry.closed;
     const rows = [...counts.values()]
       .sort((a, b) => total(b) - total(a))
-      .slice(0, MAX_ASSIGNEES);
+      .slice(0, full ? Infinity : MAX_ASSIGNEES);
     if (total(unassigned)) rows.push(unassigned);
     if (rows.length === 0) return null;
 
@@ -348,10 +350,12 @@ class AnalyticsData {
    * @param {Object[]} topics - Dashboard topics
    * @param {Object} main - The field charted, from CHART_FIELDS
    * @param {Object} split - The field splitting it; one value per topic
+   * @param {{full?: boolean}} [options] - full keeps every value of the field
+   *   charted; the split values keep their limit, so a table stays readable
    * @returns {Object|null} One series per split value; null when no topic has a
    *   value for either field
    */
-  static getSplitData(topics, main, split) {
+  static getSplitData(topics, main, split, { full = false } = {}) {
     if (![main, split].every((field) => this.hasFieldData(topics, field))) {
       return null;
     }
@@ -360,7 +364,7 @@ class AnalyticsData {
     const rows = this.groupValues(
       pairs.map(([name]) => name),
       main.order?.(),
-      MAX_SPLIT_ROWS,
+      full ? Infinity : MAX_SPLIT_ROWS,
       MAX_SPLIT_ROWS
     );
     const series = this.groupValues(

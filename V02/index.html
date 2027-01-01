@@ -882,9 +882,17 @@
                 <button id="export-charts-btn" class="btn btn-primary">
                   <span><span aria-hidden="true">📊</span> Export Charts (PNG)</span>
                 </button>
-                <button id="export-charts-pdf-btn" class="btn btn-secondary">
-                  <span><span aria-hidden="true">📄</span> Export Charts (PDF)</span>
-                </button>
+                <div class="export-report-group">
+                  <label for="report-format" class="visually-hidden">Report format</label>
+                  <select id="report-format" class="control-input">
+                    <option value="pdf">PDF</option>
+                    <option value="word">Word</option>
+                    <option value="markdown">Markdown</option>
+                  </select>
+                  <button type="button" id="export-report-btn" class="btn btn-secondary">
+                    <span><span aria-hidden="true">📄</span> Export Report</span>
+                  </button>
+                </div>
                 <button
                   type="button"
                   id="add-chart-btn"
@@ -1593,7 +1601,9 @@
                   <p>
                     Export Charts (PNG) saves the charts in the colors on screen,
                     so in the dark theme the images have dark backgrounds.
-                    Switch to Light first for white ones. The PDF, and the PNG
+                    Switch to Light first for white ones. Export Report saves the
+                    charts you see, each with a table of every value, as PDF,
+                    Word or Markdown (tables only). Its charts, and the PNG
                     saved from the full-screen view, are always white.
                   </p>
                   <p>
@@ -1881,6 +1891,7 @@
     <script src="js/analytics-data.js"></script>
     <script src="js/analytics-charts.js"></script>
     <script src="js/analytics-dashboard.js"></script>
+    <script src="js/analytics-report.js"></script>
     <script src="js/configuration.js"></script>
     <script src="js/simple-preview.js"></script>
     <script src="js/app.js"></script>

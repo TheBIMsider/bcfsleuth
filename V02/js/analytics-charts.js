@@ -116,7 +116,8 @@ const CHART_DEFINITIONS = {
     tableHeadings: ['Assigned To', 'Topics'],
     defaultType: 'stackedHorizontalBar',
     types: ['stackedHorizontalBar', 'stackedBar'],
-    getData: (topics) => AnalyticsData.getAssigneeData(topics),
+    getData: (topics, options) =>
+      AnalyticsData.getAssigneeData(topics, options),
   },
   dueHealth: {
     title: 'Due Date Health',
@@ -421,7 +422,8 @@ class AnalyticsCharts {
       emptyMessage: (topics) =>
         [main, by].find((part) => !AnalyticsData.hasFieldData(topics, part))
           ?.emptyMessage,
-      getData: (topics) => AnalyticsData.getSplitData(topics, main, by),
+      getData: (topics, options) =>
+        AnalyticsData.getSplitData(topics, main, by, options),
     });
     this.order.push(key);
     return key;

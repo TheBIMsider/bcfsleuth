@@ -3802,6 +3802,12 @@ a:focus-visible,
   gap: var(--space-xs);
 }
 
+/* Format list and button of the Analytics report */
+.export-report-group {
+  display: flex;
+  gap: var(--space-xs);
+}
+
 /* Download Progress Overlay */
 .download-progress-overlay {
   position: fixed;
@@ -3870,6 +3876,14 @@ a:focus-visible,
   .bulk-actions-buttons .btn {
     flex: 1;
     justify-content: center;
+  }
+
+  .export-report-group {
+    flex: 1 1 100%;
+  }
+
+  .export-report-group .btn {
+    flex: 1;
   }
 
   .download-progress-modal {

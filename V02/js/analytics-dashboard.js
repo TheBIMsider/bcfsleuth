@@ -21,9 +21,6 @@ const ANALYTICS_FILTER_LABELS = {
   search: 'Search',
 };
 
-// Screen size every chart is drawn at for the charts PDF, whatever its card
-const PDF_CHART_SIZE = { width: 600, height: 350 };
-
 class AnalyticsDashboard {
   constructor(bcfApp) {
     this.app = bcfApp; // Reference to main BCFSleuthApp
@@ -40,6 +37,7 @@ class AnalyticsDashboard {
     AnalyticsCharts.applyWidths(saved.width);
     this.filters = this.getEmptyFilters();
     this.isInitialized = false;
+    this.report = new AnalyticsReport(this);
 
     // Verify ColorManager is available
     if (typeof ColorManager === 'undefined') {
@@ -99,13 +97,11 @@ class AnalyticsDashboard {
       );
     }
 
-    // PDF Charts Export button
-    const exportChartsPdfBtn = document.getElementById('export-charts-pdf-btn');
-    if (exportChartsPdfBtn) {
-      exportChartsPdfBtn.addEventListener('click', () =>
-        this.exportChartsToPDF()
+    document
+      .getElementById('export-report-btn')
+      ?.addEventListener('click', () =>
+        this.report.export(document.getElementById('report-format').value)
       );
-    }
 
     this.bindChartLightboxActions();
   }
@@ -595,7 +591,7 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Capture a chart for the charts PDF: in light colors, since the page is not
+   * Capture a chart for the report: in light colors, since the page is not
    * themed, and redrawn large enough to stay sharp when zoomed
    * @param {Chart} chart - Chart.js instance
    * @param {{width: number, height: number}} size - Size to draw at, so the
@@ -1462,228 +1458,6 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Export all charts as a single PDF document
-   */
-  async exportChartsToPDF() {
-    if (this.exportingChartsPDF) {
-      return;
-    }
-
-    try {
-      const charts = this.getDrawnCharts();
-      if (charts.length === 0) {
-        this.app.showUserFeedback('No charts available to export', 'warning');
-        return;
-      }
-
-      // Check if jsPDF is available
-      if (
-        typeof window.jspdf === 'undefined' ||
-        typeof window.jspdf.jsPDF !== 'function'
-      ) {
-        this.app.showUserFeedback(
-          'PDF functionality requires jsPDF library. Please refresh the page and try again.'
-        , 'error');
-        return;
-      }
-
-      // Building the PDF blocks the page for a few seconds, so say so first and
-      // let the message paint
-      this.exportingChartsPDF = true;
-      this.app.showUserFeedback('Generating charts PDF...', 'info');
-      await new Promise((resolve) => setTimeout(resolve, 50));
-
-      const pdf = new window.jspdf.jsPDF('portrait', 'mm', 'a4');
-      const layout = {
-        pageWidth: pdf.internal.pageSize.getWidth(),
-        pageHeight: pdf.internal.pageSize.getHeight(),
-        margin: 20,
-      };
-
-      let currentY = this.addChartsPDFTitle(pdf, layout, layout.margin);
-      currentY = this.addChartsPDFSummary(pdf, layout, currentY);
-
-      // Process each chart
-      for (const [chartKey, chart] of charts) {
-        if (chart && chart.canvas) {
-          currentY = this.addChartToPDF(pdf, chartKey, chart, layout, currentY);
-        }
-      }
-
-      this.addChartsPDFFooters(pdf, layout);
-
-      // Generate filename and download
-      const chartsFileTimestamp = DateUtils.getDateStamp();
-      const filename = `BCF_Analytics_Charts_${chartsFileTimestamp}.pdf`;
-      pdf.save(filename);
-
-      this.app.showUserFeedback(`Charts PDF exported successfully!\nFilename: ${filename}`, 'success');
-    } catch (error) {
-      console.error('❌ Error exporting charts PDF:', error);
-      this.app.showUserFeedback('Error exporting charts PDF: ' + error.message, 'error');
-    } finally {
-      this.exportingChartsPDF = false;
-    }
-  }
-
-  /**
-   * Add the title and generation date at the top of the charts PDF
-   * @param {jsPDF} pdf - PDF document
-   * @param {{pageWidth: number, pageHeight: number, margin: number}} layout - Page layout in mm
-   * @param {number} startY - Y position to start at
-   * @returns {number} - Y position below the title block
-   */
-  addChartsPDFTitle(pdf, layout, startY) {
-    let currentY = startY;
-
-    pdf.setFontSize(20);
-    pdf.setFont('helvetica', 'bold');
-    pdf.text('BCF Analytics Charts Report', layout.pageWidth / 2, currentY, {
-      align: 'center',
-    });
-    currentY += 15;
-
-    pdf.setFontSize(12);
-    pdf.setFont('helvetica', 'normal');
-    const chartsTimestamp = new Date().toLocaleDateString();
-    pdf.text(`Generated: ${chartsTimestamp}`, layout.pageWidth / 2, currentY, {
-      align: 'center',
-    });
-
-    return currentY + 20;
-  }
-
-  /**
-   * Add the summary statistics block to the charts PDF
-   * @param {jsPDF} pdf - PDF document
-   * @param {{pageWidth: number, pageHeight: number, margin: number}} layout - Page layout in mm
-   * @param {number} startY - Y position to start at
-   * @returns {number} - Y position below the summary block
-   */
-  addChartsPDFSummary(pdf, layout, startY) {
-    let currentY = startY;
-    const stats = this.calculateStatistics();
-
-    pdf.setFontSize(14);
-    pdf.setFont('helvetica', 'bold');
-    pdf.text('Summary Statistics', layout.margin, currentY);
-    currentY += 10;
-
-    pdf.setFontSize(11);
-    pdf.setFont('helvetica', 'normal');
-    const summaryLines = [
-      `Matching Topics: ${stats.totalTopics}`,
-      `Total Comments: ${stats.totalComments}`,
-      `Total Projects: ${stats.totalProjects}`,
-      `Average Comments per Topic: ${stats.avgComments}`,
-      `Filters: ${this.getAppliedFiltersDescription()}`,
-    ];
-
-    const maxWidth = layout.pageWidth - 2 * layout.margin;
-    summaryLines.forEach((summary) => {
-      this.wrapTextForPDF(pdf, summary, maxWidth).forEach((line) => {
-        pdf.text(line, layout.margin, currentY);
-        currentY += 7;
-      });
-    });
-
-    return currentY + 10;
-  }
-
-  /**
-   * Add one chart (title and image) to the charts PDF, starting a new page when
-   * there is not enough room. On failure a short note is written in its place.
-   * @param {jsPDF} pdf - PDF document
-   * @param {string} chartKey - Chart key (status, priority, etc.)
-   * @param {Chart} chart - Chart.js instance with a canvas
-   * @param {{pageWidth: number, pageHeight: number, margin: number}} layout - Page layout in mm
-   * @param {number} startY - Y position to start at
-   * @returns {number} - Y position below the chart
-   */
-  addChartToPDF(pdf, chartKey, chart, layout, startY) {
-    const { pageWidth, pageHeight, margin } = layout;
-    let currentY = startY;
-
-    try {
-      // Check if we need a new page
-      if (currentY > pageHeight - 120) {
-        pdf.addPage();
-        currentY = margin;
-      }
-
-      // Chart title
-      pdf.setFontSize(14);
-      pdf.setFont('helvetica', 'bold');
-      const chartTitle = this.getChartTitle(chartKey);
-      pdf.text(chartTitle, margin, currentY);
-      currentY += 10;
-
-      // Get chart image
-      const imageData = this.getLightChartImage(chart, PDF_CHART_SIZE);
-
-      const { width: imgWidth, height: imgHeight } =
-        this.calculateChartPDFSize(PDF_CHART_SIZE, pageWidth - 2 * margin, 100);
-
-      // Center the image
-      const imgX = (pageWidth - imgWidth) / 2;
-
-      // Add image to PDF
-      pdf.addImage(imageData, 'JPEG', imgX, currentY, imgWidth, imgHeight);
-      currentY += imgHeight + 15;
-    } catch (error) {
-      console.warn(`Failed to add ${chartKey} chart to PDF:`, error);
-      // Add error note
-      pdf.setFontSize(10);
-      pdf.setFont('helvetica', 'italic');
-      pdf.text(`[${chartKey} chart could not be exported]`, margin, currentY);
-      currentY += 10;
-    }
-
-    return currentY;
-  }
-
-  /**
-   * Calculate a chart image size that fits the bounds while keeping its aspect ratio
-   * @param {{width: number, height: number}} size - Size the image was drawn at
-   * @param {number} maxWidth - Maximum width in mm
-   * @param {number} maxHeight - Maximum height in mm
-   * @returns {{width: number, height: number}} - Size in mm
-   */
-  calculateChartPDFSize(size, maxWidth, maxHeight) {
-    const aspectRatio = size.width / size.height;
-
-    let width = maxWidth;
-    let height = width / aspectRatio;
-
-    if (height > maxHeight) {
-      height = maxHeight;
-      width = height * aspectRatio;
-    }
-
-    return { width, height };
-  }
-
-  /**
-   * Add the "Generated by" footer to every page of the charts PDF
-   * @param {jsPDF} pdf - PDF document
-   * @param {{pageWidth: number, pageHeight: number, margin: number}} layout - Page layout in mm
-   */
-  addChartsPDFFooters(pdf, layout) {
-    const pageCount = pdf.internal.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-      pdf.setPage(i);
-      pdf.setFontSize(8);
-      pdf.setFont('helvetica', 'italic');
-      pdf.text(
-        'Generated by BCFSleuth Analytics Dashboard',
-        layout.pageWidth / 2,
-        layout.pageHeight - 10,
-        { align: 'center' }
-      );
-    }
-  }
-
-  /**
    * Get user-friendly chart title
    * @param {string} chartKey - Chart key (status, priority, etc.)
    * @returns {string} - Formatted title
@@ -1703,19 +1477,6 @@ class AnalyticsDashboard {
     } catch {
       return null;
     }
-  }
-
-  /**
-   * Wrap text to fit within PDF page width
-   * @param {jsPDF} pdf - PDF document instance
-   * @param {string} text - Text to wrap
-   * @param {number} maxWidth - Maximum line width
-   * @returns {Array} - Array of wrapped lines
-   */
-  wrapTextForPDF(pdf, text, maxWidth) {
-    return PDFUtils.wrapTextForPDF(pdf, text, maxWidth, {
-      preserveLineBreaks: true,
-    });
   }
 
   /**
