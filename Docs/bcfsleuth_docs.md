@@ -29,7 +29,7 @@ No installation required - runs entirely in your browser with complete data priv
 ## Key Features
 
 ### 📊 Analytics Dashboard
-- **Interactive Charts**: 5 chart types analyzing status, priority, timeline, authors, and comments
+- **Interactive Charts**: 11 charts covering status, priority, timeline, authors, comments, workload, due dates, types, stages, labels, and new and total topics
 - **Full-Screen Viewing**: Click any chart for lightbox mode with zoom and navigation
 - **Custom Analytics**: Build specialized reports with field selection
 - **Export Charts**: Download as PNG or include in comprehensive reports
@@ -126,14 +126,23 @@ To work with different files, click **Load Other Files** beside the results head
 10. **Dates**: Shown as YYYY-MM-DD for your local day, here and elsewhere on screen. Exported files keep their own date formats
 
 #### Visual Analytics (Analytics Dashboard Tab)
-1. **View Charts**: Five interactive charts automatically generate from your data:
+1. **View Charts**: Eleven interactive charts automatically generate from your data:
    - **Status Distribution**: See how issues are distributed across statuses
    - **Priority Analysis**: Understand priority breakdown with percentages
    - **Timeline Creation**: View when issues were created over time
    - **Author Activity**: See who's contributing and how much
    - **Comments Volume**: Track comment engagement patterns
+   - **Assigned To Workload**: Open and closed topics for the 10 assignees with the most topics, then **Not assigned**
+   - **Due Date Health**: Overdue, Due soon (today to 7 days from now), Due later, No due date and Closed
+   - **Topic Types** and **Topic Stages**: Topics per type and per stage; topics without one are **Not set**
+   - **Labels**: Topics carrying each label. A topic with several labels counts under each, and topics without labels are left out
+   - **New and Total Topics**: Topics created each month as bars, and the running total as a line. The total covers the topics shown, so it follows the filters
 
-   **Chart types**: Each chart has a **Chart type** menu with the types that suit it. Status, priority and comments offer doughnut, pie, polar area, radar, bar and horizontal bar; authors offer horizontal bar, bar, doughnut, pie and radar; the timeline offers area, line and bar. Doughnut, pie, polar area and radar charts show at most 10 values: the 9 largest and **Other**. Bar charts show every status and priority, and the 10 busiest authors.
+   **Open and closed**: A topic is closed when its status is Closed, Resolved or Done (capitals and outer spaces do not matter). Every other status, including Rejected and no status, is open.
+
+   A chart with nothing to show says why in its card. BCF 2.0 files have no stages or due dates.
+
+   **Chart types**: Most charts have a **Chart type** menu with the types that suit them. Status, priority and comments offer doughnut, pie, polar area, radar, bar and horizontal bar; authors offer horizontal bar, bar, doughnut, pie and radar; the timeline offers area, line and bar; workload offers stacked horizontal bar and stacked bar; due dates offer doughnut, pie, bar and horizontal bar; types and stages offer the same six as status; labels offer horizontal bar, bar and radar. New and Total Topics is always a bar and line chart. Doughnut, pie, polar area and radar charts show at most 10 values: the 9 largest and **Other**. Bar charts show every status, priority, type and stage, the 10 busiest authors and the 10 most used labels.
 
    **Hiding charts**: **Hide** removes a chart from the tab, the full-screen view and both chart exports; **Show** brings it back. **Reset charts** restores the default types and shows every chart. Your browser remembers these choices (only chart and type names, nothing from your files).
 
@@ -346,7 +355,7 @@ With the keyboard, Tab moves to the selected tab; the Left, Right, Home and End 
 - Report generation with embedded images
 
 **Analytics Dashboard**
-- Interactive chart suite with 5 visualization types
+- 11 interactive charts with a choice of chart types
 - Chart lightbox for full-screen analysis
 - Custom analytics builder
 - Chart export and report integration

@@ -412,6 +412,12 @@ class AnalyticsCharts {
     };
   }
 
+  /**
+   * @param {Object} data - From a definition's getData
+   * @param {boolean} horizontal - True for bars running across
+   * @param {boolean} [stacked=false] - True to stack several series
+   * @returns {Object} Chart.js configuration
+   */
   static buildBarConfig(data, horizontal, stacked = false) {
     const chartData = {
       labels: data.labels,

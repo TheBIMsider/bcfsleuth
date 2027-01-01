@@ -17,6 +17,10 @@ const NOT_SET = 'Not set';
  *   const data = AnalyticsData.getStatusData(topics);
  */
 class AnalyticsData {
+  /**
+   * @param {Object[]} topics - Dashboard topics
+   * @returns {Object} Topics per status, in the order first seen
+   */
   static getStatusData(topics) {
     const counts = {};
     topics.forEach((topic) => {
@@ -65,6 +69,11 @@ class AnalyticsData {
     };
   }
 
+  /**
+   * @param {Object[]} topics - Dashboard topics
+   * @returns {Object|null} Topics created per month, oldest first; null when no
+   *   topic has a creation date
+   */
   static getTimelineData(topics) {
     const months = this.groupByMonth(topics);
     if (months.length === 0) return null;
@@ -284,6 +293,10 @@ class AnalyticsData {
     };
   }
 
+  /**
+   * @param {Object[]} topics - Dashboard topics
+   * @returns {Object} Topics in each range of comment counts
+   */
   static getCommentData(topics) {
     const ranges = {
       'No Comments': 0,

@@ -37,7 +37,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 ## Key Features
 
 ### 📊 **Analytics Dashboard**
-- **Interactive Charts**: 5 visualization types analyzing status, priority, timeline, authors, and comments
+- **Interactive Charts**: 11 charts covering status, priority, timeline, authors, comments, workload, due dates, types, stages, labels, and new and total topics
 - **Chart Lightbox**: Full-screen viewing with zoom, navigation, and export capabilities
 - **Custom Analytics**: Build specialized reports with field selection and cross-analysis
 - **Professional Export**: Charts integrated into PDF and Word reports
@@ -169,6 +169,7 @@ BCFSleuth/
 │   ├── bcf-parser.js          # BCF file parsing engine
 │   ├── advanced-preview.js    # Data preview and filtering
 │   ├── image-viewer.js        # Image management and reports
+│   ├── analytics-data.js      # Counts and groups topics for the charts
 │   ├── analytics-charts.js    # Chart types and saved chart settings
 │   ├── analytics-dashboard.js # Interactive charts and analytics
 │   ├── excel-exporter.js      # Excel report generation

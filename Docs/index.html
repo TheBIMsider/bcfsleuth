@@ -144,8 +144,9 @@
                 <h3>📊 Analytics Dashboard</h3>
                 <ul>
                   <li>
-                    <strong>Interactive Charts:</strong> 5 chart types analyzing
-                    status, priority, timeline, authors, and comments
+                    <strong>Interactive Charts:</strong> 11 charts covering status,
+                    priority, timeline, authors, comments, workload, due dates,
+                    types, stages, labels, and new and total topics
                   </li>
                   <li>
                     <strong>Full-Screen Viewing:</strong> Click any chart for
@@ -503,7 +504,7 @@
 
             <h4>Visual Analytics (Analytics Dashboard Tab)</h4>
             <p>
-              <strong>1. View Charts:</strong> Five interactive charts
+              <strong>1. View Charts:</strong> Eleven interactive charts
               automatically generate from your data:
             </p>
             <ul>
@@ -527,17 +528,56 @@
                 <strong>Comments Volume:</strong> Track comment engagement
                 patterns
               </li>
+              <li>
+                <strong>Assigned To Workload:</strong> Open and closed topics
+                for the 10 assignees with the most topics, then
+                <strong>Not assigned</strong>
+              </li>
+              <li>
+                <strong>Due Date Health:</strong> Overdue, Due soon (today to 7
+                days from now), Due later, No due date and Closed
+              </li>
+              <li>
+                <strong>Topic Types</strong> and
+                <strong>Topic Stages:</strong> Topics per type and per stage;
+                topics without one are <strong>Not set</strong>
+              </li>
+              <li>
+                <strong>Labels:</strong> Topics carrying each label. A topic
+                with several labels counts under each, and topics without labels
+                are left out
+              </li>
+              <li>
+                <strong>New and Total Topics:</strong> Topics created each month
+                as bars, and the running total as a line. The total covers the
+                topics shown, so it follows the filters
+              </li>
             </ul>
+            <p>
+              <strong>Open and closed:</strong> A topic is closed when its
+              status is Closed, Resolved or Done (capitals and outer spaces do
+              not matter). Every other status, including Rejected and no status,
+              is open.
+            </p>
+            <p>
+              A chart with nothing to show says why in its card. BCF 2.0 files
+              have no stages or due dates.
+            </p>
 
             <p>
-              <strong>Chart types:</strong> Each chart has a
-              <strong>Chart type</strong> menu with the types that suit it.
+              <strong>Chart types:</strong> Most charts have a
+              <strong>Chart type</strong> menu with the types that suit them.
               Status, priority and comments offer doughnut, pie, polar area,
               radar, bar and horizontal bar; authors offer horizontal bar, bar,
-              doughnut, pie and radar; the timeline offers area, line and bar.
+              doughnut, pie and radar; the timeline offers area, line and bar;
+              workload offers stacked horizontal bar and stacked bar; due dates
+              offer doughnut, pie, bar and horizontal bar; types and stages
+              offer the same six as status; labels offer horizontal bar, bar and
+              radar. New and Total Topics is always a bar and line chart.
               Doughnut, pie, polar area and radar charts show at most 10 values:
               the 9 largest and <strong>Other</strong>. Bar charts show every
-              status and priority, and the 10 busiest authors.
+              status, priority, type and stage, the 10 busiest authors and the
+              10 most used labels.
             </p>
             <p>
               <strong>Hiding charts:</strong> <strong>Hide</strong> removes a
@@ -988,7 +1028,7 @@
             <div class="feature-box">
               <h4>Analytics Dashboard</h4>
               <ul>
-                <li>Interactive chart suite with 5 visualization types</li>
+                <li>11 interactive charts with a choice of chart types</li>
                 <li>Chart lightbox for full-screen analysis</li>
                 <li>Custom analytics builder</li>
                 <li>Chart export and report integration</li>

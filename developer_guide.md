@@ -209,11 +209,26 @@ const bandColors = ColorManager.getSequentialColors(5);
 - `getStatusColors(statuses)` - Map of status to color; no two statuses share a color until the spare colors run out
 - `getSequentialColors(count)` - Light-to-dark blues for ordered categories
 - `isLightColor(color)` - Whether dark text reads better than white on a color
-- `SERIES_COLORS` - Colors for the single-series charts (timeline, author)
+- `SERIES_COLORS` - Colors for the timeline, author, labels and running total charts
 - `getPriorityColors(priorities)` - Priority-optimized colors
 - `generateChartPalette(count)` - Chart.js compatible colors
 
 - `OTHER_COLOR` - Gray for the "Other" value in circular and radar charts
+- `NOT_SET_COLOR` - Gray for topics without a value
+- `DUE_COLORS` - Slices of the Due Date Health chart
+
+### AnalyticsData (`js/analytics-data.js`)
+
+**Purpose**: Counts and groups the dashboard topics for each chart
+
+```javascript
+const data = AnalyticsData.getAssigneeData(topics); // null if nothing to draw
+AnalyticsData.isClosed('Resolved'); // true
+```
+
+- `isClosed` is the one rule for open and closed: Closed, Resolved or Done, ignoring case and outer spaces
+- Each `get...Data` returns `{labels, values, colors}`, or `{labels, series: [{name, values, colors}]}` for several series
+- Missing values are never invented: they are "Not set" or "Not assigned", or left out
 
 ### AnalyticsCharts and ChartSettings (`js/analytics-charts.js`)
 
@@ -225,7 +240,7 @@ const { types, hidden } = ChartSettings.load();
 ChartSettings.save(types, hidden);
 ```
 
-- Each definition has a title, table headings, allowed types, a default type and `getData(topics)`
+- Each definition has a title, subtitle, table headings, allowed types, a default type and `getData(topics)`. A definition with one type gets no dropdown; `wide` spans two columns
 - Circular and radar charts show at most 10 values (9 largest and "Other"); `maxBars` limits a definition's bar charts
 - Settings are stored under their own key, `bcfsleuth_analytics`, as `{"version":1,"types":{"status":"bar"},"hidden":["author"]}`. Only chart keys and type names, never BCF content. Unusable values are ignored, and without storage the choices last for the session
 - Hidden charts are not drawn, so read `AnalyticsDashboard.getDrawnCharts()` (dashboard order) rather than `this.charts` where order matters
@@ -567,7 +582,7 @@ function processExport() {
 
 ### Adding New Chart Types
 
-A dashboard chart is an entry in `CHART_DEFINITIONS` in `js/analytics-charts.js`, plus a card in `index.html` with the IDs `<key>-chart` and `<key>-chart-type` and a `data-hide-chart="<key>"` button. The dashboard, lightbox, exports and saved settings work from the definitions. A new type also needs an entry in `CHART_TYPES` and a branch in `AnalyticsCharts.buildConfig`. Take colors from `ColorManager`.
+A dashboard chart is an entry in `CHART_DEFINITIONS` in `js/analytics-charts.js`, with its counting function in `js/analytics-data.js`. The cards, lightbox, exports and saved settings work from the definitions. A new type also needs an entry in `CHART_TYPES` and a branch in `AnalyticsCharts.buildConfig`. Take colors from `ColorManager`.
 
 ## Performance Guidelines
 
