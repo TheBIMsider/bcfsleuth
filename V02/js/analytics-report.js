@@ -237,7 +237,7 @@ class AnalyticsReport {
     const image = this.getChartImage(chart);
     if (image) {
       pdf.addImage(image, 'JPEG', REPORT_MARGIN, page.y, width, height);
-      page.y += height + 4;
+      page.y += height + 12;
     } else {
       pdf.setFont('helvetica', 'italic').setFontSize(10);
       pdf.text('[Chart could not be exported]', REPORT_MARGIN, page.y + 4);
@@ -368,7 +368,7 @@ class AnalyticsReport {
       WordUtils.createImageParagraphWithFallback(
         { imageData: image?.split(',')[1], imageType: image && 'image/jpeg' },
         REPORT_CHART_SIZE,
-        { after: 120 },
+        { after: 480 },
         'analytics report',
         { keepNext: true }
       ),

@@ -98,6 +98,10 @@ class AnalyticsDashboard {
     }
 
     document
+      .getElementById('export-charts-zip-btn')
+      ?.addEventListener('click', () => this.exportChartsAsZip());
+
+    document
       .getElementById('export-report-btn')
       ?.addEventListener('click', () =>
         this.report.export(document.getElementById('report-format').value)
@@ -1349,6 +1353,73 @@ class AnalyticsDashboard {
     });
 
     this.app.showUserFeedback(`Downloading ${charts.length} chart images individually...`, 'info');
+  }
+
+  /**
+   * Export the charts on screen as PNG files in one ZIP, numbered in dashboard
+   * order. A chart that cannot be captured is left out and counted.
+   * @returns {Promise<void>}
+   */
+  async exportChartsAsZip() {
+    if (this.exportingZip) return;
+    const charts = this.getDrawnCharts();
+    if (charts.length === 0) {
+      this.app.showUserFeedback('No charts available to export', 'warning');
+      return;
+    }
+
+    this.exportingZip = true;
+    try {
+      this.app.showUserFeedback('Creating ZIP file...', 'info');
+      // Taken now, so a filter changed meanwhile does not alter the name
+      const filename = `${this.getCommonProjectName()}_BCF_Charts_${DateUtils.getDateStamp()}.zip`;
+      const { zip, failed } = await this.createChartsZip(charts);
+      FileUtils.downloadBlob(await zip.generateAsync({ type: 'blob' }), filename);
+      this.app.showUserFeedback(
+        failed
+          ? `${failed} chart(s) could not be added to ${filename}`
+          : `ZIP archive downloaded: ${filename}`,
+        failed ? 'warning' : 'success'
+      );
+    } catch (error) {
+      console.error('Error creating charts ZIP:', error);
+      this.app.showUserFeedback(
+        'Error creating ZIP archive: ' + error.message,
+        'error'
+      );
+    } finally {
+      this.exportingZip = false;
+    }
+  }
+
+  /**
+   * @param {Array<[string, Chart]>} charts - From getDrawnCharts()
+   * @returns {Promise<{zip: JSZip, failed: number}>} The card of each chart as
+   *   a PNG, and how many could not be captured
+   */
+  async createChartsZip(charts) {
+    const zip = new JSZip();
+    let failed = 0;
+
+    for (const [index, [chartKey, chart]] of charts.entries()) {
+      // Each capture holds the page, so let it breathe between them
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      // A filter change during the wait replaces the charts
+      if (this.charts[chartKey] !== chart) {
+        throw new Error('The charts changed. Please export again.');
+      }
+      try {
+        const number = String(index + 1).padStart(2, '0');
+        const name = this.sanitizeFilename(this.getChartTitle(chartKey));
+        const data = this.renderChartCardPNG(chart).split(',')[1];
+        zip.file(`${number}_${name}.png`, data, { base64: true });
+      } catch (error) {
+        console.warn(`Failed to add ${chartKey} chart to the ZIP:`, error);
+        failed++;
+      }
+    }
+
+    return { zip, failed };
   }
 
   /**

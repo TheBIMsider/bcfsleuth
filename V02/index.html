@@ -882,6 +882,9 @@
                 <button id="export-charts-btn" class="btn btn-primary">
                   <span><span aria-hidden="true">📊</span> Export Charts (PNG)</span>
                 </button>
+                <button type="button" id="export-charts-zip-btn" class="btn btn-secondary">
+                  <span><span aria-hidden="true">📦</span> Export Charts (ZIP)</span>
+                </button>
                 <div class="export-report-group">
                   <label for="report-format" class="visually-hidden">Report format</label>
                   <select id="report-format" class="control-input">
@@ -1599,7 +1602,8 @@
                     the default order and widths.
                   </p>
                   <p>
-                    Export Charts (PNG) saves the charts in the colors on screen,
+                    Export Charts (PNG) saves each chart as its own file, and Export
+                    Charts (ZIP) puts them all in one. Both use the colors on screen,
                     so in the dark theme the images have dark backgrounds.
                     Switch to Light first for white ones. Export Report saves the
                     charts you see, each with a table of every value, as PDF,
