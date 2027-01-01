@@ -46,6 +46,9 @@ const CHART_TYPES = {
 
 const CIRCULAR_TYPES = ['doughnut', 'pie', 'polarArea'];
 
+/** The most slices or radar points a chart shows, "Other" included */
+const MAX_POINTS = 10;
+
 /**
  * The dashboard charts, in the order they appear. Each getData returns
  * {labels, values, colors}, with borders, fullLabels or seriesName where the
@@ -79,6 +82,7 @@ const CHART_DEFINITIONS = {
     tableHeadings: ['Author', 'Topics created'],
     defaultType: 'horizontalBar',
     types: ['horizontalBar', 'bar', 'doughnut', 'pie', 'radar'],
+    maxBars: 10,
     emptyMessage: 'No author information available',
     getData: (topics) => AnalyticsCharts.getAuthorData(topics),
   },
@@ -137,8 +141,9 @@ class AnalyticsCharts {
    */
   static buildConfig(key, topics, type = CHART_DEFINITIONS[key].defaultType) {
     const definition = CHART_DEFINITIONS[key];
-    const data = definition.getData(topics);
-    if (!data) return null;
+    const allData = definition.getData(topics);
+    if (!allData) return null;
+    const data = this.limitValues(allData, type, definition);
 
     if (CIRCULAR_TYPES.includes(type)) {
       return this.buildCircularConfig(type, definition, data, topics.length);
@@ -148,6 +153,61 @@ class AnalyticsCharts {
       return this.buildLineConfig(data, type === 'area');
     }
     return this.buildBarConfig(data, type === 'horizontalBar');
+  }
+
+  /**
+   * Trims the data to what the type can show legibly
+   * @param {Object} data - From a definition's getData
+   * @param {string} type - Type key
+   * @param {Object} definition - The chart's definition
+   * @returns {Object} Circular and radar charts group the smaller values as
+   *   "Other"; bar charts keep the first maxBars values, where set
+   */
+  static limitValues(data, type, definition) {
+    if (CIRCULAR_TYPES.includes(type) || type === 'radar') {
+      return data.values.length > MAX_POINTS
+        ? this.groupSmallValues(data)
+        : data;
+    }
+    if (!definition.maxBars) return data;
+    const first = [...data.values.keys()].slice(0, definition.maxBars);
+    return this.pickValues(data, first);
+  }
+
+  /**
+   * @param {Object} data - With more than MAX_POINTS values
+   * @returns {Object} The largest values in their usual order, then "Other"
+   */
+  static groupSmallValues(data) {
+    const { values } = data;
+    const kept = [...values.keys()]
+      .sort((a, b) => values[b] - values[a])
+      .slice(0, MAX_POINTS - 1)
+      .sort((a, b) => a - b);
+    const picked = this.pickValues(data, kept);
+    const colors = this.getPointColors(data);
+    const total = (list) => list.reduce((sum, value) => sum + value, 0);
+
+    picked.labels.push('Other');
+    picked.fullLabels?.push('Other');
+    picked.values.push(total(values) - total(picked.values));
+    picked.colors = [
+      ...kept.map((index) => colors[index]),
+      ColorManager.OTHER_COLOR,
+    ];
+    return picked;
+  }
+
+  /** @returns {Object} A copy of the data with only the values at the indexes */
+  static pickValues(data, indexes) {
+    const pick = (list) => indexes.map((index) => list[index]);
+    const picked = {
+      ...data,
+      labels: pick(data.labels),
+      values: pick(data.values),
+    };
+    if (data.fullLabels) picked.fullLabels = pick(data.fullLabels);
+    return picked;
   }
 
   /**
@@ -225,7 +285,7 @@ class AnalyticsCharts {
     };
   }
 
-  /** The ten busiest authors, with long names shortened on the axis */
+  /** Authors from busiest to least, with long names shortened on the axis */
   static getAuthorData(topics) {
     const counts = {};
     topics.forEach((topic) => {
@@ -233,17 +293,15 @@ class AnalyticsCharts {
       counts[author] = (counts[author] || 0) + 1;
     });
 
-    const top = Object.entries(counts)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 10);
-    if (top.length === 0) return null;
+    const ranked = Object.entries(counts).sort(([, a], [, b]) => b - a);
+    if (ranked.length === 0) return null;
 
     return {
-      labels: top.map(([author]) =>
+      labels: ranked.map(([author]) =>
         author.length > 15 ? author.substring(0, 15) + '...' : author
       ),
-      fullLabels: top.map(([author]) => author),
-      values: top.map(([, count]) => count),
+      fullLabels: ranked.map(([author]) => author),
+      values: ranked.map(([, count]) => count),
       colors: ColorManager.SERIES_COLORS.author.fill,
       borders: ColorManager.SERIES_COLORS.author.border,
       seriesName: 'Topics Created',
