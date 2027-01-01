@@ -1081,7 +1081,7 @@ This JSDoc documentation provides comprehensive coverage of all optimized method
 
 ## Shared helpers added by the refactor pass
 
-- `DateUtils.getDateStamp(date?)` returns a YYYY-MM-DD (UTC) stamp; `DateUtils.sortCommentsByDate(comments)` sorts in place, oldest first.
+- `DateUtils.getDateStamp(date?)` returns a YYYY-MM-DD stamp for the local day; `DateUtils.sortCommentsByDate(comments)` sorts in place, oldest first.
 - `DateUtils.matchesDueFilter(due, choice)` applies a "Due Date" filter choice to a YYYY-MM-DD date (`''` if none); unknown choices match everything.
 - `DateUtils.matchesCalendarPeriod(day, period)` tests a whole calendar month or year relative to today (`last-month`, `next-month`, `last-year`, `two-years-ago`, `three-years-ago`); returns `null` for any other period.
 - `DateUtils.isDueWithinDays(due, firstDay, lastDay)` tests a range of days counted from today, inclusive.

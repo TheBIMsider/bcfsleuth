@@ -9,12 +9,12 @@
 
 class DateUtils {
   /**
-   * YYYY-MM-DD (UTC) stamp used in export filenames and report titles
+   * YYYY-MM-DD (local day) stamp used in export filenames and report titles
    * @param {Date} [date] - Defaults to now
    * @returns {string}
    */
   static getDateStamp(date = new Date()) {
-    return date.toISOString().split('T')[0];
+    return DateUtils.toLocalDay(date);
   }
 
   /**
