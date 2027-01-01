@@ -3132,10 +3132,10 @@ class AnalyticsDashboard {
 
     // Calculate zoom to fit
     const containerRect = container.getBoundingClientRect();
-    const canvasRect = lightboxCanvas.getBoundingClientRect();
 
-    const scaleX = (containerRect.width * 0.9) / canvasRect.width;
-    const scaleY = (containerRect.height * 0.9) / canvasRect.height;
+    // offsetWidth/Height ignore the current zoom transform
+    const scaleX = (containerRect.width * 0.9) / lightboxCanvas.offsetWidth;
+    const scaleY = (containerRect.height * 0.9) / lightboxCanvas.offsetHeight;
     const scale = Math.min(scaleX, scaleY, 1); // Don't zoom beyond 100%
 
     this.currentZoom = scale;
