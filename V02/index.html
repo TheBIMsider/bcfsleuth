@@ -763,59 +763,56 @@
             aria-labelledby="analytics-tab-button"
           >
           <div class="analytics-content">
-            <!-- Analytics Header -->
-            <div class="analytics-header">
-              <div class="analytics-title">
-                <h3>BCF Analytics Dashboard</h3>
-                <p class="analytics-description">
-                  Visual insights and trends from your BCF data
-                </p>
+            <div class="simple-preview image-gallery-panel">
+              <h3>BCF Analytics Dashboard</h3>
+
+              <!-- Analytics Filters -->
+              <div class="image-viewer-controls">
+                <div class="control-group">
+                  <label for="analytics-project-filter">Project:</label>
+                  <select id="analytics-project-filter" class="control-input">
+                    <option value="">All Projects</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-date-range">Date Range:</label>
+                  <select id="analytics-date-range" class="control-input">
+                    <option value="all">All Time</option>
+                    <option value="last-30-days">Last 30 Days</option>
+                    <option value="last-90-days">Last 90 Days</option>
+                    <option value="this-year">This Year</option>
+                  </select>
+                </div>
               </div>
-              <div class="analytics-stats" id="analytics-stats">
-                <div class="stat-item">
-                  <span class="stat-value" id="analytics-total-topics">0</span>
-                  <span class="stat-label">Matching Topics</span>
+
+              <div class="data-summary" id="analytics-stats">
+                <div class="summary-item">
+                  <span class="summary-value" id="analytics-total-topics">0</span>
+                  <span class="summary-label">Matching Topics</span>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-value" id="analytics-total-comments"
-                    >0</span
-                  >
-                  <span class="stat-label">Total Comments</span>
+                <div class="summary-item">
+                  <span class="summary-value" id="analytics-total-comments">0</span>
+                  <span class="summary-label">Total Comments</span>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-value" id="analytics-total-projects"
-                    >0</span
-                  >
-                  <span class="stat-label">Projects</span>
+                <div class="summary-item">
+                  <span class="summary-value" id="analytics-total-projects">0</span>
+                  <span class="summary-label">Projects</span>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-value" id="analytics-avg-comments">0</span>
-                  <span class="stat-label">Avg Comments/Topic</span>
+                <div class="summary-item">
+                  <span class="summary-value" id="analytics-avg-comments">0</span>
+                  <span class="summary-label">Avg Comments/Topic</span>
                 </div>
               </div>
             </div>
 
-            <!-- Analytics Controls -->
-            <div class="analytics-controls">
-              <div class="control-group">
-                <label for="analytics-project-filter">Project:</label>
-                <select id="analytics-project-filter" class="control-input">
-                  <option value="">All Projects</option>
-                </select>
+            <!-- Export and Report Actions -->
+            <div class="image-bulk-actions">
+              <div class="bulk-actions-header">
+                <h4>Export &amp; Reports</h4>
               </div>
-
-              <div class="control-group">
-                <label for="analytics-date-range">Date Range:</label>
-                <select id="analytics-date-range" class="control-input">
-                  <option value="all">All Time</option>
-                  <option value="last-30-days">Last 30 Days</option>
-                  <option value="last-90-days">Last 90 Days</option>
-                  <option value="this-year">This Year</option>
-                </select>
-              </div>
-
-              <div class="control-group">
-                <button id="export-charts-btn" class="btn btn-secondary">
+              <div class="bulk-actions-buttons">
+                <button id="export-charts-btn" class="btn btn-primary">
                   <span><span aria-hidden="true">📊</span> Export Charts (PNG)</span>
                 </button>
                 <button id="export-charts-pdf-btn" class="btn btn-secondary">
