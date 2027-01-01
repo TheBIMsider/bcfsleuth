@@ -50,13 +50,15 @@ const CIRCULAR_TYPES = ['doughnut', 'pie', 'polarArea'];
 const MAX_POINTS = 10;
 
 /**
- * The dashboard charts, in the order they appear. Each getData returns
+ * The dashboard charts, in the order they appear. Each card is built from its
+ * title, subtitle and wide flag. Each getData returns
  * {labels, values, colors}, with borders, fullLabels or seriesName where the
  * chart needs them, and null when there is nothing to draw.
  */
 const CHART_DEFINITIONS = {
   status: {
     title: 'Status Distribution',
+    subtitle: 'Breakdown of topic statuses',
     tableHeadings: ['Status', 'Topics'],
     defaultType: 'doughnut',
     types: ['doughnut', 'pie', 'polarArea', 'radar', 'bar', 'horizontalBar'],
@@ -64,6 +66,7 @@ const CHART_DEFINITIONS = {
   },
   priority: {
     title: 'Priority Distribution',
+    subtitle: 'Priority levels of topics',
     tableHeadings: ['Priority', 'Topics'],
     defaultType: 'bar',
     types: ['bar', 'horizontalBar', 'doughnut', 'pie', 'polarArea', 'radar'],
@@ -71,6 +74,8 @@ const CHART_DEFINITIONS = {
   },
   timeline: {
     title: 'Topic Creation Timeline',
+    subtitle: 'Topics created over time',
+    wide: true,
     tableHeadings: ['Month', 'Topics created'],
     defaultType: 'area',
     types: ['area', 'line', 'bar'],
@@ -79,6 +84,7 @@ const CHART_DEFINITIONS = {
   },
   author: {
     title: 'Author Activity',
+    subtitle: 'Topics created by author',
     tableHeadings: ['Author', 'Topics created'],
     defaultType: 'horizontalBar',
     types: ['horizontalBar', 'bar', 'doughnut', 'pie', 'radar'],
@@ -88,6 +94,7 @@ const CHART_DEFINITIONS = {
   },
   comments: {
     title: 'Comments Analysis',
+    subtitle: 'Comment activity patterns',
     tableHeadings: ['Comments per topic', 'Topics'],
     defaultType: 'pie',
     types: ['pie', 'doughnut', 'polarArea', 'radar', 'bar', 'horizontalBar'],
@@ -111,7 +118,7 @@ class AnalyticsCharts {
 
   /**
    * @param {string} key - Chart key
-   * @returns {Object|undefined} Title, table headings, types and data source
+   * @returns {Object|undefined} Card text, table headings, types and data source
    */
   static getDefinition(key) {
     return CHART_DEFINITIONS[key];

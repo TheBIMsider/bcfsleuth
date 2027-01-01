@@ -55,6 +55,7 @@ class AnalyticsDashboard {
    */
   setupEventListeners() {
     this.bindThemeListeners();
+    this.createChartCards();
     this.setupChartTypeControls();
     this.setupChartVisibilityControls();
 
@@ -631,6 +632,48 @@ class AnalyticsDashboard {
     } finally {
       this.applyChartColors(chart);
     }
+  }
+
+  /**
+   * Add a card for each chart to the grid, ahead of the Custom Report Builder
+   */
+  createChartCards() {
+    document
+      .getElementById('custom-report-container')
+      ?.insertAdjacentHTML(
+        'beforebegin',
+        AnalyticsCharts.getKeys()
+          .map((key) => this.buildChartCardHtml(key))
+          .join('')
+      );
+  }
+
+  /**
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   * @returns {string} The card's markup, built only from the chart's definition
+   */
+  buildChartCardHtml(chartKey) {
+    const { title, subtitle, wide } = AnalyticsCharts.getDefinition(chartKey);
+    return `
+      <div class="chart-container${wide ? ' chart-container-wide' : ''}">
+        <div class="chart-header chart-header-controls">
+          <div>
+            <h4>${title}</h4>
+            <p>${subtitle}</p>
+          </div>
+          <div class="chart-controls">
+            <div class="chart-type-control">
+              <label for="${chartKey}-chart-type">Chart type<span class="visually-hidden"> for ${title}</span></label>
+              <select id="${chartKey}-chart-type" class="control-input"></select>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-hide-chart="${chartKey}">Hide<span class="visually-hidden"> ${title} chart</span></button>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="${chartKey}-chart" width="${wide ? 800 : 400}" height="300"></canvas>
+        </div>
+      </div>
+    `;
   }
 
   /**
