@@ -42,12 +42,23 @@ const CHART_TYPES = {
   horizontalBar: { option: 'Horizontal bar', name: 'Horizontal Bar Chart' },
   area: { option: 'Area', name: 'Area Chart' },
   line: { option: 'Line', name: 'Line Chart' },
+  stackedBar: { option: 'Stacked bar', name: 'Stacked Bar Chart' },
+  stackedHorizontalBar: {
+    option: 'Stacked horizontal bar',
+    name: 'Stacked Horizontal Bar Chart',
+  },
 };
 
 const CIRCULAR_TYPES = ['doughnut', 'pie', 'polarArea'];
 
 /** The most slices or radar points a chart shows, "Other" included */
 const MAX_POINTS = 10;
+
+/** Statuses that count as closed, in lower case; every other status is open */
+const CLOSED_STATUSES = ['closed', 'resolved', 'done'];
+
+/** The most people the workload chart shows, "Not assigned" aside */
+const MAX_ASSIGNEES = 10;
 
 /**
  * The dashboard charts, in the order they appear. Each card is built from its
@@ -102,6 +113,14 @@ const CHART_DEFINITIONS = {
     types: ['pie', 'doughnut', 'polarArea', 'radar', 'bar', 'horizontalBar'],
     tooltipUnit: ' topics',
     getData: (topics) => AnalyticsCharts.getCommentData(topics),
+  },
+  assignee: {
+    title: 'Assigned To Workload',
+    subtitle: 'Open and closed topics, 10 busiest assignees',
+    tableHeadings: ['Assigned To', 'Topics'],
+    defaultType: 'stackedHorizontalBar',
+    types: ['stackedHorizontalBar', 'stackedBar'],
+    getData: (topics) => AnalyticsCharts.getAssigneeData(topics),
   },
 };
 
@@ -158,6 +177,9 @@ class AnalyticsCharts {
       return this.buildCircularConfig(type, definition, data, topics.length);
     }
     if (type === 'radar') return this.buildRadarConfig(data);
+    if (type === 'stackedBar' || type === 'stackedHorizontalBar') {
+      return this.buildBarConfig(data, type === 'stackedHorizontalBar', true);
+    }
     if (type === 'area' || type === 'line') {
       return this.buildLineConfig(data, type === 'area');
     }
@@ -313,14 +335,75 @@ class AnalyticsCharts {
     if (ranked.length === 0) return null;
 
     return {
-      labels: ranked.map(([author]) =>
-        author.length > 15 ? author.substring(0, 15) + '...' : author
-      ),
+      labels: ranked.map(([author]) => this.shortenName(author)),
       fullLabels: ranked.map(([author]) => author),
       values: ranked.map(([, count]) => count),
       colors: ColorManager.SERIES_COLORS.author.fill,
       borders: ColorManager.SERIES_COLORS.author.border,
       seriesName: 'Topics Created',
+    };
+  }
+
+  /**
+   * @param {string} name - A person's name
+   * @returns {string} The name, cut to fit on a chart axis
+   */
+  static shortenName(name) {
+    return name.length > 15 ? name.substring(0, 15) + '...' : name;
+  }
+
+  /**
+   * @param {string} [status] - A topic's status
+   * @returns {boolean} True for Closed, Resolved or Done, ignoring case and
+   *   outer spaces
+   */
+  static isClosed(status) {
+    return CLOSED_STATUSES.includes(
+      String(status ?? '')
+        .trim()
+        .toLowerCase()
+    );
+  }
+
+  /**
+   * Open and closed topics of the busiest assignees, then of the topics with
+   * nobody assigned, if any
+   */
+  static getAssigneeData(topics) {
+    const counts = new Map();
+    const unassigned = { name: 'Not assigned', open: 0, closed: 0 };
+
+    topics.forEach(({ assignedTo, status }) => {
+      let entry = assignedTo.trim() ? counts.get(assignedTo) : unassigned;
+      if (!entry) {
+        entry = { name: assignedTo, open: 0, closed: 0 };
+        counts.set(assignedTo, entry);
+      }
+      entry[this.isClosed(status) ? 'closed' : 'open']++;
+    });
+
+    const total = (entry) => entry.open + entry.closed;
+    const rows = [...counts.values()]
+      .sort((a, b) => total(b) - total(a))
+      .slice(0, MAX_ASSIGNEES);
+    if (total(unassigned)) rows.push(unassigned);
+    if (rows.length === 0) return null;
+
+    return {
+      labels: rows.map((row) => this.shortenName(row.name)),
+      fullLabels: rows.map((row) => row.name),
+      series: [
+        {
+          name: 'Open',
+          values: rows.map((row) => row.open),
+          colors: ColorManager.STATUS_COLORS.open,
+        },
+        {
+          name: 'Closed',
+          values: rows.map((row) => row.closed),
+          colors: ColorManager.STATUS_COLORS.closed,
+        },
+      ],
     };
   }
 
@@ -485,7 +568,7 @@ class AnalyticsCharts {
     };
   }
 
-  static buildBarConfig(data, horizontal) {
+  static buildBarConfig(data, horizontal, stacked = false) {
     const chartData = {
       labels: data.labels,
       datasets: this.buildBarDatasets(data),
@@ -500,11 +583,12 @@ class AnalyticsCharts {
     }
 
     const countAxis = { beginAtZero: true, ticks: { stepSize: 1 } };
-    const options = {
-      ...CHART_BASE_OPTIONS,
-      scales: horizontal ? { x: countAxis } : { y: countAxis },
-      plugins,
-    };
+    const scales = horizontal ? { x: countAxis } : { y: countAxis };
+    if (stacked) {
+      countAxis.stacked = true;
+      scales[horizontal ? 'y' : 'x'] = { stacked: true };
+    }
+    const options = { ...CHART_BASE_OPTIONS, scales, plugins };
     if (horizontal) options.indexAxis = 'y';
 
     return { type: 'bar', data: chartData, options };
