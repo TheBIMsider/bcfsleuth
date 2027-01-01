@@ -84,6 +84,15 @@ class ColorManager {
   /** The slice or point that sums up the smaller values in a chart */
   static OTHER_COLOR = '#9ca3af';
 
+  /** The slices of the Due Date Health chart */
+  static DUE_COLORS = {
+    overdue: '#dc2626', // Red
+    soon: '#ca8a04', // Amber
+    later: '#2563eb', // Blue
+    none: '#6b7280', // Gray
+    closed: '#16a34a', // Green
+  };
+
   /** A due date that has passed, in reports */
   static OVERDUE_COLOR = '#dc2626';
 

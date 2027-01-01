@@ -2651,7 +2651,7 @@ class AnalyticsDashboard {
     canvas.title = 'Click to expand chart';
     canvas.setAttribute('role', 'button');
     canvas.setAttribute('tabindex', '0');
-    canvas.setAttribute('aria-label', `Expand ${chartKey} chart`);
+    canvas.setAttribute('aria-label', `Expand ${this.getChartTitle(chartKey)} chart`);
 
     if (canvas.dataset.lightboxBound) return;
     canvas.dataset.lightboxBound = 'true';

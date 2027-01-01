@@ -122,6 +122,15 @@ const CHART_DEFINITIONS = {
     types: ['stackedHorizontalBar', 'stackedBar'],
     getData: (topics) => AnalyticsCharts.getAssigneeData(topics),
   },
+  dueHealth: {
+    title: 'Due Date Health',
+    subtitle: 'Open topics by due date, and closed topics',
+    tableHeadings: ['Due date', 'Topics'],
+    defaultType: 'doughnut',
+    types: ['doughnut', 'pie', 'bar', 'horizontalBar'],
+    emptyMessage: 'No due dates in these files',
+    getData: (topics) => AnalyticsCharts.getDueHealthData(topics),
+  },
 };
 
 /**
@@ -405,6 +414,43 @@ class AnalyticsCharts {
         },
       ],
     };
+  }
+
+  /**
+   * One slice per topic: a closed topic is only "Closed", and an open one is
+   * placed by its due day. Every slice is listed, so the legend explains the
+   * chart. Null when no topic has a due date.
+   */
+  static getDueHealthData(topics) {
+    if (!topics.some((topic) => topic.dueDay)) return null;
+
+    const counts = {
+      Overdue: 0,
+      'Due soon': 0,
+      'Due later': 0,
+      'No due date': 0,
+      Closed: 0,
+    };
+    topics.forEach((topic) => counts[this.getDueSlice(topic)]++);
+
+    const { overdue, soon, later, none, closed } = ColorManager.DUE_COLORS;
+    return {
+      labels: Object.keys(counts),
+      values: Object.values(counts),
+      colors: [overdue, soon, later, none, closed],
+      seriesName: 'Topics',
+    };
+  }
+
+  /**
+   * @param {{status: string, dueDay: string}} topic - Due day as YYYY-MM-DD
+   * @returns {string} The Due Date Health slice the topic counts in
+   */
+  static getDueSlice({ status, dueDay }) {
+    if (this.isClosed(status)) return 'Closed';
+    if (!dueDay) return 'No due date';
+    if (DateUtils.isOverdue(dueDay)) return 'Overdue';
+    return DateUtils.isDueWithinDays(dueDay, 0, 7) ? 'Due soon' : 'Due later';
   }
 
   static getCommentData(topics) {
