@@ -138,13 +138,15 @@ const pick = await DialogUtils.choose({ title, message, choices: [{ value: 'new'
 
 ### DateUtils (`js/utils/date-utils.js`)
 
-**Purpose**: Shared date formatting, date sorting, the overdue rule and the Due Date filter.
+**Purpose**: Shared date formatting, date sorting, the overdue rule and the Created and Due Date filters.
 
 ```javascript
 DateUtils.formatDate(topic.creationDate, { style: 'iso', emptyValue: '' });
 DateUtils.formatDate(topic.creationDate, { style: 'local' }); // on-screen YYYY-MM-DD, local day
 DateUtils.isOverdue(topic.dueDate); // true when due before the start of today
-DateUtils.matchesDueFilter(due, 'this-week'); // Due Date filter, Advanced Preview and Image Viewer
+DateUtils.matchesDueFilter(due, 'this-week'); // Due Date filter, Advanced Preview, Image Viewer and Analytics
+DateUtils.matchesCreatedFilter(topic.creationDate, 'last-90-days'); // Created filter, Image Viewer and Analytics
+DateUtils.listMonths(dates); // "January 2024" labels, most recent first
 DateUtils.matchesCalendarPeriod(day, 'last-year'); // whole month or year; null for other choices
 DateUtils.isDueWithinDays(due, 0, 7); // days counted from today, inclusive
 DateUtils.compareDates(a, b, true); // sort order; missing dates last in both directions
@@ -221,6 +223,19 @@ const bandColors = ColorManager.getSequentialColors(5);
 - `NOT_SET` - label for missing priorities in totals and charts
 
 A missing priority is never replaced with "Normal": per-topic values stay blank, and totals and charts count the topic as "Not set".
+
+### FilterUtils (`js/utils/filter-utils.js`)
+
+**Purpose**: The filters shared by the Image Viewer and Analytics tabs, so both list the same choices and match the same way.
+
+```javascript
+const lists = FilterUtils.getOptionLists(items); // project, status, priority, assignee, author
+FilterUtils.updateSelectOptions('image-status-filter', lists.status);
+FilterUtils.matchesExact(item, filters); // every chosen dropdown matches
+FilterUtils.matchesSearch(item, filters.search); // title, description, author, project
+```
+
+Items need `projectName`, `status`, `priority`, `assignedTo`, `author`, `title` and `description`. Statuses follow `STATUS_ORDER`, then alphabetically; priorities use `PriorityUtils`. Created and Due Date matching is in `DateUtils`.
 
 ### ThemeManager (`js/utils/theme-manager.js`)
 
@@ -408,7 +423,7 @@ No method in `V02/js` is over 100 lines. Each original method stays as a short o
 
 **`AdvancedPreview.applyFilters`**: filters by whole topic: `findMatchingTopics` (`matchesSearch` over `getSearchableValues`, `matchesTopicDropdowns`, `matchesDueDateFilter`) picks the topics to keep with their comment and viewpoint rows, then `isRowVisibleByExpansion`, then `sortRows`, then resets the page and re-renders. `sortRows` orders topic rows only and keeps each topic's child rows under it; it does nothing until a header has been used. It compares through `compareRows` (`DateUtils.compareDates`, `compareNumbers`, `compareStrings`; the date and string comparisons are static and shared with `SimplePreview`), with the field lists in the top-level constants `NUMERIC_SORT_FIELDS` and `DATE_SORT_FIELDS`.
 
-**`ImageViewer.populateFilterOptions`**: `collectFilterValues` gathers the unique values and `sortByPreferredOrder` applies the status and priority orders (`STATUS_ORDER`, `PRIORITY_ORDER`).
+**`populateFilterOptions`** (`ImageViewer` and `AnalyticsDashboard`): the lists come from `FilterUtils.getOptionLists` and `DateUtils.listMonths`, and each select is rebuilt with `FilterUtils.updateSelectOptions`. Select IDs are `image-<filter>-filter` and `analytics-<filter>-filter`.
 
 Old and new versions were compared in node harnesses (parser in jsdom) with identical results. Methods of 80-90 lines remain in `analytics-dashboard.js`, `image-viewer.js` and `app.js` for a later pass.
 

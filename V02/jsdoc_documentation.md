@@ -1082,6 +1082,8 @@ This JSDoc documentation provides comprehensive coverage of all optimized method
 ## Shared helpers added by the refactor pass
 
 - `DateUtils.getDateStamp(date?)` returns a YYYY-MM-DD stamp for the local day; `DateUtils.sortCommentsByDate(comments)` sorts in place, oldest first.
+- `DateUtils.matchesCreatedFilter(dateString, choice)` applies a "Created" filter choice (`''` for all, `today`, `this-week`, `this-month`, `last-30-days`, `last-90-days`, `this-year`, a calendar period, or a month label); a missing date matches only `''`.
+- `DateUtils.toMonthLabel(date)` returns a "January 2024" label; `DateUtils.listMonths(dateStrings)` returns the labels present, most recent first.
 - `DateUtils.matchesDueFilter(due, choice)` applies a "Due Date" filter choice to a YYYY-MM-DD date (`''` if none); unknown choices match everything.
 - `DateUtils.matchesCalendarPeriod(day, period)` tests a whole calendar month or year relative to today (`last-month`, `next-month`, `last-year`, `two-years-ago`, `three-years-ago`); returns `null` for any other period.
 - `DateUtils.isDueWithinDays(due, firstDay, lastDay)` tests a range of days counted from today, inclusive.
@@ -1115,3 +1117,10 @@ static downloadTable(app, rows, table) {
     // Implementation...
 }
 ```
+
+## js/utils/filter-utils.js
+
+- `FilterUtils.getOptionLists(items)` returns the `project`, `status`, `priority`, `assignee` and `author` dropdown values in display order.
+- `FilterUtils.updateSelectOptions(selectId, options)` rebuilds a select's data-driven options, keeping the fixed ones and the selection.
+- `FilterUtils.matchesExact(item, filters)` tests the dropdown filters; `FilterUtils.matchesSearch(item, search)` tests title, description, author and project name, ignoring case.
+- `FilterUtils.sortStatuses(statuses)` sorts in place: `STATUS_ORDER` first, then alphabetically.
