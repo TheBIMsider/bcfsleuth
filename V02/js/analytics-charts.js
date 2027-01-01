@@ -48,6 +48,7 @@ const CHART_TYPES = {
     name: 'Stacked Horizontal Bar Chart',
   },
   barLine: { option: 'Bar and line', name: 'Bar and Line Chart' },
+  groupedBar: { option: 'Grouped bar', name: 'Grouped Bar Chart' },
 };
 
 const CIRCULAR_TYPES = ['doughnut', 'pie', 'polarArea'];
@@ -169,6 +170,98 @@ const CHART_DEFINITIONS = {
   },
 };
 
+/** A topic's text as a field value; none when it is blank */
+const textValue = (value) => {
+  const name = String(value ?? '').trim();
+  return name ? [name] : [];
+};
+
+/** Colors for values with no colors of their own */
+const paletteColors = (names) => {
+  const colors = ColorManager.generateChartPalette(names.length);
+  return Object.fromEntries(names.map((name, index) => [name, colors[index]]));
+};
+
+/** A field read straight from the topics */
+const textField = (name, property, emptyMessage) => ({
+  name,
+  emptyMessage,
+  values: (topic) => textValue(topic[property]),
+  colors: paletteColors,
+});
+
+/**
+ * The fields an added chart can count, in the order the form lists them. The
+ * names are fixed text, since they make up card titles. values gives a topic's
+ * values, none when it has none; order, where set, replaces most used first.
+ */
+const CHART_FIELDS = {
+  status: {
+    ...textField('Status', 'status'),
+    colors: (names) => ColorManager.getStatusColors(names),
+  },
+  priority: {
+    ...textField('Priority', 'priority', 'No priorities in these files'),
+    order: () => PriorityUtils.ORDER,
+    colors: (names) => ColorManager.getPriorityColors(names),
+  },
+  type: textField('Type', 'fileType', 'No topic types in these files'),
+  stage: textField('Stage', 'stage', 'No stages in these files'),
+  labels: {
+    name: 'Labels',
+    emptyMessage: 'No labels in these files',
+    // A topic counts under each of its labels, and under none without any
+    multiple: true,
+    values: (topic) => [
+      ...new Set(topic.labels.flatMap((label) => textValue(label))),
+    ],
+    colors: paletteColors,
+  },
+  assignee: textField(
+    'Assigned To',
+    'assignedTo',
+    'Nobody is assigned in these files'
+  ),
+  author: textField('Author', 'author'),
+  project: textField('Project', 'projectName'),
+  dueHealth: {
+    name: 'Due date health',
+    title: 'Due Date Health',
+    emptyMessage: 'No due dates in these files',
+    hasData: (topic) => Boolean(topic.dueDay),
+    values: (topic) => [AnalyticsData.getDueSlice(topic)],
+    order: () => ['Overdue', 'Due soon', 'Due later', 'No due date', 'Closed'],
+    colors: () => {
+      const { overdue, soon, later, none, closed } = ColorManager.DUE_COLORS;
+      return {
+        Overdue: overdue,
+        'Due soon': soon,
+        'Due later': later,
+        'No due date': none,
+        Closed: closed,
+      };
+    },
+  },
+  comments: {
+    name: 'Comments per topic',
+    title: 'Comments per Topic',
+    values: (topic) => [AnalyticsData.getCommentRange(topic.commentsCount)],
+    order: () => AnalyticsData.COMMENT_RANGES,
+    colors: (names) => {
+      const ranges = AnalyticsData.COMMENT_RANGES;
+      const shades = ColorManager.getSequentialColors(ranges.length);
+      return Object.fromEntries(
+        names.map((name) => [name, shades[ranges.indexOf(name)]])
+      );
+    },
+  },
+};
+
+/** Types an added chart offers, default first */
+const ADDED_CHART_TYPES = ['stackedBar', 'stackedHorizontalBar', 'groupedBar'];
+
+const MAX_ADDED_CHARTS = 10;
+
 /**
  * Builds the Chart.js configuration of each dashboard chart.
  *
@@ -177,9 +270,87 @@ const CHART_DEFINITIONS = {
  *   if (config) new Chart(ctx, config);
  */
 class AnalyticsCharts {
-  /** @returns {string[]} Chart keys in dashboard order */
+  static MAX_ADDED = MAX_ADDED_CHARTS;
+
+  /** Definitions of the added charts by key, in the order added */
+  static added = new Map();
+
+  /** @returns {string[]} Chart keys in dashboard order, added charts last */
   static getKeys() {
-    return Object.keys(CHART_DEFINITIONS);
+    return [...Object.keys(CHART_DEFINITIONS), ...this.added.keys()];
+  }
+
+  /** @returns {Array<[string, string]>} Key and name of each field to chart */
+  static getFields() {
+    return Object.entries(CHART_FIELDS).map(([key, { name }]) => [key, name]);
+  }
+
+  /**
+   * @param {string} field - Field charted
+   * @returns {Array<[string, string]>} Key and name of each field it can be
+   *   split by: not itself, nor one a topic can have several values of
+   */
+  static getSplitFields(field) {
+    return this.getFields().filter(
+      ([key]) => key !== field && !CHART_FIELDS[key].multiple
+    );
+  }
+
+  /**
+   * @param {string} field - Field charted
+   * @param {string} split - Field it is split by
+   * @returns {string[]} Types an added chart of the two offers, default first;
+   *   none for a pair it cannot chart
+   */
+  static getAddedTypes(field, split) {
+    const known =
+      Object.hasOwn(CHART_FIELDS, field) &&
+      this.getSplitFields(field).some(([key]) => key === split);
+    return known ? ADDED_CHART_TYPES : [];
+  }
+
+  /** @returns {string} The chart key of an added chart of the two fields */
+  static getAddedKey(field, split) {
+    return `added-${field}-by-${split}`;
+  }
+
+  /**
+   * @param {string} field - Field charted
+   * @param {string} split - Field it is split by
+   * @returns {string|null} The new chart's key; null for a pair it cannot
+   *   chart or has added, or a chart past the limit
+   */
+  static addChart(field, split) {
+    const key = this.getAddedKey(field, split);
+    const types = this.getAddedTypes(field, split);
+    if (!types.length || this.added.has(key)) return null;
+    if (this.added.size >= MAX_ADDED_CHARTS) return null;
+
+    const main = CHART_FIELDS[field];
+    const by = CHART_FIELDS[split];
+    this.added.set(key, {
+      added: true,
+      field,
+      split,
+      title: `${main.title ?? main.name} by ${by.title ?? by.name}`,
+      subtitle: main.multiple
+        ? 'A topic with several labels counts under each'
+        : 'Added chart',
+      tableHeadings: [main.name, 'Topics'],
+      defaultType: types[0],
+      types,
+      // Names whichever of the two fields has nothing in it
+      emptyMessage: (topics) =>
+        [main, by].find((part) => !AnalyticsData.hasFieldData(topics, part))
+          ?.emptyMessage,
+      getData: (topics) => AnalyticsData.getSplitData(topics, main, by),
+    });
+    return key;
+  }
+
+  /** @param {string} key - Key of an added chart */
+  static removeChart(key) {
+    this.added.delete(key);
   }
 
   /**
@@ -187,7 +358,7 @@ class AnalyticsCharts {
    * @returns {Object|undefined} Card text, table headings, types and data source
    */
   static getDefinition(key) {
-    return CHART_DEFINITIONS[key];
+    return CHART_DEFINITIONS[key] ?? this.added.get(key);
   }
 
   /**
@@ -212,8 +383,8 @@ class AnalyticsCharts {
    * @param {string} [type] - One of the chart's types; its default if omitted
    * @returns {Object|null} Chart.js configuration, or null with nothing to draw
    */
-  static buildConfig(key, topics, type = CHART_DEFINITIONS[key].defaultType) {
-    const definition = CHART_DEFINITIONS[key];
+  static buildConfig(key, topics, type = this.getDefinition(key).defaultType) {
+    const definition = this.getDefinition(key);
     const allData = definition.getData(topics);
     if (!allData) return null;
     const data = this.limitValues(allData, type, definition);
@@ -620,25 +791,27 @@ class AnalyticsCharts {
 }
 
 /**
- * Remembers each chart's type and which charts are hidden. Only chart keys and
- * type names are stored, never anything from a BCF file. Without storage, the
- * choices last until the page is closed.
+ * Remembers each chart's type, which charts are hidden and which were added.
+ * Only chart, field and type keys are stored, never anything from a BCF file.
+ * Without storage, the choices last until the page is closed.
  *
  * Usage:
- *   const { types, hidden } = ChartSettings.load();
- *   ChartSettings.save(types, hidden);
+ *   const { types, hidden, added } = ChartSettings.load();
+ *   ChartSettings.save(types, hidden);  // added charts come from AnalyticsCharts
  */
 class ChartSettings {
   static STORAGE_KEY = 'bcfsleuth_analytics';
   static VERSION = 1;
 
   /**
-   * @returns {{types: Object<string, string>, hidden: Set<string>}} The saved
-   *   choices, without anything the dashboard does not offer
+   * @returns {{types: Object<string, string>, hidden: Set<string>,
+   *   added: Array<{field: string, split: string}>}} The saved choices, without
+   *   anything the dashboard does not offer
    */
   static load() {
     const stored = this.read();
-    const keys = AnalyticsCharts.getKeys();
+    const added = this.readAdded(stored.added);
+    const keys = Object.keys(CHART_DEFINITIONS);
     const hidden = Array.isArray(stored.hidden) ? stored.hidden : [];
     const types = keys
       .map((key) => [key, stored.types?.[key]])
@@ -646,10 +819,33 @@ class ChartSettings {
         AnalyticsCharts.getDefinition(key).types.includes(type)
       );
 
+    added.forEach(({ field, split, type }) => {
+      types.push([AnalyticsCharts.getAddedKey(field, split), type]);
+    });
+
     return {
       types: Object.fromEntries(types),
       hidden: new Set(keys.filter((key) => hidden.includes(key))),
+      added: added.map(({ field, split }) => ({ field, split })),
     };
+  }
+
+  /**
+   * @param {*} stored - The stored list of added charts
+   * @returns {Array<{field: string, split: string, type: string}>} Its usable
+   *   entries: known fields and type, each pair once, and no more than the limit
+   */
+  static readAdded(stored) {
+    const entries = new Map();
+    (Array.isArray(stored) ? stored : []).forEach((entry) => {
+      const { field, split, type } = entry ?? {};
+      const types = AnalyticsCharts.getAddedTypes(field, split);
+      if (!types.includes(type)) return;
+
+      const key = AnalyticsCharts.getAddedKey(field, split);
+      if (!entries.has(key)) entries.set(key, { field, split, type });
+    });
+    return [...entries.values()].slice(0, AnalyticsCharts.MAX_ADDED);
   }
 
   /** @returns {Object} The stored value, or an empty object if unusable */
@@ -668,7 +864,20 @@ class ChartSettings {
    * @param {Set<string>} hidden - Keys of the hidden charts
    */
   static save(types, hidden) {
-    const value = { version: this.VERSION, types, hidden: [...hidden] };
+    const added = [...AnalyticsCharts.added].map(([key, definition]) => ({
+      field: definition.field,
+      split: definition.split,
+      type: types[key] ?? definition.defaultType,
+    }));
+    const builtIn = Object.entries(types).filter(([key]) =>
+      Object.hasOwn(CHART_DEFINITIONS, key)
+    );
+    const value = {
+      version: this.VERSION,
+      types: Object.fromEntries(builtIn),
+      hidden: [...hidden],
+      added,
+    };
     try {
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(value));
     } catch (error) {

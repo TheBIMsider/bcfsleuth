@@ -144,7 +144,14 @@ To work with different files, click **Load Other Files** beside the results head
 
    **Chart types**: Most charts have a **Chart type** menu with the types that suit them. Status, priority and comments offer doughnut, pie, polar area, radar, bar and horizontal bar; authors offer horizontal bar, bar, doughnut, pie and radar; the timeline offers area, line and bar; workload offers stacked horizontal bar and stacked bar; due dates offer doughnut, pie, bar and horizontal bar; types and stages offer the same six as status; labels offer horizontal bar, bar and radar. New and Total Topics is always a bar and line chart. Doughnut, pie, polar area and radar charts show at most 10 values: the 9 largest and **Other**. Bar charts show every status, priority, type and stage, the 10 busiest authors and the 10 most used labels.
 
-   **Hiding charts**: **Hide** removes a chart from the tab, the full-screen view and both chart exports; **Show** brings it back. **Reset charts** restores the default types and shows every chart. Your browser remembers these choices (only chart and type names, nothing from your files).
+   **Hiding charts**: **Hide** removes a chart from the tab, the full-screen view and both chart exports; **Show** brings it back. **Reset charts** removes your added charts, restores the default types and shows every chart. Your browser remembers these choices (only chart, field and type names, nothing from your files).
+
+   **Adding charts**: **Add chart** builds a chart that compares two fields, such as Priority by Status. Pick the **Chart** field, the **Split by** field and a **Type** (stacked bar, stacked horizontal bar or grouped bar). The fields are Status, Priority, Type, Stage, Labels, Assigned To, Author, Project, Due date health and Comments per topic. A chart cannot be split by itself or by Labels.
+
+   - The Chart field shows up to 10 values; with more, the 10 largest and **Other**. The split shows up to 10; with more, the 9 largest and **Other**
+   - Topics without a value are **Not set**. When the Chart field is Labels, topics without labels are left out, and a topic with several labels counts under each
+   - Added charts appear after the others and work with the filters, full-screen view and exports
+   - You can add up to 10. **Remove** deletes one straight away
 
 2. **Full-Screen Charts**: Click any chart to open in lightbox mode
    - Use mouse wheel to zoom in/out
@@ -355,7 +362,7 @@ With the keyboard, Tab moves to the selected tab; the Left, Right, Home and End 
 - Report generation with embedded images
 
 **Analytics Dashboard**
-- 11 interactive charts with a choice of chart types
+- 11 interactive charts with a choice of chart types, plus up to 10 of your own
 - Chart lightbox for full-screen analysis
 - Custom analytics builder
 - Chart export and report integration
