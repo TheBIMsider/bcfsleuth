@@ -4242,7 +4242,7 @@ canvas[role='button']:focus-visible,
 }
 
 .chart-container-wide {
-  grid-column: span 2;
+  grid-column: 1 / -1;
 }
 
 /* Chart Headers */
@@ -4266,6 +4266,7 @@ canvas[role='button']:focus-visible,
 }
 
 .chart-header-controls {
+  position: relative; /* the Arrange panel hangs from the header */
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -4286,6 +4287,34 @@ canvas[role='button']:focus-visible,
   gap: var(--space-sm);
   color: var(--text-muted);
   font-size: 0.875rem;
+}
+
+.chart-arrange-panel {
+  position: absolute;
+  top: calc(100% - var(--space-sm));
+  right: var(--space-lg);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.chart-arrange-panel[hidden],
+.chart-arrange-panel [hidden] {
+  display: none;
+}
+
+.chart-width-mark {
+  visibility: hidden;
+}
+
+[aria-pressed='true'] > .chart-width-mark {
+  visibility: visible;
 }
 
 .add-chart-form {
@@ -4507,20 +4536,10 @@ canvas[role='button']:focus-visible,
 }
 
 /* Responsive Design for Analytics */
-@media (max-width: 1200px) {
-  .chart-container-wide {
-    grid-column: span 1;
-  }
-}
-
 @media (max-width: 968px) {
   .analytics-charts-grid {
     grid-template-columns: 1fr;
     gap: var(--space-lg);
-  }
-
-  .chart-container-wide {
-    grid-column: span 1;
   }
 }
 

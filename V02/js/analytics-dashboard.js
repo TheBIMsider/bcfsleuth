@@ -21,6 +21,10 @@ const ANALYTICS_FILTER_LABELS = {
   search: 'Search',
 };
 
+// Screen size each chart is drawn at for the charts PDF
+const PDF_CHART_SIZE = { width: 600, height: 350 };
+const PDF_WIDE_CHART_SIZE = { width: 1000, height: 350 };
+
 class AnalyticsDashboard {
   constructor(bcfApp) {
     this.app = bcfApp; // Reference to main BCFSleuthApp
@@ -33,6 +37,8 @@ class AnalyticsDashboard {
     saved.added.forEach(({ field, split }) =>
       AnalyticsCharts.addChart(field, split)
     );
+    AnalyticsCharts.applyOrder(saved.order);
+    AnalyticsCharts.applyWidths(saved.width);
     this.filters = this.getEmptyFilters();
     this.isInitialized = false;
 
@@ -64,6 +70,7 @@ class AnalyticsDashboard {
     this.createChartCards();
     this.setupChartTypeControls();
     this.setupChartVisibilityControls();
+    this.setupArrangeControls();
     this.setupAddChartControls();
 
     // Filter controls
@@ -648,14 +655,28 @@ class AnalyticsDashboard {
    * Capture a chart for the charts PDF: in light colors, since the page is not
    * themed, and redrawn large enough to stay sharp when zoomed
    * @param {Chart} chart - Chart.js instance
+   * @param {{width: number, height: number}} size - Size to draw at, so the
+   *   page does not depend on how wide the card is on screen
    * @returns {string} JPEG data URL, which jsPDF embeds as it is
    */
-  getLightChartImage(chart) {
-    const ratio = PDF_CHART_PIXEL_WIDTH / chart.width;
+  getLightChartImage(chart, size) {
+    const ratio = PDF_CHART_PIXEL_WIDTH / size.width;
     try {
       return this.withPixelRatio(chart, ratio, () => {
-        this.applyChartColors(chart, ColorManager.getChartTextColors(true));
-        return PDFUtils.toJpegDataUrl(chart.canvas);
+        // Chart.js never draws larger than the box around the canvas
+        const box = chart.canvas.parentElement;
+        try {
+          Object.assign(box.style, {
+            boxSizing: 'content-box',
+            width: `${size.width}px`,
+            height: `${size.height}px`,
+          });
+          chart.resize(size.width, size.height);
+          this.applyChartColors(chart, ColorManager.getChartTextColors(true));
+          return PDFUtils.toJpegDataUrl(chart.canvas);
+        } finally {
+          Object.assign(box.style, { boxSizing: '', width: '', height: '' });
+        }
       });
     } finally {
       this.applyChartColors(chart);
@@ -703,8 +724,9 @@ class AnalyticsDashboard {
    * @returns {string} The card's markup, built only from the chart's definition
    */
   buildChartCardHtml(chartKey) {
-    const { title, subtitle, wide, types, added } =
+    const { title, subtitle, types, added } =
       AnalyticsCharts.getDefinition(chartKey);
+    const wide = AnalyticsCharts.isWide(chartKey);
     // An added chart is removed for good; a default one is only hidden
     const [action, actionName] = added
       ? ['data-remove-chart', 'Remove']
@@ -726,6 +748,7 @@ class AnalyticsDashboard {
           </div>
           <div class="chart-controls">
             ${typeControl}
+            ${this.buildArrangeHtml(chartKey, title)}
             <button type="button" class="btn btn-secondary btn-sm" ${action}="${chartKey}">${actionName}<span class="visually-hidden"> ${title} chart</span></button>
           </div>
         </div>
@@ -734,6 +757,152 @@ class AnalyticsDashboard {
         </div>
       </div>
     `;
+  }
+
+  /**
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   * @param {string} title - Chart title, from its definition
+   * @returns {string} The "Arrange" button and the controls it reveals
+   */
+  buildArrangeHtml(chartKey, title) {
+    const move = (direction, name) =>
+      `<button type="button" class="btn btn-secondary btn-sm" data-move="${direction}">${name}</button>`;
+    return `<div class="chart-arrange">
+              <button type="button" class="btn btn-secondary btn-sm" data-arrange="${chartKey}" aria-expanded="false" aria-controls="${chartKey}-arrange">Arrange<span class="visually-hidden"> ${title} chart</span></button>
+              <div class="chart-arrange-panel" id="${chartKey}-arrange" role="group" aria-label="Arrange ${title} chart" hidden>
+                ${move('earlier', 'Move earlier')}
+                ${move('later', 'Move later')}
+                ${move('top', 'Move to top')}
+                <button type="button" class="btn btn-secondary btn-sm" data-width aria-pressed="${AnalyticsCharts.isWide(chartKey)}"><span class="chart-width-mark" aria-hidden="true">✓</span> Full width</button>
+              </div>
+            </div>`;
+  }
+
+  /**
+   * Handle every card's "Arrange" controls with listeners on the grid, and close
+   * them on Escape or when the pointer or focus goes elsewhere
+   */
+  setupArrangeControls() {
+    const grid = document.getElementById('analytics-charts-grid');
+    grid?.addEventListener('click', (event) => this.handleArrangeClick(event));
+    grid?.addEventListener('keydown', (event) => {
+      const arrange = event.target.closest('.chart-arrange');
+      if (event.key !== 'Escape' || !arrange) return;
+      this.closeArrangePanels();
+      arrange.querySelector('[data-arrange]').focus();
+    });
+    ['click', 'focusin'].forEach((type) =>
+      document.addEventListener(type, (event) => {
+        this.closeArrangePanels(event.target.closest('.chart-arrange'));
+      })
+    );
+  }
+
+  /** @param {Event} event - Click somewhere in the charts grid */
+  handleArrangeClick(event) {
+    const button = event.target.closest('.chart-arrange button');
+    if (!button) return;
+
+    const arrange = button.closest('.chart-arrange');
+    const toggle = arrange.querySelector('[data-arrange]');
+    const key = toggle.dataset.arrange;
+    if (button === toggle) this.toggleArrangePanel(key, toggle);
+    else if (button.dataset.move) this.moveChart(key, button);
+    else this.toggleChartWidth(key, button);
+  }
+
+  /**
+   * @param {string} chartKey - Chart whose controls to open or close
+   * @param {HTMLButtonElement} toggle - Its "Arrange" button
+   */
+  toggleArrangePanel(chartKey, toggle) {
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    this.closeArrangePanels();
+    if (!open) return;
+
+    const panel = document.getElementById(`${chartKey}-arrange`);
+    // A full width card looks no different in a grid of one column
+    const grid = document.getElementById('analytics-charts-grid');
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ');
+    panel.querySelector('[data-width]').hidden = columns.length < 2;
+    this.updateMoveButtons(chartKey);
+    panel.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+  }
+
+  /** @param {Element|null} [keep] - Arrange controls to leave as they are */
+  closeArrangePanels(keep = null) {
+    document
+      .querySelectorAll('[data-arrange][aria-expanded="true"]')
+      .forEach((toggle) => {
+        if (toggle.closest('.chart-arrange') === keep) return;
+        toggle.setAttribute('aria-expanded', 'false');
+        document.getElementById(`${toggle.dataset.arrange}-arrange`).hidden = true;
+      });
+  }
+
+  /** Disable the moves the chart cannot make from where it is */
+  updateMoveButtons(chartKey) {
+    const shown = this.getVisibleChartKeys();
+    const place = shown.indexOf(chartKey);
+    const panel = document.getElementById(`${chartKey}-arrange`);
+    panel.querySelectorAll('[data-move]').forEach((button) => {
+      button.disabled =
+        button.dataset.move === 'later'
+          ? place === shown.length - 1
+          : place === 0;
+    });
+  }
+
+  /**
+   * Move a chart, keep focus on its controls and announce the new place
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   * @param {HTMLButtonElement} button - The move button used
+   */
+  moveChart(chartKey, button) {
+    const { move } = button.dataset;
+    const place = AnalyticsCharts.move(chartKey, move, this.hiddenCharts);
+    this.saveChartSettings();
+    this.placeChartCards();
+    this.addChartClickHandlers();
+    this.updateMoveButtons(chartKey);
+
+    // Moving the card took the focus away
+    const next = button.disabled
+      ? button.parentElement.querySelector('[data-move]:enabled')
+      : button;
+    next?.focus();
+    document.getElementById('chart-arrange-status').textContent =
+      `${this.getChartTitle(chartKey)} moved to position ${place + 1} of ${this.getVisibleChartKeys().length}`;
+  }
+
+  /**
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   * @param {HTMLButtonElement} button - Its "Full width" button
+   */
+  toggleChartWidth(chartKey, button) {
+    AnalyticsCharts.setWide(chartKey, !AnalyticsCharts.isWide(chartKey));
+    this.saveChartSettings();
+    this.showChartWidth(chartKey);
+    button.setAttribute('aria-pressed', String(AnalyticsCharts.isWide(chartKey)));
+    this.redrawChart(chartKey);
+  }
+
+  /** Size a chart's card to match its chosen width */
+  showChartWidth(chartKey) {
+    const card = this.getChartCard(chartKey);
+    const wide = AnalyticsCharts.isWide(chartKey);
+    card?.classList.toggle('chart-container-wide', wide);
+    card?.querySelector('[data-width]').setAttribute('aria-pressed', String(wide));
+  }
+
+  /** Put the cards in the chosen order, ahead of the Custom Report Builder */
+  placeChartCards() {
+    const end = document.getElementById('custom-report-container');
+    AnalyticsCharts.getKeys().forEach((key) => {
+      const card = this.getChartCard(key);
+      if (card) end?.before(card);
+    });
   }
 
   /**
@@ -1020,14 +1189,14 @@ class AnalyticsDashboard {
     document.getElementById('add-chart-limit').hidden = !full;
   }
 
-  /** Remember the types and the hidden and added charts for the next visit */
+  /** Remember the types, layout and hidden and added charts for the next visit */
   saveChartSettings() {
     ChartSettings.save(this.chartTypes, this.hiddenCharts);
   }
 
   /**
-   * Remove the added charts, put the others back to their default types and
-   * show them all
+   * Remove the added charts, put the others back to their default types, order
+   * and widths, and show them all
    */
   resetCharts() {
     [...AnalyticsCharts.added.keys()].forEach((key) =>
@@ -1036,7 +1205,10 @@ class AnalyticsDashboard {
     this.closeAddChartForm();
     this.chartTypes = {};
     this.hiddenCharts.clear();
+    AnalyticsCharts.resetLayout();
     this.saveChartSettings();
+    this.placeChartCards();
+    AnalyticsCharts.getKeys().forEach((key) => this.showChartWidth(key));
 
     AnalyticsCharts.getKeys().forEach((key) => {
       const select = document.getElementById(`${key}-chart-type`);
@@ -1503,10 +1675,13 @@ class AnalyticsDashboard {
       currentY += 10;
 
       // Get chart image
-      const imageData = this.getLightChartImage(chart);
+      const size = AnalyticsCharts.getDefinition(chartKey).wide
+        ? PDF_WIDE_CHART_SIZE
+        : PDF_CHART_SIZE;
+      const imageData = this.getLightChartImage(chart, size);
 
       const { width: imgWidth, height: imgHeight } =
-        this.calculateChartPDFSize(chart.canvas, pageWidth - 2 * margin, 100);
+        this.calculateChartPDFSize(size, pageWidth - 2 * margin, 100);
 
       // Center the image
       const imgX = (pageWidth - imgWidth) / 2;
@@ -1528,7 +1703,7 @@ class AnalyticsDashboard {
 
   /**
    * Calculate a chart image size that fits the bounds while keeping its aspect ratio
-   * @param {HTMLCanvasElement} canvas - Chart canvas
+   * @param {{width: number, height: number}} canvas - Size the image was drawn at
    * @param {number} maxWidth - Maximum width in mm
    * @param {number} maxHeight - Maximum height in mm
    * @returns {{width: number, height: number}} - Size in mm
