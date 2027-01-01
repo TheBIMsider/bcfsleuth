@@ -81,6 +81,9 @@ class ColorManager {
     'not set': '#6b7280', // Gray - no priority in the file
   };
 
+  /** The slice or point that sums up the smaller values in a chart */
+  static OTHER_COLOR = '#9ca3af';
+
   /** A due date that has passed, in reports */
   static OVERDUE_COLOR = '#dc2626';
 

@@ -888,6 +888,9 @@
                 <button id="custom-report-btn" class="btn btn-secondary">
                   <span><span aria-hidden="true">📋</span> Custom Report</span>
                 </button>
+                <button type="button" id="reset-charts-btn" class="btn btn-secondary">
+                  <span><span aria-hidden="true">↺</span> Reset charts</span>
+                </button>
               </div>
             </div>
 
@@ -926,11 +929,29 @@
               id="analytics-charts-grid"
               style="display: none"
             >
+              <!-- Hidden charts, each with a button to bring it back -->
+              <div class="hidden-charts" id="hidden-charts" hidden>
+                <span>Hidden charts:</span>
+                <div class="hidden-charts-list" id="hidden-charts-list"></div>
+                <p id="all-charts-hidden" hidden>
+                  Every chart is hidden. Use a Show button to bring one back.
+                </p>
+              </div>
+
               <!-- Status Distribution Chart -->
               <div class="chart-container">
-                <div class="chart-header">
-                  <h4>Status Distribution</h4>
-                  <p>Breakdown of topic statuses</p>
+                <div class="chart-header chart-header-controls">
+                  <div>
+                    <h4>Status Distribution</h4>
+                    <p>Breakdown of topic statuses</p>
+                  </div>
+                  <div class="chart-controls">
+                    <div class="chart-type-control">
+                      <label for="status-chart-type">Chart type<span class="visually-hidden"> for Status Distribution</span></label>
+                      <select id="status-chart-type" class="control-input"></select>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" data-hide-chart="status">Hide<span class="visually-hidden"> Status Distribution chart</span></button>
+                  </div>
                 </div>
                 <div class="chart-wrapper">
                   <canvas id="status-chart" width="400" height="300"></canvas>
@@ -939,9 +960,18 @@
 
               <!-- Priority Distribution Chart -->
               <div class="chart-container">
-                <div class="chart-header">
-                  <h4>Priority Distribution</h4>
-                  <p>Priority levels of topics</p>
+                <div class="chart-header chart-header-controls">
+                  <div>
+                    <h4>Priority Distribution</h4>
+                    <p>Priority levels of topics</p>
+                  </div>
+                  <div class="chart-controls">
+                    <div class="chart-type-control">
+                      <label for="priority-chart-type">Chart type<span class="visually-hidden"> for Priority Distribution</span></label>
+                      <select id="priority-chart-type" class="control-input"></select>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" data-hide-chart="priority">Hide<span class="visually-hidden"> Priority Distribution chart</span></button>
+                  </div>
                 </div>
                 <div class="chart-wrapper">
                   <canvas id="priority-chart" width="400" height="300"></canvas>
@@ -950,9 +980,18 @@
 
               <!-- Creation Timeline Chart -->
               <div class="chart-container chart-container-wide">
-                <div class="chart-header">
-                  <h4>Topic Creation Timeline</h4>
-                  <p>Topics created over time</p>
+                <div class="chart-header chart-header-controls">
+                  <div>
+                    <h4>Topic Creation Timeline</h4>
+                    <p>Topics created over time</p>
+                  </div>
+                  <div class="chart-controls">
+                    <div class="chart-type-control">
+                      <label for="timeline-chart-type">Chart type<span class="visually-hidden"> for Topic Creation Timeline</span></label>
+                      <select id="timeline-chart-type" class="control-input"></select>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" data-hide-chart="timeline">Hide<span class="visually-hidden"> Topic Creation Timeline chart</span></button>
+                  </div>
                 </div>
                 <div class="chart-wrapper">
                   <canvas id="timeline-chart" width="800" height="300"></canvas>
@@ -961,9 +1000,18 @@
 
               <!-- Author Activity Chart -->
               <div class="chart-container">
-                <div class="chart-header">
-                  <h4>Author Activity</h4>
-                  <p>Topics created by author</p>
+                <div class="chart-header chart-header-controls">
+                  <div>
+                    <h4>Author Activity</h4>
+                    <p>Topics created by author</p>
+                  </div>
+                  <div class="chart-controls">
+                    <div class="chart-type-control">
+                      <label for="author-chart-type">Chart type<span class="visually-hidden"> for Author Activity</span></label>
+                      <select id="author-chart-type" class="control-input"></select>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" data-hide-chart="author">Hide<span class="visually-hidden"> Author Activity chart</span></button>
+                  </div>
                 </div>
                 <div class="chart-wrapper">
                   <canvas id="author-chart" width="400" height="300"></canvas>
@@ -972,9 +1020,18 @@
 
               <!-- Comments Analysis Chart -->
               <div class="chart-container">
-                <div class="chart-header">
-                  <h4>Comments Analysis</h4>
-                  <p>Comment activity patterns</p>
+                <div class="chart-header chart-header-controls">
+                  <div>
+                    <h4>Comments Analysis</h4>
+                    <p>Comment activity patterns</p>
+                  </div>
+                  <div class="chart-controls">
+                    <div class="chart-type-control">
+                      <label for="comments-chart-type">Chart type<span class="visually-hidden"> for Comments Analysis</span></label>
+                      <select id="comments-chart-type" class="control-input"></select>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" data-hide-chart="comments">Hide<span class="visually-hidden"> Comments Analysis chart</span></button>
+                  </div>
                 </div>
                 <div class="chart-wrapper">
                   <canvas id="comments-chart" width="400" height="300"></canvas>
@@ -1625,6 +1682,12 @@
                     distributions. Click any chart for full-screen viewing with
                     zoom capabilities.
                   </p>
+                  <p>
+                    On the Analytics tab, choose each chart's type, hide the
+                    charts you don't need, and use Reset charts to restore them
+                    all. Your browser remembers these choices; nothing from your
+                    BCF files is stored with them.
+                  </p>
                 </div>
               </div>
             </div>
@@ -1902,6 +1965,7 @@
     <script src="js/markdown-report.js"></script>
     <script src="js/topic-markdown.js"></script>
     <script src="js/image-viewer.js"></script>
+    <script src="js/analytics-charts.js"></script>
     <script src="js/analytics-dashboard.js"></script>
     <script src="js/configuration.js"></script>
     <script src="js/simple-preview.js"></script>

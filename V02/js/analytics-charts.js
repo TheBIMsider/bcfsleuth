@@ -1,0 +1,669 @@
+// BCFSleuth Analytics Charts - what each dashboard chart shows and how it is drawn
+
+/** Options every dashboard chart starts from */
+const CHART_BASE_OPTIONS = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      position: 'bottom',
+      labels: {
+        padding: 15,
+        usePointStyle: true,
+        font: {
+          size: 12,
+        },
+      },
+    },
+    tooltip: {
+      backgroundColor: 'rgba(0, 0, 0, 0.8)',
+      titleColor: '#ffffff',
+      bodyColor: '#ffffff',
+      borderColor: '#e5e7eb',
+      borderWidth: 1,
+      cornerRadius: 6,
+      displayColors: true,
+      padding: 12,
+    },
+  },
+  animation: {
+    duration: 1000,
+    easing: 'easeInOutQuart',
+  },
+};
+
+/** Type key -> wording in the dropdown and in the lightbox and exports */
+const CHART_TYPES = {
+  doughnut: { option: 'Doughnut', name: 'Doughnut Chart' },
+  pie: { option: 'Pie', name: 'Pie Chart' },
+  polarArea: { option: 'Polar area', name: 'Polar Area Chart' },
+  radar: { option: 'Radar', name: 'Radar Chart' },
+  bar: { option: 'Bar', name: 'Bar Chart' },
+  horizontalBar: { option: 'Horizontal bar', name: 'Horizontal Bar Chart' },
+  area: { option: 'Area', name: 'Area Chart' },
+  line: { option: 'Line', name: 'Line Chart' },
+};
+
+const CIRCULAR_TYPES = ['doughnut', 'pie', 'polarArea'];
+
+/** The most slices or radar points a chart shows, "Other" included */
+const MAX_POINTS = 10;
+
+/**
+ * The dashboard charts, in the order they appear. Each getData returns
+ * {labels, values, colors}, with borders, fullLabels or seriesName where the
+ * chart needs them, and null when there is nothing to draw.
+ */
+const CHART_DEFINITIONS = {
+  status: {
+    title: 'Status Distribution',
+    tableHeadings: ['Status', 'Topics'],
+    defaultType: 'doughnut',
+    types: ['doughnut', 'pie', 'polarArea', 'radar', 'bar', 'horizontalBar'],
+    getData: (topics) => AnalyticsCharts.getStatusData(topics),
+  },
+  priority: {
+    title: 'Priority Distribution',
+    tableHeadings: ['Priority', 'Topics'],
+    defaultType: 'bar',
+    types: ['bar', 'horizontalBar', 'doughnut', 'pie', 'polarArea', 'radar'],
+    getData: (topics) => AnalyticsCharts.getPriorityData(topics),
+  },
+  timeline: {
+    title: 'Topic Creation Timeline',
+    tableHeadings: ['Month', 'Topics created'],
+    defaultType: 'area',
+    types: ['area', 'line', 'bar'],
+    emptyMessage: 'No date information available for timeline',
+    getData: (topics) => AnalyticsCharts.getTimelineData(topics),
+  },
+  author: {
+    title: 'Author Activity',
+    tableHeadings: ['Author', 'Topics created'],
+    defaultType: 'horizontalBar',
+    types: ['horizontalBar', 'bar', 'doughnut', 'pie', 'radar'],
+    maxBars: 10,
+    emptyMessage: 'No author information available',
+    getData: (topics) => AnalyticsCharts.getAuthorData(topics),
+  },
+  comments: {
+    title: 'Comments Analysis',
+    tableHeadings: ['Comments per topic', 'Topics'],
+    defaultType: 'pie',
+    types: ['pie', 'doughnut', 'polarArea', 'radar', 'bar', 'horizontalBar'],
+    tooltipUnit: ' topics',
+    getData: (topics) => AnalyticsCharts.getCommentData(topics),
+  },
+};
+
+/**
+ * Builds the Chart.js configuration of each dashboard chart.
+ *
+ * Usage:
+ *   const config = AnalyticsCharts.buildConfig('status', topics);
+ *   if (config) new Chart(ctx, config);
+ */
+class AnalyticsCharts {
+  /** @returns {string[]} Chart keys in dashboard order */
+  static getKeys() {
+    return Object.keys(CHART_DEFINITIONS);
+  }
+
+  /**
+   * @param {string} key - Chart key
+   * @returns {Object|undefined} Title, table headings, types and data source
+   */
+  static getDefinition(key) {
+    return CHART_DEFINITIONS[key];
+  }
+
+  /**
+   * @param {string} type - Type key
+   * @returns {string} Name of the type, for the lightbox and exports
+   */
+  static getTypeName(type) {
+    return CHART_TYPES[type]?.name || 'Chart';
+  }
+
+  /**
+   * @param {string} type - Type key
+   * @returns {string} Wording of the type in the dropdown
+   */
+  static getTypeOption(type) {
+    return CHART_TYPES[type]?.option || type;
+  }
+
+  /**
+   * @param {string} key - Chart key
+   * @param {Object[]} topics - Dashboard topics that passed the filters
+   * @param {string} [type] - One of the chart's types; its default if omitted
+   * @returns {Object|null} Chart.js configuration, or null with nothing to draw
+   */
+  static buildConfig(key, topics, type = CHART_DEFINITIONS[key].defaultType) {
+    const definition = CHART_DEFINITIONS[key];
+    const allData = definition.getData(topics);
+    if (!allData) return null;
+    const data = this.limitValues(allData, type, definition);
+
+    if (CIRCULAR_TYPES.includes(type)) {
+      return this.buildCircularConfig(type, definition, data, topics.length);
+    }
+    if (type === 'radar') return this.buildRadarConfig(data);
+    if (type === 'area' || type === 'line') {
+      return this.buildLineConfig(data, type === 'area');
+    }
+    return this.buildBarConfig(data, type === 'horizontalBar');
+  }
+
+  /**
+   * Trims the data to what the type can show legibly
+   * @param {Object} data - From a definition's getData
+   * @param {string} type - Type key
+   * @param {Object} definition - The chart's definition
+   * @returns {Object} Circular and radar charts group the smaller values as
+   *   "Other"; bar charts keep the first maxBars values, where set
+   */
+  static limitValues(data, type, definition) {
+    if (CIRCULAR_TYPES.includes(type) || type === 'radar') {
+      return data.values.length > MAX_POINTS
+        ? this.groupSmallValues(data)
+        : data;
+    }
+    if (!definition.maxBars) return data;
+    const first = [...data.values.keys()].slice(0, definition.maxBars);
+    return this.pickValues(data, first);
+  }
+
+  /**
+   * @param {Object} data - With more than MAX_POINTS values
+   * @returns {Object} The largest values in their usual order, then "Other"
+   */
+  static groupSmallValues(data) {
+    const { values } = data;
+    const kept = [...values.keys()]
+      .sort((a, b) => values[b] - values[a])
+      .slice(0, MAX_POINTS - 1)
+      .sort((a, b) => a - b);
+    const picked = this.pickValues(data, kept);
+    const colors = this.getPointColors(data);
+    const total = (list) => list.reduce((sum, value) => sum + value, 0);
+
+    picked.labels.push('Other');
+    picked.fullLabels?.push('Other');
+    picked.values.push(total(values) - total(picked.values));
+    picked.colors = [
+      ...kept.map((index) => colors[index]),
+      ColorManager.OTHER_COLOR,
+    ];
+    return picked;
+  }
+
+  /** @returns {Object} A copy of the data with only the values at the indexes */
+  static pickValues(data, indexes) {
+    const pick = (list) => indexes.map((index) => list[index]);
+    const picked = {
+      ...data,
+      labels: pick(data.labels),
+      values: pick(data.values),
+    };
+    if (data.fullLabels) picked.fullLabels = pick(data.fullLabels);
+    return picked;
+  }
+
+  /**
+   * @param {Object} data - From a definition's getData
+   * @returns {string[]} One color per value; a distinct palette for a single series
+   */
+  static getPointColors(data) {
+    return Array.isArray(data.colors)
+      ? data.colors
+      : ColorManager.generateChartPalette(data.values.length);
+  }
+
+  static getStatusData(topics) {
+    const counts = {};
+    topics.forEach((topic) => {
+      const status = topic.status || 'Unknown';
+      counts[status] = (counts[status] || 0) + 1;
+    });
+
+    const labels = Object.keys(counts);
+    const colorMap = ColorManager.getStatusColors(labels);
+    return {
+      labels,
+      values: Object.values(counts),
+      colors: labels.map((label) => colorMap[label]),
+    };
+  }
+
+  /**
+   * The standard priorities always appear, in urgency order, followed by any
+   * custom ones alphabetically and then the topics with no priority, if any.
+   */
+  static getPriorityData(topics) {
+    const order = PriorityUtils.ORDER;
+    const counts = Object.fromEntries(order.map((priority) => [priority, 0]));
+
+    topics.forEach((topic) => {
+      const priority = topic.priority || PriorityUtils.NOT_SET;
+      counts[priority] = (counts[priority] || 0) + 1;
+    });
+
+    const custom = Object.keys(counts)
+      .filter(
+        (priority) =>
+          !order.includes(priority) && priority !== PriorityUtils.NOT_SET
+      )
+      .sort();
+    const labels = [...order, ...custom];
+    if (counts[PriorityUtils.NOT_SET]) labels.push(PriorityUtils.NOT_SET);
+
+    const colorMap = ColorManager.getPriorityColors(labels);
+    const colors = labels.map((label) => colorMap[label]);
+    return {
+      labels,
+      values: labels.map((priority) => counts[priority] || 0),
+      colors,
+      borders: colors.map((color) => this.darkenColor(color)),
+      seriesName: 'Topics',
+    };
+  }
+
+  static getTimelineData(topics) {
+    const months = this.groupByMonth(topics);
+    if (months.length === 0) return null;
+
+    months.sort((a, b) => new Date(a.date) - new Date(b.date));
+    return {
+      labels: months.map((month) => month.label),
+      values: months.map((month) => month.count),
+      colors: ColorManager.SERIES_COLORS.timeline.fill,
+      // Bars need the solid color; the fill is too faint for them
+      barColors: ColorManager.SERIES_COLORS.timeline.line,
+      borders: ColorManager.SERIES_COLORS.timeline.line,
+      seriesName: 'Topics Created',
+    };
+  }
+
+  /** Authors from busiest to least, with long names shortened on the axis */
+  static getAuthorData(topics) {
+    const counts = {};
+    topics.forEach((topic) => {
+      const author = topic.author || 'Unknown';
+      counts[author] = (counts[author] || 0) + 1;
+    });
+
+    const ranked = Object.entries(counts).sort(([, a], [, b]) => b - a);
+    if (ranked.length === 0) return null;
+
+    return {
+      labels: ranked.map(([author]) =>
+        author.length > 15 ? author.substring(0, 15) + '...' : author
+      ),
+      fullLabels: ranked.map(([author]) => author),
+      values: ranked.map(([, count]) => count),
+      colors: ColorManager.SERIES_COLORS.author.fill,
+      borders: ColorManager.SERIES_COLORS.author.border,
+      seriesName: 'Topics Created',
+    };
+  }
+
+  static getCommentData(topics) {
+    const ranges = {
+      'No Comments': 0,
+      '1-2 Comments': 0,
+      '3-5 Comments': 0,
+      '6-10 Comments': 0,
+      '10+ Comments': 0,
+    };
+
+    topics.forEach(({ commentsCount: count }) => {
+      if (count === 0) ranges['No Comments']++;
+      else if (count <= 2) ranges['1-2 Comments']++;
+      else if (count <= 5) ranges['3-5 Comments']++;
+      else if (count <= 10) ranges['6-10 Comments']++;
+      else ranges['10+ Comments']++;
+    });
+
+    const labels = Object.keys(ranges);
+    return {
+      labels,
+      values: Object.values(ranges),
+      // The ranges are ordered, so shade light to dark
+      colors: ColorManager.getSequentialColors(labels.length),
+    };
+  }
+
+  /**
+   * @param {Object[]} topics - Topics with a creationDate
+   * @returns {Array<{date: string, label: string, count: number}>} One per month
+   */
+  static groupByMonth(topics) {
+    const months = {};
+
+    topics.forEach((topic) => {
+      if (!topic.creationDate) return;
+
+      const date = new Date(topic.creationDate);
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
+        2,
+        '0'
+      )}`;
+
+      if (!months[key]) {
+        const label = date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+        });
+        months[key] = { date: key, label, count: 0 };
+      }
+      months[key].count++;
+    });
+
+    return Object.values(months);
+  }
+
+  static buildCircularConfig(type, definition, data, total) {
+    const unit = definition.tooltipUnit || '';
+    const chartData = {
+      labels: data.labels,
+      datasets: [
+        {
+          data: data.values,
+          backgroundColor: this.getPointColors(data),
+          borderWidth: 2,
+          borderColor: '#ffffff',
+        },
+      ],
+    };
+    if (data.fullLabels) chartData.fullLabels = data.fullLabels;
+
+    const config = {
+      type,
+      // Polar slices differ in length, so their counts stay in the legend
+      plugins: type === 'polarArea' ? [] : [this.sliceCountPlugin()],
+      data: chartData,
+      options: {
+        ...CHART_BASE_OPTIONS,
+        plugins: {
+          ...CHART_BASE_OPTIONS.plugins,
+          legend: this.buildCountLegend(),
+          tooltip: {
+            ...CHART_BASE_OPTIONS.plugins.tooltip,
+            callbacks: {
+              label: (context) => {
+                const percentage = ((context.raw / total) * 100).toFixed(1);
+                const label =
+                  data.fullLabels?.[context.dataIndex] ?? context.label;
+                return `${label}: ${context.raw}${unit} (${percentage}%)`;
+              },
+            },
+          },
+        },
+      },
+    };
+    if (type === 'polarArea') {
+      const scales = this.buildRadialScales();
+      // The slices would cover the ring numbers; the legend has the counts
+      scales.r.ticks.display = false;
+      config.options.scales = scales;
+    }
+    return config;
+  }
+
+  static buildRadialScales() {
+    return {
+      r: {
+        beginAtZero: true,
+        // No box behind the numbers, so they read in either theme
+        ticks: { precision: 0, showLabelBackdrop: false },
+      },
+    };
+  }
+
+  static buildRadarConfig(data) {
+    const points = this.getPointColors(data);
+    const chartData = {
+      labels: data.labels,
+      datasets: [
+        {
+          label: data.seriesName || 'Topics',
+          data: data.values,
+          backgroundColor: ColorManager.SERIES_COLORS.timeline.fill,
+          borderColor: ColorManager.SERIES_COLORS.timeline.line,
+          borderWidth: 2,
+          pointBackgroundColor: points,
+          pointBorderColor: points,
+          pointRadius: 4,
+        },
+      ],
+    };
+    const plugins = {
+      ...CHART_BASE_OPTIONS.plugins,
+      legend: { display: false },
+    };
+
+    if (data.fullLabels) {
+      chartData.fullLabels = data.fullLabels;
+      plugins.tooltip = this.buildFullNameTooltip(data);
+    }
+
+    return {
+      type: 'radar',
+      data: chartData,
+      options: {
+        ...CHART_BASE_OPTIONS,
+        scales: this.buildRadialScales(),
+        plugins,
+      },
+    };
+  }
+
+  /** A tooltip titled with the whole name, where the axis shortens it */
+  static buildFullNameTooltip(data) {
+    return {
+      ...CHART_BASE_OPTIONS.plugins.tooltip,
+      callbacks: {
+        title: (context) => data.fullLabels[context[0].dataIndex],
+      },
+    };
+  }
+
+  static buildBarConfig(data, horizontal) {
+    const chartData = {
+      labels: data.labels,
+      datasets: [
+        {
+          label: data.seriesName,
+          data: data.values,
+          backgroundColor: data.barColors ?? data.colors,
+          borderWidth: 1,
+          borderColor:
+            data.borders ??
+            data.colors.map((color) => this.darkenColor(color)),
+        },
+      ],
+    };
+    const plugins = {
+      ...CHART_BASE_OPTIONS.plugins,
+      legend: { display: false },
+    };
+
+    if (data.fullLabels) {
+      chartData.fullLabels = data.fullLabels;
+      plugins.tooltip = this.buildFullNameTooltip(data);
+    }
+
+    const countAxis = { beginAtZero: true, ticks: { stepSize: 1 } };
+    const options = {
+      ...CHART_BASE_OPTIONS,
+      scales: horizontal ? { x: countAxis } : { y: countAxis },
+      plugins,
+    };
+    if (horizontal) options.indexAxis = 'y';
+
+    return { type: 'bar', data: chartData, options };
+  }
+
+  static buildLineConfig(data, filled) {
+    return {
+      type: 'line',
+      data: {
+        labels: data.labels,
+        datasets: [
+          {
+            label: data.seriesName,
+            data: data.values,
+            borderColor: data.borders,
+            backgroundColor: data.colors,
+            fill: filled,
+            tension: 0.3,
+            pointBackgroundColor: data.borders,
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+          },
+        ],
+      },
+      options: {
+        ...CHART_BASE_OPTIONS,
+        scales: {
+          y: { beginAtZero: true, ticks: { stepSize: 1 } },
+          x: { grid: { display: false } },
+        },
+      },
+    };
+  }
+
+  /**
+   * Legend for the pie charts, with each entry's count so it can be matched to
+   * its slice without relying on color
+   * @returns {Object} Chart.js legend options
+   */
+  static buildCountLegend() {
+    const { legend } = CHART_BASE_OPTIONS.plugins;
+    return {
+      ...legend,
+      labels: {
+        ...legend.labels,
+        generateLabels: (chart) =>
+          Chart.overrides[chart.config.type].plugins.legend.labels
+            .generateLabels(chart)
+            .map((item) => ({
+              ...item,
+              text: `${item.text} (${chart.data.datasets[0].data[item.index]})`,
+            })),
+      },
+    };
+  }
+
+  /**
+   * Chart.js plugin that writes each slice's count on the slice. Slices too
+   * thin to hold a number are left to the legend and tooltip.
+   * @returns {Object} Chart.js plugin
+   */
+  static sliceCountPlugin() {
+    return {
+      id: 'sliceCount',
+      afterDatasetsDraw: (chart) => {
+        const { ctx } = chart;
+        const { data, backgroundColor } = chart.data.datasets[0];
+
+        ctx.save();
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        chart.getDatasetMeta(0).data.forEach((arc, index) => {
+          if (!chart.getDataVisibility(index) || arc.circumference < 0.25) {
+            return;
+          }
+          const { x, y } = arc.tooltipPosition();
+          ctx.fillStyle = ColorManager.isLightColor(backgroundColor[index])
+            ? '#111827'
+            : '#ffffff';
+          ctx.fillText(data[index], x, y);
+        });
+        ctx.restore();
+      },
+    };
+  }
+
+  /**
+   * @param {string} color - Three- or six-digit hex color
+   * @returns {string} The color 25% darker, for borders
+   */
+  static darkenColor(color) {
+    const hex = color.replace('#', '');
+    const pairs =
+      hex.length === 3
+        ? [...hex].map((digit) => digit + digit)
+        : [hex.slice(0, 2), hex.slice(2, 4), hex.slice(4, 6)];
+    const darkened = pairs.map((pair) =>
+      Math.max(0, Math.floor(parseInt(pair, 16) * 0.75))
+        .toString(16)
+        .padStart(2, '0')
+    );
+    return `#${darkened.join('')}`;
+  }
+}
+
+/**
+ * Remembers each chart's type and which charts are hidden. Only chart keys and
+ * type names are stored, never anything from a BCF file. Without storage, the
+ * choices last until the page is closed.
+ *
+ * Usage:
+ *   const { types, hidden } = ChartSettings.load();
+ *   ChartSettings.save(types, hidden);
+ */
+class ChartSettings {
+  static STORAGE_KEY = 'bcfsleuth_analytics';
+  static VERSION = 1;
+
+  /**
+   * @returns {{types: Object<string, string>, hidden: Set<string>}} The saved
+   *   choices, without anything the dashboard does not offer
+   */
+  static load() {
+    const stored = this.read();
+    const keys = AnalyticsCharts.getKeys();
+    const hidden = Array.isArray(stored.hidden) ? stored.hidden : [];
+    const types = keys
+      .map((key) => [key, stored.types?.[key]])
+      .filter(([key, type]) =>
+        AnalyticsCharts.getDefinition(key).types.includes(type)
+      );
+
+    return {
+      types: Object.fromEntries(types),
+      hidden: new Set(keys.filter((key) => hidden.includes(key))),
+    };
+  }
+
+  /** @returns {Object} The stored value, or an empty object if unusable */
+  static read() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(this.STORAGE_KEY));
+      return stored?.version === this.VERSION ? stored : {};
+    } catch (error) {
+      window.bcfApp?.debugLog('Chart settings not read:', error.message);
+      return {};
+    }
+  }
+
+  /**
+   * @param {Object<string, string>} types - Chosen type by chart key
+   * @param {Set<string>} hidden - Keys of the hidden charts
+   */
+  static save(types, hidden) {
+    const value = { version: this.VERSION, types, hidden: [...hidden] };
+    try {
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(value));
+    } catch (error) {
+      window.bcfApp?.debugLog('Chart settings not saved:', error.message);
+    }
+  }
+}
+
+window.AnalyticsCharts = AnalyticsCharts;
+window.ChartSettings = ChartSettings;

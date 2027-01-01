@@ -4,15 +4,6 @@
 const COMPACT_LIGHTBOX_QUERY =
   '(max-width: 768px), (orientation: landscape) and (max-height: 500px)';
 
-/** Column headings of the data table that each chart has for screen readers */
-const CHART_TABLE_HEADINGS = {
-  status: ['Status', 'Topics'],
-  priority: ['Priority', 'Topics'],
-  timeline: ['Month', 'Topics created'],
-  author: ['Author', 'Topics created'],
-  comments: ['Comments per topic', 'Topics'],
-};
-
 const LIGHTBOX_PNG_SUBTITLE_FONT = '15px Arial, sans-serif';
 
 // Filter name -> label in exports and the chart details
@@ -33,6 +24,9 @@ class AnalyticsDashboard {
     this.allData = []; // All BCF data for analysis
     this.filteredData = []; // Filtered data based on controls
     this.charts = {}; // Store chart instances
+    const saved = ChartSettings.load();
+    this.chartTypes = saved.types; // Types chosen in the dropdowns, by chart key
+    this.hiddenCharts = saved.hidden;
     this.filters = this.getEmptyFilters();
     this.isInitialized = false;
 
@@ -42,40 +36,6 @@ class AnalyticsDashboard {
         '❌ ColorManager not available - color consistency may be affected'
       );
     }
-
-    // Chart.js default configuration for all charts
-    this.chartDefaults = {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          position: 'bottom',
-          labels: {
-            padding: 15,
-            usePointStyle: true,
-            font: {
-              size: 12,
-            },
-          },
-        },
-        tooltip: {
-          backgroundColor: 'rgba(0, 0, 0, 0.8)',
-          titleColor: '#ffffff',
-          bodyColor: '#ffffff',
-          borderColor: '#e5e7eb',
-          borderWidth: 1,
-          cornerRadius: 6,
-          displayColors: true,
-          padding: 12,
-        },
-      },
-      animation: {
-        duration: 1000,
-        easing: 'easeInOutQuart',
-      },
-    };
-    // Color management now handled by ColorManager utility
-    // No need for local color palette storage
   }
 
   /**
@@ -95,6 +55,8 @@ class AnalyticsDashboard {
    */
   setupEventListeners() {
     this.bindThemeListeners();
+    this.setupChartTypeControls();
+    this.setupChartVisibilityControls();
 
     // Filter controls
     Object.keys(this.filters).forEach((name) => {
@@ -490,12 +452,7 @@ class AnalyticsDashboard {
       this.destroyExistingCharts();
       this.refreshChartTheme();
 
-      // Generate each chart type
-      this.generateStatusChart();
-      this.generatePriorityChart();
-      this.generateTimelineChart();
-      this.generateAuthorChart();
-      this.generateCommentsChart();
+      this.getVisibleChartKeys().forEach((key) => this.generateChart(key));
       this.addChartTables();
 
       // Add click handlers to all charts for lightbox functionality
@@ -542,12 +499,20 @@ class AnalyticsDashboard {
    * see, since a canvas has no readable content
    */
   addChartTables() {
-    Object.entries(this.charts).forEach(([chartKey, chart]) => {
-      const holder = document.createElement('div');
-      holder.className = 'visually-hidden chart-data-table';
-      holder.appendChild(this.buildChartTable(chartKey, chart));
-      chart.canvas.closest('.chart-container')?.appendChild(holder);
-    });
+    Object.keys(this.charts).forEach((key) => this.addChartTable(key));
+  }
+
+  /**
+   * @param {string} chartKey - Chart to add the screen reader table for, if drawn
+   */
+  addChartTable(chartKey) {
+    const chart = this.charts[chartKey];
+    if (!chart) return;
+
+    const holder = document.createElement('div');
+    holder.className = 'visually-hidden chart-data-table';
+    holder.appendChild(this.buildChartTable(chartKey, chart));
+    chart.canvas.closest('.chart-container')?.appendChild(holder);
   }
 
   /**
@@ -561,7 +526,7 @@ class AnalyticsDashboard {
 
   /**
    * Build a table of the labels and values a chart draws
-   * @param {string} chartKey - Key in CHART_TABLE_HEADINGS
+   * @param {string} chartKey - Key known to AnalyticsCharts
    * @param {Chart} chart - Chart.js instance to read
    * @returns {HTMLTableElement} - Table built with textContent only
    */
@@ -571,7 +536,7 @@ class AnalyticsDashboard {
     table.createCaption().textContent = `${this.getChartTitle(chartKey)} data`;
 
     const headingRow = table.createTHead().insertRow();
-    CHART_TABLE_HEADINGS[chartKey].forEach((heading) => {
+    AnalyticsCharts.getDefinition(chartKey).tableHeadings.forEach((heading) => {
       headingRow.appendChild(this.createHeaderCell(heading, 'col'));
     });
 
@@ -644,7 +609,11 @@ class AnalyticsDashboard {
       const scale = chart.options.scales[axis];
       scale.ticks.color = text;
       scale.grid.color = grid;
-      scale.border.color = grid;
+      if (scale.border) scale.border.color = grid;
+      if (axis === 'r') {
+        scale.angleLines.color = grid;
+        scale.pointLabels.color = text;
+      }
     });
     chart.stop();
     chart.update('none');
@@ -665,502 +634,221 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Generate Status Distribution Donut Chart
-   * Shows breakdown of topic statuses
+   * Fill each card's "Chart type" dropdown and redraw on a change
    */
-  generateStatusChart() {
-    const canvas = document.getElementById('status-chart');
-    if (!canvas) return;
+  setupChartTypeControls() {
+    AnalyticsCharts.getKeys().forEach((key) => {
+      const select = document.getElementById(`${key}-chart-type`);
+      if (!select) return;
 
-    const ctx = canvas.getContext('2d');
-
-    // Calculate status distribution
-    const statusCounts = {};
-    this.filteredData.forEach((topic) => {
-      const status = topic.status || 'Unknown';
-      statusCounts[status] = (statusCounts[status] || 0) + 1;
-    });
-
-    // Prepare chart data
-    const labels = Object.keys(statusCounts);
-    const data = Object.values(statusCounts);
-
-    // Use ColorManager for consistent status colors
-    const statusColorMap = ColorManager.getStatusColors(labels);
-    const backgroundColors = labels.map((label) => statusColorMap[label]);
-
-
-    this.charts.status = new Chart(ctx, {
-      type: 'doughnut',
-      plugins: [this.sliceCountPlugin()],
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            data: data,
-            backgroundColor: backgroundColors,
-            borderWidth: 2,
-            borderColor: '#ffffff',
-          },
-        ],
-      },
-      options: {
-        ...this.chartDefaults,
-        plugins: {
-          ...this.chartDefaults.plugins,
-          legend: this.buildPieLegend(),
-          title: {
-            display: false,
-          },
-          tooltip: {
-            ...this.chartDefaults.plugins.tooltip,
-            callbacks: {
-              label: (context) => {
-                const percentage = (
-                  (context.raw / this.filteredData.length) *
-                  100
-                ).toFixed(1);
-                return `${context.label}: ${context.raw} (${percentage}%)`;
-              },
-            },
-          },
-        },
-      },
-    });
-  }
-
-  /**
-   * Legend for the pie charts, with each entry's count so it can be matched to
-   * its slice without relying on color
-   * @returns {Object} - Chart.js legend options
-   */
-  buildPieLegend() {
-    const legend = this.chartDefaults.plugins.legend;
-    return {
-      ...legend,
-      labels: {
-        ...legend.labels,
-        generateLabels: (chart) =>
-          Chart.overrides[chart.config.type].plugins.legend.labels
-            .generateLabels(chart)
-            .map((item) => ({
-              ...item,
-              text: `${item.text} (${chart.data.datasets[0].data[item.index]})`,
-            })),
-      },
-    };
-  }
-
-  /**
-   * Chart.js plugin that writes each slice's count on the slice. Slices too
-   * thin to hold a number are left to the legend and tooltip.
-   * @returns {Object} - Chart.js plugin
-   */
-  sliceCountPlugin() {
-    return {
-      id: 'sliceCount',
-      afterDatasetsDraw: (chart) => {
-        const { ctx } = chart;
-        const { data, backgroundColor } = chart.data.datasets[0];
-
-        ctx.save();
-        ctx.font = 'bold 13px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        chart.getDatasetMeta(0).data.forEach((arc, index) => {
-          if (!chart.getDataVisibility(index) || arc.circumference < 0.25) {
-            return;
-          }
-          const { x, y } = arc.tooltipPosition();
-          ctx.fillStyle = ColorManager.isLightColor(backgroundColor[index])
-            ? '#111827'
-            : '#ffffff';
-          ctx.fillText(data[index], x, y);
-        });
-        ctx.restore();
-      },
-    };
-  }
-
-  /**
-   * Generate Priority Distribution Bar Chart
-   * Shows breakdown of topic priorities
-   */
-  generatePriorityChart() {
-    const canvas = document.getElementById('priority-chart');
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    const { labels, data } = this.getPriorityDistribution();
-
-    this.charts.priority = new Chart(
-      ctx,
-      this.buildPriorityChartConfig(labels, data)
-    );
-  }
-
-  /**
-   * Count topics per priority. The standard priorities always appear, in
-   * urgency order, followed by any custom ones alphabetically and then the
-   * topics with no priority, if there are any.
-   * @returns {{labels: string[], data: number[]}}
-   */
-  getPriorityDistribution() {
-    const priorityOrder = PriorityUtils.ORDER;
-    const priorityCounts = Object.fromEntries(
-      priorityOrder.map((priority) => [priority, 0])
-    );
-
-    this.filteredData.forEach((topic) => {
-      const priority = topic.priority || PriorityUtils.NOT_SET;
-      if (priorityCounts.hasOwnProperty(priority)) {
-        priorityCounts[priority]++;
-      } else {
-        priorityCounts[priority] = 1;
-      }
-    });
-
-    const customPriorities = Object.keys(priorityCounts)
-      .filter(
-        (priority) =>
-          !priorityOrder.includes(priority) &&
-          priority !== PriorityUtils.NOT_SET
-      )
-      .sort();
-    const labels = [...priorityOrder, ...customPriorities];
-    if (priorityCounts[PriorityUtils.NOT_SET]) {
-      labels.push(PriorityUtils.NOT_SET);
-    }
-
-    return {
-      labels,
-      data: labels.map((priority) => priorityCounts[priority] || 0),
-    };
-  }
-
-  /**
-   * Chart.js configuration for the priority bar chart
-   * @param {string[]} labels - Priority names
-   * @param {number[]} data - Topic count per priority
-   * @returns {Object}
-   */
-  buildPriorityChartConfig(labels, data) {
-    const priorityColorMap = ColorManager.getPriorityColors(labels);
-    const backgroundColors = labels.map((label) => priorityColorMap[label]);
-
-    return {
-      type: 'bar',
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            label: 'Topics',
-            data: data,
-            backgroundColor: backgroundColors,
-            borderWidth: 1,
-            borderColor: backgroundColors.map((color) =>
-              this.darkenColor(color)
-            ),
-          },
-        ],
-      },
-      options: {
-        ...this.chartDefaults,
-        scales: {
-          y: {
-            beginAtZero: true,
-            ticks: {
-              stepSize: 1,
-            },
-          },
-        },
-        plugins: {
-          ...this.chartDefaults.plugins,
-          legend: {
-            display: false,
-          },
-        },
-      },
-    };
-  }
-
-  /**
-   * Generate Timeline Chart
-   * Shows topic creation over time
-   */
-  generateTimelineChart() {
-    const canvas = document.getElementById('timeline-chart');
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-
-    // Group topics by creation date (by month for better readability)
-    const timelineData = this.groupTopicsByMonth();
-
-    if (timelineData.length === 0) {
-      this.showChartError(canvas, 'No date information available for timeline');
-      return;
-    }
-
-    // Sort by date
-    timelineData.sort((a, b) => new Date(a.date) - new Date(b.date));
-
-    const labels = timelineData.map((item) => item.label);
-    const data = timelineData.map((item) => item.count);
-
-    this.charts.timeline = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            label: 'Topics Created',
-            data: data,
-            borderColor: ColorManager.SERIES_COLORS.timeline.line,
-            backgroundColor: ColorManager.SERIES_COLORS.timeline.fill,
-            fill: true,
-            tension: 0.3,
-            pointBackgroundColor: ColorManager.SERIES_COLORS.timeline.line,
-            pointBorderColor: '#ffffff',
-            pointBorderWidth: 2,
-            pointRadius: 4,
-          },
-        ],
-      },
-      options: {
-        ...this.chartDefaults,
-        scales: {
-          y: {
-            beginAtZero: true,
-            ticks: {
-              stepSize: 1,
-            },
-          },
-          x: {
-            grid: {
-              display: false,
-            },
-          },
-        },
-      },
-    });
-  }
-
-  /**
-   * Generate Author Activity Chart
-   * Shows topics created by each author
-   */
-  generateAuthorChart() {
-    const canvas = document.getElementById('author-chart');
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-
-    // Calculate author activity (limit to top 10 for readability)
-    const authorCounts = {};
-    this.filteredData.forEach((topic) => {
-      const author = topic.author || 'Unknown';
-      authorCounts[author] = (authorCounts[author] || 0) + 1;
-    });
-
-    // Sort and take top 10
-    const sortedAuthors = Object.entries(authorCounts)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 10);
-
-    if (sortedAuthors.length === 0) {
-      this.showChartError(canvas, 'No author information available');
-      return;
-    }
-
-    const labels = sortedAuthors.map(([author]) =>
-      author.length > 15 ? author.substring(0, 15) + '...' : author
-    );
-    const data = sortedAuthors.map(([, count]) => count);
-
-    this.charts.author = new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: labels,
-        fullLabels: sortedAuthors.map(([author]) => author),
-        datasets: [
-          {
-            label: 'Topics Created',
-            data: data,
-            backgroundColor: ColorManager.SERIES_COLORS.author.fill,
-            borderWidth: 1,
-            borderColor: ColorManager.SERIES_COLORS.author.border,
-          },
-        ],
-      },
-      options: {
-        ...this.chartDefaults,
-        indexAxis: 'y',
-        scales: {
-          x: {
-            beginAtZero: true,
-            ticks: {
-              stepSize: 1,
-            },
-          },
-        },
-        plugins: {
-          ...this.chartDefaults.plugins,
-          legend: {
-            display: false,
-          },
-          tooltip: {
-            ...this.chartDefaults.plugins.tooltip,
-            callbacks: {
-              title: (context) => {
-                // Show full author name in tooltip
-                const shortName = context[0].label;
-                const fullName = sortedAuthors[context[0].dataIndex][0];
-                return fullName;
-              },
-            },
-          },
-        },
-      },
-    });
-  }
-
-  /**
-   * Generate Comments Analysis Chart
-   * Shows distribution of comment counts per topic
-   */
-  generateCommentsChart() {
-    const canvas = document.getElementById('comments-chart');
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-
-    // Group topics by comment count ranges
-    const commentRanges = {
-      'No Comments': 0,
-      '1-2 Comments': 0,
-      '3-5 Comments': 0,
-      '6-10 Comments': 0,
-      '10+ Comments': 0,
-    };
-
-    this.filteredData.forEach((topic) => {
-      const count = topic.commentsCount;
-      if (count === 0) {
-        commentRanges['No Comments']++;
-      } else if (count <= 2) {
-        commentRanges['1-2 Comments']++;
-      } else if (count <= 5) {
-        commentRanges['3-5 Comments']++;
-      } else if (count <= 10) {
-        commentRanges['6-10 Comments']++;
-      } else {
-        commentRanges['10+ Comments']++;
-      }
-    });
-
-    const labels = Object.keys(commentRanges);
-    const data = Object.values(commentRanges);
-    // The ranges are ordered, so shade light to dark
-    const backgroundColors = ColorManager.getSequentialColors(labels.length);
-
-    this.charts.comments = new Chart(ctx, {
-      type: 'pie',
-      plugins: [this.sliceCountPlugin()],
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            data: data,
-            backgroundColor: backgroundColors,
-            borderWidth: 2,
-            borderColor: '#ffffff',
-          },
-        ],
-      },
-      options: {
-        ...this.chartDefaults,
-        plugins: {
-          ...this.chartDefaults.plugins,
-          legend: this.buildPieLegend(),
-          tooltip: {
-            ...this.chartDefaults.plugins.tooltip,
-            callbacks: {
-              label: (context) => {
-                const percentage = (
-                  (context.raw / this.filteredData.length) *
-                  100
-                ).toFixed(1);
-                return `${context.label}: ${context.raw} topics (${percentage}%)`;
-              },
-            },
-          },
-        },
-      },
-    });
-  }
-
-  /**
-   * Group topics by month for timeline chart
-   * @returns {Array} Array of {date, label, count} objects
-   */
-  groupTopicsByMonth() {
-    const monthlyData = {};
-
-    this.filteredData.forEach((topic) => {
-      if (!topic.creationDate) return;
-
-      const date = new Date(topic.creationDate);
-      const monthKey = `${date.getFullYear()}-${String(
-        date.getMonth() + 1
-      ).padStart(2, '0')}`;
-      const monthLabel = date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
+      AnalyticsCharts.getDefinition(key).types.forEach((type) => {
+        select.add(new Option(AnalyticsCharts.getTypeOption(type), type));
       });
-
-      if (!monthlyData[monthKey]) {
-        monthlyData[monthKey] = {
-          date: monthKey,
-          label: monthLabel,
-          count: 0,
-        };
-      }
-
-      monthlyData[monthKey].count++;
+      select.value = this.getChartType(key);
+      select.addEventListener('change', () => {
+        this.chartTypes[key] = select.value;
+        this.saveChartSettings();
+        this.redrawChart(key);
+      });
     });
-
-    return Object.values(monthlyData);
   }
 
   /**
-   * Darken a color for borders - ENHANCED with better color calculation
-   * @param {string} color - Hex color
-   * @returns {string} - Darkened hex color
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   * @returns {string} The chosen type, or the chart's default
    */
-  darkenColor(color) {
-    // Handle both 3 and 6 character hex codes
-    const hex = color.replace('#', '');
-    let r, g, b;
+  getChartType(chartKey) {
+    return (
+      this.chartTypes[chartKey] ||
+      AnalyticsCharts.getDefinition(chartKey).defaultType
+    );
+  }
 
-    if (hex.length === 3) {
-      r = parseInt(hex[0] + hex[0], 16);
-      g = parseInt(hex[1] + hex[1], 16);
-      b = parseInt(hex[2] + hex[2], 16);
-    } else {
-      r = parseInt(hex.slice(0, 2), 16);
-      g = parseInt(hex.slice(2, 4), 16);
-      b = parseInt(hex.slice(4, 6), 16);
+  /**
+   * Draw one chart again, leaving the others and the keyboard focus alone
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   */
+  redrawChart(chartKey) {
+    if (!this.filteredData.length || this.hiddenCharts.has(chartKey)) return;
+
+    const card = this.getChartCard(chartKey);
+    if (!card) return;
+
+    this.removeChart(chartKey);
+    this.generateChart(chartKey);
+    this.addChartTable(chartKey);
+    this.addChartClickHandlers();
+  }
+
+  /**
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   * @returns {HTMLElement|null} The card the chart is drawn in
+   */
+  getChartCard(chartKey) {
+    const canvas = document.getElementById(`${chartKey}-chart`);
+    return canvas?.closest('.chart-container') ?? null;
+  }
+
+  /**
+   * Take a chart off its card, with its data table and any message
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   */
+  removeChart(chartKey) {
+    this.charts[chartKey]?.destroy();
+    delete this.charts[chartKey];
+
+    const card = this.getChartCard(chartKey);
+    if (!card) return;
+    card.querySelector('.chart-data-table')?.remove();
+    card.querySelector('.chart-error')?.remove();
+    card.querySelector('canvas').style.display = '';
+  }
+
+  /** @returns {string[]} Keys of the charts not hidden, in dashboard order */
+  getVisibleChartKeys() {
+    return AnalyticsCharts.getKeys().filter(
+      (key) => !this.hiddenCharts.has(key)
+    );
+  }
+
+  /**
+   * @returns {Array<[string, Chart]>} The charts on screen in dashboard order,
+   *   which redrawing one does not change
+   */
+  getDrawnCharts() {
+    return AnalyticsCharts.getKeys()
+      .filter((key) => this.charts[key])
+      .map((key) => [key, this.charts[key]]);
+  }
+
+  /**
+   * Handle each card's "Hide" button and the "Show" buttons of the hidden
+   * charts with one listener on the grid
+   */
+  setupChartVisibilityControls() {
+    document
+      .getElementById('analytics-charts-grid')
+      ?.addEventListener('click', (event) => {
+        const button = event.target.closest(
+          '[data-hide-chart], [data-show-chart]'
+        );
+        if (!button) return;
+
+        const { hideChart, showChart } = button.dataset;
+        if (hideChart) this.hideChart(hideChart);
+        else this.showChart(showChart);
+      });
+    document
+      .getElementById('reset-charts-btn')
+      ?.addEventListener('click', () => this.resetCharts());
+    this.updateChartVisibility();
+  }
+
+  /**
+   * Hide a chart and move focus to the button that brings it back
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   */
+  hideChart(chartKey) {
+    this.hiddenCharts.add(chartKey);
+    this.saveChartSettings();
+    this.removeChart(chartKey);
+    this.updateChartVisibility();
+    this.addChartClickHandlers();
+    document.querySelector(`[data-show-chart="${chartKey}"]`)?.focus();
+  }
+
+  /**
+   * Bring a hidden chart back and move focus to its type dropdown
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   */
+  showChart(chartKey) {
+    this.hiddenCharts.delete(chartKey);
+    this.saveChartSettings();
+    this.updateChartVisibility();
+    this.redrawChart(chartKey);
+    document.getElementById(`${chartKey}-chart-type`)?.focus();
+  }
+
+  /** Remember the chosen types and hidden charts for the next visit */
+  saveChartSettings() {
+    ChartSettings.save(this.chartTypes, this.hiddenCharts);
+  }
+
+  /**
+   * Put every chart back to its default type and show them all
+   */
+  resetCharts() {
+    this.chartTypes = {};
+    this.hiddenCharts.clear();
+    this.saveChartSettings();
+
+    AnalyticsCharts.getKeys().forEach((key) => {
+      const select = document.getElementById(`${key}-chart-type`);
+      if (select) select.value = this.getChartType(key);
+    });
+    this.updateChartVisibility();
+    if (this.filteredData.length) this.generateAllCharts();
+  }
+
+  /**
+   * Show or hide the cards to match, and list the hidden charts
+   */
+  updateChartVisibility() {
+    const keys = AnalyticsCharts.getKeys();
+    keys.forEach((key) => {
+      const card = this.getChartCard(key);
+      if (card) card.hidden = this.hiddenCharts.has(key);
+    });
+
+    const row = document.getElementById('hidden-charts');
+    if (!row) return;
+    const hidden = keys.filter((key) => this.hiddenCharts.has(key));
+    row.hidden = hidden.length === 0;
+    document.getElementById('all-charts-hidden').hidden =
+      hidden.length < keys.length;
+    document
+      .getElementById('hidden-charts-list')
+      .replaceChildren(...hidden.map((key) => this.createShowButton(key)));
+  }
+
+  /**
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   * @returns {HTMLButtonElement} Button that brings the chart back
+   */
+  createShowButton(chartKey) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-secondary btn-sm';
+    button.dataset.showChart = chartKey;
+
+    const { title } = AnalyticsCharts.getDefinition(chartKey);
+    const suffix = document.createElement('span');
+    suffix.className = 'visually-hidden';
+    suffix.textContent = ' chart';
+    button.append(`Show ${title}`, suffix);
+    return button;
+  }
+
+  /**
+   * Draw one chart, or say in its card why there is nothing to draw
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   */
+  generateChart(chartKey) {
+    const canvas = document.getElementById(`${chartKey}-chart`);
+    if (!canvas) return;
+
+    const config = AnalyticsCharts.buildConfig(
+      chartKey,
+      this.filteredData,
+      this.getChartType(chartKey)
+    );
+    if (!config) {
+      const { emptyMessage } = AnalyticsCharts.getDefinition(chartKey);
+      this.showChartError(canvas, emptyMessage);
+      return;
     }
 
-    // Darken by 25% (more subtle than the original 32 reduction)
-    r = Math.max(0, Math.floor(r * 0.75));
-    g = Math.max(0, Math.floor(g * 0.75));
-    b = Math.max(0, Math.floor(b * 0.75));
-
-    return `#${r.toString(16).padStart(2, '0')}${g
-      .toString(16)
-      .padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+    this.charts[chartKey] = new Chart(canvas.getContext('2d'), config);
   }
 
   /**
@@ -1267,7 +955,7 @@ class AnalyticsDashboard {
    * Export each chart on screen as its own PNG file
    */
   exportChartsIndividually() {
-    const charts = Object.entries(this.charts);
+    const charts = this.getDrawnCharts();
     if (charts.length === 0) {
       this.app.showUserFeedback('No charts available to export', 'warning');
       return;
@@ -1302,8 +990,23 @@ class AnalyticsDashboard {
    * @returns {string} PNG data URL
    */
   renderChartCardPNG(chart) {
-    const scale = 2; // keeps text sharp when the image is enlarged
     const card = chart.canvas.closest('.chart-container');
+    // The controls are not part of the picture, nor is the room they take
+    card.classList.add('exporting');
+    try {
+      return this.drawChartCard(chart, card);
+    } finally {
+      card.classList.remove('exporting');
+    }
+  }
+
+  /**
+   * @param {Chart} chart - Chart to copy
+   * @param {HTMLElement} card - Its card
+   * @returns {string} PNG data URL
+   */
+  drawChartCard(chart, card) {
+    const scale = 2; // keeps text sharp when the image is enlarged
     const origin = card.getBoundingClientRect();
 
     const canvas = document.createElement('canvas');
@@ -1401,7 +1104,7 @@ class AnalyticsDashboard {
     }
 
     try {
-      const charts = Object.entries(this.charts);
+      const charts = this.getDrawnCharts();
       if (charts.length === 0) {
         this.app.showUserFeedback('No charts available to export', 'warning');
         return;
@@ -1620,16 +1323,9 @@ class AnalyticsDashboard {
    * @returns {string} - Formatted title
    */
   getChartTitle(chartKey) {
-    const titles = {
-      status: 'Status Distribution',
-      priority: 'Priority Distribution',
-      timeline: 'Topic Creation Timeline',
-      author: 'Author Activity',
-      comments: 'Comments Analysis',
-    };
-
     return (
-      titles[chartKey] || chartKey.charAt(0).toUpperCase() + chartKey.slice(1)
+      AnalyticsCharts.getDefinition(chartKey)?.title ||
+      chartKey.charAt(0).toUpperCase() + chartKey.slice(1)
     );
   }
 
@@ -2868,8 +2564,8 @@ class AnalyticsDashboard {
    */
   addChartClickHandlers() {
 
-    // Define the chart order for navigation
-    this.chartOrder = ['status', 'priority', 'timeline', 'author', 'comments'];
+    // The lightbox steps through the charts on screen
+    this.chartOrder = this.getDrawnCharts().map(([key]) => key);
     this.currentChartIndex = 0;
     this.currentZoom = 1;
     this.minZoom = 0.5;
@@ -2877,11 +2573,16 @@ class AnalyticsDashboard {
     this.zoomStep = 0.2;
 
     // Add click event listeners to each chart canvas
-    this.chartOrder.forEach((chartKey, index) => {
+    AnalyticsCharts.getKeys().forEach((chartKey) => {
       const chart = this.charts[chartKey];
       if (chart && chart.canvas) {
-        this.bindChartOpener(chart.canvas, chartKey, index);
+        this.bindChartOpener(chart.canvas, chartKey);
       }
+      // Only a card with a chart to show looks and acts clickable
+      document
+        .getElementById(`${chartKey}-chart`)
+        ?.closest('.chart-container')
+        ?.classList.toggle('chart-clickable', Boolean(chart?.canvas));
     });
 
     // Set up keyboard navigation (similar to Image Viewer)
@@ -2889,13 +2590,12 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Make a chart canvas open the lightbox by click, Enter or Space. The
-   * canvases outlive their charts, so each one is bound only once.
+   * Open the lightbox by a click anywhere on the chart's card, or by Enter or
+   * Space on its canvas. The cards outlive their charts, so each is bound once.
    * @param {HTMLCanvasElement} canvas - Chart canvas
-   * @param {string} chartKey - Key in chartOrder, used in the button name
-   * @param {number} index - Position in chartOrder
+   * @param {string} chartKey - Key known to AnalyticsCharts
    */
-  bindChartOpener(canvas, chartKey, index) {
+  bindChartOpener(canvas, chartKey) {
     canvas.style.cursor = 'pointer';
     canvas.title = 'Click to expand chart';
     canvas.setAttribute('role', 'button');
@@ -2905,15 +2605,21 @@ class AnalyticsDashboard {
     if (canvas.dataset.lightboxBound) return;
     canvas.dataset.lightboxBound = 'true';
 
-    canvas.addEventListener('click', (event) => {
-      event.stopPropagation();
-      this.openChartLightbox(index);
+    // Looked up on each use, because hiding a chart moves the others
+    const open = () =>
+      this.openChartLightbox(this.chartOrder.indexOf(chartKey));
+    const card = canvas.closest('.chart-container');
+    card.addEventListener('click', (event) => {
+      // Controls on the card do their own job
+      const controls = '.chart-controls, button, select, input, label, a';
+      if (event.target.closest(controls)) return;
+      if (card.classList.contains('chart-clickable')) open();
     });
     canvas.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       // Stops page scroll, and a click on the button that receives focus
       event.preventDefault();
-      this.openChartLightbox(index);
+      open();
     });
   }
 
@@ -3294,6 +3000,9 @@ class AnalyticsDashboard {
         ...scale,
         ticks: { ...scale.ticks, font: { size: fontSize } },
       };
+      if (axisId === 'r') {
+        scales[axisId].pointLabels = { font: { size: fontSize } };
+      }
     });
     return scales;
   }
@@ -3423,10 +3132,10 @@ class AnalyticsDashboard {
 
     // Calculate zoom to fit
     const containerRect = container.getBoundingClientRect();
-    const canvasRect = lightboxCanvas.getBoundingClientRect();
 
-    const scaleX = (containerRect.width * 0.9) / canvasRect.width;
-    const scaleY = (containerRect.height * 0.9) / canvasRect.height;
+    // offsetWidth/Height ignore the current zoom transform
+    const scaleX = (containerRect.width * 0.9) / lightboxCanvas.offsetWidth;
+    const scaleY = (containerRect.height * 0.9) / lightboxCanvas.offsetHeight;
     const scale = Math.min(scaleX, scaleY, 1); // Don't zoom beyond 100%
 
     this.currentZoom = scale;
@@ -3637,15 +3346,7 @@ class AnalyticsDashboard {
    * @returns {string} - User-friendly chart type description
    */
   getChartTypeDescription(chartKey) {
-    const chartTypeMap = {
-      status: 'Doughnut Chart',
-      priority: 'Bar Chart',
-      timeline: 'Line Chart',
-      author: 'Horizontal Bar Chart',
-      comments: 'Pie Chart',
-    };
-
-    return chartTypeMap[chartKey] || 'Chart';
+    return AnalyticsCharts.getTypeName(this.getChartType(chartKey));
   }
 
   /**

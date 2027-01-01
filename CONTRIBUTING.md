@@ -39,6 +39,7 @@ BCFSleuth/
 │   ├── bcf-parser.js       # BCF file processing
 │   ├── advanced-preview.js # Data preview and filtering
 │   ├── image-viewer.js     # Image management
+│   ├── analytics-charts.js    # Chart types and saved chart settings
 │   ├── analytics-dashboard.js # Charts and analytics
 │   ├── configuration.js    # Settings and templates
 │   ├── csv-exporter.js     # CSV export functionality

@@ -4231,8 +4231,12 @@ canvas[role='button']:focus-visible,
   transition: all 0.2s ease-in-out;
 }
 
-/* The Custom Report Builder is also a .chart-container but has no click action */
-.chart-container:not(#custom-report-container):hover {
+/* Only cards that open the lightbox react to the pointer */
+.chart-container.chart-clickable {
+  cursor: pointer;
+}
+
+.chart-container.chart-clickable:hover {
   box-shadow: var(--shadow-lg);
   transform: translateY(-2px);
 }
@@ -4258,6 +4262,58 @@ canvas[role='button']:focus-visible,
 .chart-header p {
   color: var(--text-muted);
   font-size: 0.875rem;
+  margin: 0;
+}
+
+.chart-header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.chart-type-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.chart-container.exporting .chart-controls {
+  display: none;
+}
+
+.hidden-charts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.hidden-charts[hidden] {
+  display: none;
+}
+
+.hidden-charts-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.hidden-charts p {
+  flex-basis: 100%;
   margin: 0;
 }
 
@@ -4698,7 +4754,7 @@ canvas[role='button']:focus-visible,
 .chart-container::after {
   content: '🔍 Click to expand';
   position: absolute;
-  top: var(--space-sm);
+  bottom: var(--space-sm);
   right: var(--space-sm);
   background: rgba(37, 99, 235, 0.9);
   color: white;
@@ -4712,7 +4768,7 @@ canvas[role='button']:focus-visible,
   z-index: 5;
 }
 
-.chart-container:not(#custom-report-container):hover::after {
+.chart-container.chart-clickable:hover::after {
   opacity: 1;
 }
 
