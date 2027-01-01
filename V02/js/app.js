@@ -186,11 +186,19 @@ class BCFSleuthApp {
   }
 
   /**
-   * Attaches click handlers for the CSV and Excel export buttons.
+   * Attaches click handlers for the CSV, Excel and Markdown export buttons.
    */
   setupExportButtonListeners() {
     const exportCsvBtn = document.getElementById('export-csv');
     const exportExcelBtn = document.getElementById('export-excel');
+
+    // Like CSV and Excel: every loaded topic and only the checked fields
+    document
+      .getElementById('export-markdown')
+      ?.addEventListener('click', () => {
+        const rows = this.simplePreview.buildRows(this.parsedData);
+        TopicMarkdown.download(this, rows, this.getSelectedFieldNames());
+      });
 
     if (exportCsvBtn) {
       exportCsvBtn.addEventListener('click', this.exportCSV.bind(this));
@@ -329,6 +337,11 @@ class BCFSleuthApp {
     if (excelButton) {
       excelButton.disabled = !hasFields || this.parsedData.length === 0;
     }
+    const markdownButton = document.getElementById('export-markdown');
+    if (markdownButton) {
+      markdownButton.disabled =
+        !hasFields || !this.parsedData.some((data) => data.topics.length);
+    }
 
     this.updateExportHelp(hasFields);
   }
@@ -349,7 +362,7 @@ class BCFSleuthApp {
       helpElement.textContent = 'Select at least one field to enable export.';
     } else {
       helpElement.textContent =
-        'Exports include every topic in the loaded files with the checked fields. Preview filters and search do not apply.';
+        'Exports include every topic in the loaded files, with the checked fields. Preview filters and search do not apply.';
     }
   }
 
@@ -1556,7 +1569,7 @@ class BCFSleuthApp {
       const csvData = CSVExporter.export(this.parsedData, selectedFields);
 
       // Generate filename using template system
-      const filename = this.generateExportFilename('csv');
+      const filename = this.generateExportFilename('csv', 'Advanced');
 
       this.downloadFile(csvData, filename, 'text/csv');
 
@@ -1582,7 +1595,7 @@ class BCFSleuthApp {
       const excelBuffer = ExcelExporter.export(this.parsedData, selectedFields);
 
       // Generate filename using template system
-      const filename = this.generateExportFilename('xlsx');
+      const filename = this.generateExportFilename('xlsx', 'Advanced');
 
       this.downloadExcelFile(excelBuffer, filename);
 
@@ -1715,7 +1728,7 @@ class BCFSleuthApp {
     return HtmlUtils.escape(text);
   }
 
-  generateExportFilename(extension) {
+  generateExportFilename(extension, view) {
     // Get current template filename or use default
     let template = '{project_name}_BCF_Export_{date}';
 
@@ -1744,6 +1757,9 @@ class BCFSleuthApp {
       .replace(/{date}/g, date)
       .replace(/{time}/g, time)
       .replace(/{template_name}/g, 'Export');
+
+    // Preview exports say which tab they came from
+    if (view) filename += `_${view}`;
 
     // Add extension
     filename += `.${extension}`;

@@ -1028,6 +1028,12 @@ th[aria-sort] .sort-indicator {
   gap: var(--space-sm);
 }
 
+/* Three export buttons do not fit on one line on phones */
+.simple-export-buttons {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 /* The max height is set by SimplePreview to show about five rows */
 .simple-table-wrapper {
   overflow-y: auto;

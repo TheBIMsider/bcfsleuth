@@ -937,6 +937,11 @@ class ImageViewer {
 
   /** Date as shown on the cards, in the lightbox and details, and in reports */
   formatDisplayDate(dateString) {
+    return ImageViewer.formatDisplayDate(dateString);
+  }
+
+  /** Same as the instance method, for reports built outside the viewer */
+  static formatDisplayDate(dateString) {
     return DateUtils.formatDate(dateString, {
       style: 'local',
       emptyValue: 'Unknown Date',
@@ -1461,6 +1466,11 @@ class ImageViewer {
    *   version has no due date field
    */
   getDueText(image) {
+    return ImageViewer.getDueText(image);
+  }
+
+  /** Same as the instance method, for reports built outside the viewer */
+  static getDueText(image) {
     if (image.dueDate) return image.dueDate;
     return image.bcfVersion === '2.0' ? '' : PriorityUtils.NOT_SET;
   }
@@ -1876,6 +1886,10 @@ class ImageViewer {
     try {
       const topics = this.getMarkdownTopics();
       const content = MarkdownReport.build({
+        note:
+          'Images are not included in this file. To get them, use ' +
+          '"Download as ZIP" with the same filters and sort order. The image ' +
+          'names listed below match a ZIP downloaded on the same day.',
         header: this.getMarkdownHeader(topics.length),
         filters: this.getActiveFilters(),
         topics,
@@ -1906,37 +1920,11 @@ class ImageViewer {
     this.filteredImages.forEach((image, index) => {
       // The same GUID can appear in two loaded files
       const key = JSON.stringify([image.sourceFile, image.topicGuid]);
-      if (!topics.has(key)) topics.set(key, this.toMarkdownTopic(image));
+      if (!topics.has(key)) topics.set(key, TopicMarkdown.fromData(image));
       topics.get(key).imageNames.push(names[index]);
     });
 
     return [...topics.values()];
-  }
-
-  /**
-   * @param {Object} image - Any image of the topic
-   * @returns {Object} - The topic, with no image names yet
-   */
-  toMarkdownTopic(image) {
-    return {
-      title: image.title || 'Untitled',
-      fields: this.getReportFields(image)
-        .filter(({ label }) => label !== 'Description:')
-        .map(({ label, value }) =>
-          label === 'Due:' && image.isOverdue
-            ? { label: 'Due', value, bold: true, note: 'overdue' }
-            : { label: label.slice(0, -1), value }
-        ),
-      description: image.description,
-      comments: DateUtils.sortCommentsByDate([...image.comments]).map(
-        (comment) => ({
-          author: comment.author || 'Unknown',
-          date: this.formatDisplayDate(comment.date),
-          text: String(comment.comment || ''),
-        })
-      ),
-      imageNames: [],
-    };
   }
 
   /**
@@ -3489,30 +3477,39 @@ class ImageViewer {
 
   /**
    * Fields printed for one image in the Detailed layout. PDF and Word both use
-   * this list, so the order and wording match. Empty values follow the card rules:
-   * "Not set" for priority and assignee, and no Due line for BCF 2.0 without one.
+   * this list, so the order and wording match.
    * @param {Object} image - Image data
    * @returns {Array<{label: string, value: string, color?: string}>} - Labels
    *   end with a colon; status, priority and a past due date carry a color
    */
   getReportFields(image) {
-    const status = image.status || 'Unknown';
-    const priority = image.priority || PriorityUtils.NOT_SET;
+    const colors = {
+      'Status:': (value) => this.getStatusColor(value),
+      'Priority:': (value) => this.getPriorityColor(value),
+      'Due:': () => (image.isOverdue ? ColorManager.OVERDUE_COLOR : undefined),
+    };
 
+    return ImageViewer.getReportValues(image).map((item) =>
+      colors[item.label]
+        ? { ...item, color: colors[item.label](item.value) }
+        : item
+    );
+  }
+
+  /**
+   * Report labels and values without colors, also used by the preview tabs'
+   * Markdown export. Empty values follow the card rules: "Not set" for priority
+   * and assignee, and no Due line for BCF 2.0 without one.
+   * @param {Object} image - Image data, or topic values named the same way
+   * @returns {Array<{label: string, value: string}>} - Labels end with a colon
+   */
+  static getReportValues(image) {
     return [
-      { label: 'Status:', value: status, color: this.getStatusColor(status) },
-      {
-        label: 'Priority:',
-        value: priority,
-        color: this.getPriorityColor(priority),
-      },
+      { label: 'Status:', value: image.status || 'Unknown' },
+      { label: 'Priority:', value: image.priority || PriorityUtils.NOT_SET },
       { label: 'Assigned To:', value: image.assignedTo || PriorityUtils.NOT_SET },
-      {
-        label: 'Due:',
-        value: this.getDueText(image),
-        color: image.isOverdue ? ColorManager.OVERDUE_COLOR : undefined,
-      },
-      { label: 'Created:', value: this.formatDisplayDate(image.creationDate) },
+      { label: 'Due:', value: ImageViewer.getDueText(image) },
+      { label: 'Created:', value: ImageViewer.formatDisplayDate(image.creationDate) },
       { label: 'Author:', value: image.author || 'Unknown' },
       { label: 'Project:', value: image.projectName || 'Unknown' },
       { label: 'Source File:', value: image.sourceFile || 'Unknown' },

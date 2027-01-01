@@ -7,6 +7,7 @@
  *
  * Usage:
  *   const text = MarkdownReport.build({
+ *     note: 'Images are not included in this file.',
  *     header: [{ label: 'Project', value: 'Tower' }],
  *     filters: [{ label: 'Status', value: 'Open' }],
  *     topics: [{ title, fields, description, comments, imageNames }],
@@ -16,21 +17,26 @@ class MarkdownReport {
   /**
    * The whole report
    * @param {Object} report
+   * @param {string} [report.title] - Heading. Trusted text, not escaped
+   * @param {string} [report.note] - Quoted under the heading. Trusted text, not
+   *   escaped
    * @param {Array<{label: string, value: string}>} report.header - Summary lines
-   * @param {Array<{label: string, value: string}>} report.filters - Active filters
+   * @param {Array<{label: string, value: string}>} [report.filters] - Active
+   *   filters; the line is left out if omitted
    * @param {Array<Object>} report.topics - In print order; see buildTopic
    * @returns {string} - Markdown text
    */
-  static build({ header, filters, topics }) {
-    const active = filters.length
-      ? ['**Active filters**', this.buildList(filters)]
-      : ['**Active filters:** none'];
+  static build({ title = 'BCF Report', note, header, filters, topics }) {
+    let active = [];
+    if (filters) {
+      active = filters.length
+        ? ['**Active filters**', this.buildList(filters)]
+        : ['**Active filters:** none'];
+    }
 
     return [
-      '# BCF Report',
-      '> Images are not included in this file. To get them, use ' +
-        '"Download as ZIP" with the same filters and sort order. The image ' +
-        'names listed below match a ZIP downloaded on the same day.',
+      `# ${title}`,
+      ...(note ? [`> ${note}`] : []),
       this.buildList(header),
       ...active,
       ...topics.map((topic, index) => this.buildTopic(topic, index + 1)),
@@ -40,14 +46,31 @@ class MarkdownReport {
   }
 
   /**
-   * One topic: fields, description, comments, then its image file names
+   * @param {string[]} headers - Column headings
+   * @param {Array<Array<string>>} rows - Cell values in heading order
+   * @returns {string} Markdown table
+   */
+  static buildTable(headers, rows) {
+    const line = (cells) =>
+      `| ${cells.map((cell) => this.escapeInline(cell)).join(' | ')} |`;
+
+    return [line(headers), `|${' --- |'.repeat(headers.length)}`, ...rows.map(line)].join(
+      '\n'
+    );
+  }
+
+  /**
+   * One topic: fields, description, comments, then any viewpoints and image
+   * file names
    * @param {Object} topic
    * @param {string} topic.title
    * @param {Array<{label: string, value: string}>} topic.fields
    * @param {string} [topic.description]
-   * @param {Array<{author: string, date: string, text: string}>} topic.comments -
-   *   Oldest first
-   * @param {string[]} topic.imageNames
+   * @param {Array<{author?: string, date?: string, text?: string,
+   *   status?: string, number?: number}>} topic.comments - Oldest first;
+   *   number labels a comment with no author
+   * @param {Array<{title: string, fields: Array<Object>}>} [topic.viewpoints]
+   * @param {string[]} [topic.imageNames]
    * @param {number} number - Position in the report
    * @returns {string}
    */
@@ -55,26 +78,45 @@ class MarkdownReport {
     const parts = [
       `## ${number}. ${this.escapeInline(topic.title)}`,
       this.buildList(topic.fields),
-    ];
+    ].filter(Boolean);
 
     if (topic.description) {
       parts.push('### Description', this.quote(topic.description));
     }
     if (topic.comments.length) {
       parts.push('### Comments');
-      topic.comments.forEach(({ author, date, text }) => {
-        parts.push(
-          `**${this.escapeInline(author)}** (${this.escapeInline(date)})`,
-          this.quote(text)
-        );
+      topic.comments.forEach((comment) => parts.push(...this.buildComment(comment)));
+    }
+    if (topic.viewpoints?.length) {
+      parts.push('### Viewpoints');
+      topic.viewpoints.forEach(({ title, fields }) => {
+        parts.push(`**${this.escapeInline(title)}**`, this.buildList(fields));
       });
     }
-    parts.push(
-      '### Images',
-      topic.imageNames.map((name) => `- ${this.codeSpan(name)}`).join('\n')
-    );
+    if (topic.imageNames?.length) {
+      parts.push(
+        '### Images',
+        topic.imageNames.map((name) => `- ${this.codeSpan(name)}`).join('\n')
+      );
+    }
 
     return parts.join('\n\n');
+  }
+
+  /**
+   * @param {Object} comment - Parts left undefined are not shown
+   * @returns {string[]} The comment's heading line and any quoted text
+   */
+  static buildComment({ author, number, date, status, text }) {
+    const name = author === undefined ? `Comment ${number}` : author;
+    const when = [date, status && `Status: ${status}`].filter(
+      (part) => part !== undefined && part !== ''
+    );
+    const detail =
+      date === undefined && !status ? '' : ` (${this.escapeInline(when.join(', '))})`;
+    const heading = `**${this.escapeInline(name)}**${detail}`;
+
+    return text === undefined ? [heading] : [heading, this.quote(text)];
   }
 
   /**
