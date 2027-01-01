@@ -117,6 +117,7 @@ class ColorManager {
     timeline: { line: '#2563eb', fill: 'rgba(37, 99, 235, 0.1)' },
     author: { fill: '#0ea5e9', border: '#0284c7' },
     labels: { fill: '#0d9488', border: '#0f766e' },
+    total: { line: '#d97706' },
   };
 
   /**

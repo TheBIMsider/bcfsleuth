@@ -620,6 +620,7 @@ class AnalyticsDashboard {
       scale.ticks.color = text;
       scale.grid.color = grid;
       if (scale.border) scale.border.color = grid;
+      if (scale.title) scale.title.color = text;
       if (axis === 'r') {
         scale.angleLines.color = grid;
         scale.pointLabels.color = text;
@@ -662,7 +663,16 @@ class AnalyticsDashboard {
    * @returns {string} The card's markup, built only from the chart's definition
    */
   buildChartCardHtml(chartKey) {
-    const { title, subtitle, wide } = AnalyticsCharts.getDefinition(chartKey);
+    const { title, subtitle, wide, types } =
+      AnalyticsCharts.getDefinition(chartKey);
+    // A chart with one type has nothing to choose
+    const typeControl =
+      types.length > 1
+        ? `<div class="chart-type-control">
+              <label for="${chartKey}-chart-type">Chart type<span class="visually-hidden"> for ${title}</span></label>
+              <select id="${chartKey}-chart-type" class="control-input"></select>
+            </div>`
+        : '';
     return `
       <div class="chart-container${wide ? ' chart-container-wide' : ''}">
         <div class="chart-header chart-header-controls">
@@ -671,10 +681,7 @@ class AnalyticsDashboard {
             <p>${subtitle}</p>
           </div>
           <div class="chart-controls">
-            <div class="chart-type-control">
-              <label for="${chartKey}-chart-type">Chart type<span class="visually-hidden"> for ${title}</span></label>
-              <select id="${chartKey}-chart-type" class="control-input"></select>
-            </div>
+            ${typeControl}
             <button type="button" class="btn btn-secondary btn-sm" data-hide-chart="${chartKey}">Hide<span class="visually-hidden"> ${title} chart</span></button>
           </div>
         </div>
@@ -810,7 +817,8 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Bring a hidden chart back and move focus to its type dropdown
+   * Bring a hidden chart back and move focus to its type dropdown, or to its
+   * Hide button where there is no dropdown
    * @param {string} chartKey - Key known to AnalyticsCharts
    */
   showChart(chartKey) {
@@ -818,7 +826,10 @@ class AnalyticsDashboard {
     this.saveChartSettings();
     this.updateChartVisibility();
     this.redrawChart(chartKey);
-    document.getElementById(`${chartKey}-chart-type`)?.focus();
+    const control =
+      document.getElementById(`${chartKey}-chart-type`) ??
+      document.querySelector(`[data-hide-chart="${chartKey}"]`);
+    control?.focus();
   }
 
   /** Remember the chosen types and hidden charts for the next visit */
@@ -3046,6 +3057,9 @@ class AnalyticsDashboard {
         ...scale,
         ticks: { ...scale.ticks, font: { size: fontSize } },
       };
+      if (scale.title) {
+        scales[axisId].title = { ...scale.title, font: { size: fontSize } };
+      }
       if (axisId === 'r') {
         scales[axisId].pointLabels = { font: { size: fontSize } };
       }

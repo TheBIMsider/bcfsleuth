@@ -47,6 +47,7 @@ const CHART_TYPES = {
     option: 'Stacked horizontal bar',
     name: 'Stacked Horizontal Bar Chart',
   },
+  barLine: { option: 'Bar and line', name: 'Bar and Line Chart' },
 };
 
 const CIRCULAR_TYPES = ['doughnut', 'pie', 'polarArea'];
@@ -168,6 +169,15 @@ const CHART_DEFINITIONS = {
     emptyMessage: 'No labels in these files',
     getData: (topics) => AnalyticsCharts.getLabelData(topics),
   },
+  runningTotal: {
+    title: 'New and Total Topics',
+    subtitle: 'Topics created each month, and the running total',
+    tableHeadings: ['Month', 'Topics'],
+    defaultType: 'barLine',
+    types: ['barLine'],
+    emptyMessage: 'No creation dates in these files',
+    getData: (topics) => AnalyticsCharts.getRunningTotalData(topics),
+  },
 };
 
 /**
@@ -223,6 +233,7 @@ class AnalyticsCharts {
       return this.buildCircularConfig(type, definition, data, topics.length);
     }
     if (type === 'radar') return this.buildRadarConfig(data);
+    if (type === 'barLine') return this.buildBarLineConfig(data);
     if (type === 'stackedBar' || type === 'stackedHorizontalBar') {
       return this.buildBarConfig(data, type === 'stackedHorizontalBar', true);
     }
@@ -366,6 +377,33 @@ class AnalyticsCharts {
       barColors: ColorManager.SERIES_COLORS.timeline.line,
       borders: ColorManager.SERIES_COLORS.timeline.line,
       seriesName: 'Topics Created',
+    };
+  }
+
+  /**
+   * The timeline's months, with the topics created in each and the total up to
+   * and including it. The total covers only the topics passed in.
+   * @returns {Object|null} Null when no topic has a creation date
+   */
+  static getRunningTotalData(topics) {
+    const months = this.getTimelineData(topics);
+    if (!months) return null;
+
+    let total = 0;
+    return {
+      labels: months.labels,
+      series: [
+        {
+          name: 'New topics',
+          values: months.values,
+          colors: ColorManager.SERIES_COLORS.timeline.line,
+        },
+        {
+          name: 'Total topics',
+          values: months.values.map((count) => (total += count)),
+          colors: ColorManager.SERIES_COLORS.total.line,
+        },
+      ],
     };
   }
 
@@ -757,6 +795,64 @@ class AnalyticsCharts {
       borderWidth: 1,
       borderColor: borders ?? darken(colors),
     }));
+  }
+
+  /**
+   * The first series as bars on the left axis, the second as a line on the
+   * right, since a total would flatten the monthly bars on one scale
+   * @param {Object} data - With two series
+   * @returns {Object} Chart.js configuration
+   */
+  static buildBarLineConfig(data) {
+    const [bars, line] = data.series;
+    const axis = (title) => ({
+      beginAtZero: true,
+      ticks: { precision: 0 },
+      title: { display: true, text: title },
+    });
+
+    return {
+      type: 'bar',
+      data: {
+        labels: data.labels,
+        datasets: [
+          {
+            label: bars.name,
+            data: bars.values,
+            backgroundColor: bars.colors,
+            borderColor: this.darkenColor(bars.colors),
+            borderWidth: 1,
+            pointStyle: 'rect',
+            yAxisID: 'y',
+            // The higher order is drawn first, so the line stays on top
+            order: 2,
+          },
+          {
+            type: 'line',
+            label: line.name,
+            data: line.values,
+            borderColor: line.colors,
+            backgroundColor: line.colors,
+            pointRadius: 4,
+            yAxisID: 'y1',
+            order: 1,
+          },
+        ],
+      },
+      options: {
+        ...CHART_BASE_OPTIONS,
+        scales: {
+          x: { grid: { display: false } },
+          y: axis(bars.name),
+          y1: {
+            ...axis(line.name),
+            position: 'right',
+            // One set of gridlines, from the left axis
+            grid: { drawOnChartArea: false },
+          },
+        },
+      },
+    };
   }
 
   static buildLineConfig(data, filled) {
