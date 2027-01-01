@@ -3024,6 +3024,12 @@ a:focus-visible,
   min-height: 36px; /* keeps the search box level with the selects */
 }
 
+/* A button in the filter grid fills its column, level with the other controls */
+.image-viewer-controls .control-group > .btn {
+  justify-content: center;
+  min-height: 36px;
+}
+
 @media (min-width: 1101px) {
   .image-viewer-controls .image-search-group {
     grid-column: span 2;

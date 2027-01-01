@@ -776,13 +776,80 @@
                 </div>
 
                 <div class="control-group">
-                  <label for="analytics-date-range">Date Range:</label>
-                  <select id="analytics-date-range" class="control-input">
-                    <option value="all">All Time</option>
+                  <label for="analytics-status-filter">Status:</label>
+                  <select id="analytics-status-filter" class="control-input">
+                    <option value="">All Statuses</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-priority-filter">Priority:</label>
+                  <select id="analytics-priority-filter" class="control-input">
+                    <option value="">All Priorities</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-assignee-filter">Assigned To:</label>
+                  <select id="analytics-assignee-filter" class="control-input">
+                    <option value="">All Assignees</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-author-filter">Author:</label>
+                  <select id="analytics-author-filter" class="control-input">
+                    <option value="">All Authors</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-created-filter">Created:</label>
+                  <select id="analytics-created-filter" class="control-input">
+                    <option value="">All Dates</option>
+                    <option value="today">Today</option>
+                    <option value="this-week">This Week</option>
+                    <option value="this-month">This Month</option>
                     <option value="last-30-days">Last 30 Days</option>
                     <option value="last-90-days">Last 90 Days</option>
+                    <option value="last-month">Last Month</option>
                     <option value="this-year">This Year</option>
+                    <option value="last-year">Last Year</option>
+                    <option value="two-years-ago">2 Years Ago</option>
+                    <option value="three-years-ago">3 Years Ago</option>
                   </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-due-filter">Due Date:</label>
+                  <select id="analytics-due-filter" class="control-input">
+                    <option value="">All Dates</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="this-week">This Week</option>
+                    <option value="next-week">Next Week</option>
+                    <option value="next-month">Next Month</option>
+                    <option value="last-month">Last Month</option>
+                    <option value="last-year">Last Year</option>
+                    <option value="two-years-ago">2 Years Ago</option>
+                    <option value="three-years-ago">3 Years Ago</option>
+                    <option value="no-due-date">No Due Date</option>
+                  </select>
+                </div>
+
+                <div class="control-group image-search-group">
+                  <label for="analytics-search-filter">Search:</label>
+                  <input
+                    type="text"
+                    id="analytics-search-filter"
+                    class="control-input search-input"
+                    placeholder="Search topics..."
+                  />
+                </div>
+
+                <div class="control-group">
+                  <button type="button" id="analytics-clear-filters" class="btn btn-secondary btn-sm">
+                    Clear all
+                  </button>
                 </div>
               </div>
 
@@ -1823,6 +1890,7 @@
     <script src="js/utils/pdf-utils.js"></script>
     <script src="js/utils/color-manager.js"></script>
     <script src="js/utils/priority-utils.js"></script>
+    <script src="js/utils/filter-utils.js"></script>
     <script src="js/utils/word-utils.js"></script>
 
     <!-- Main application scripts (AFTER utilities) -->

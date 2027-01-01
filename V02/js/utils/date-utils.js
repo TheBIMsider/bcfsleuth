@@ -156,6 +156,86 @@ class DateUtils {
   }
 
   /**
+   * Whether a creation date matches a "Created" filter choice, shared by the
+   * Image Viewer and Analytics filters.
+   * @param {string} [dateString] - Creation date from BCF XML
+   * @param {string} choice - '' (all), 'today', 'this-week', 'this-month',
+   *   'last-30-days', 'last-90-days', 'this-year', a calendar period (see
+   *   matchesCalendarPeriod), or a month label from listMonths
+   * @returns {boolean} False for a missing date unless choice is ''
+   */
+  static matchesCreatedFilter(dateString, choice) {
+    if (!choice) return true;
+    if (!dateString) return false;
+
+    // A date with no time is that local day, not midnight UTC
+    const date = DateUtils.parseLocal(dateString);
+    const today = new Date();
+    const withinDays = (days) => {
+      const start = new Date(today);
+      start.setDate(today.getDate() - days);
+      return date >= start && date <= today;
+    };
+
+    switch (choice) {
+      case 'today':
+        return date.toDateString() === today.toDateString();
+      case 'this-week': {
+        const weekStart = new Date(today);
+        weekStart.setDate(today.getDate() - today.getDay()); // Sunday
+        weekStart.setHours(0, 0, 0, 0);
+        return date >= weekStart && date <= today;
+      }
+      case 'this-month':
+        return (
+          date.getMonth() === today.getMonth() &&
+          date.getFullYear() === today.getFullYear()
+        );
+      case 'this-year':
+        return date.getFullYear() === today.getFullYear();
+      case 'last-30-days':
+        return withinDays(30);
+      case 'last-90-days':
+        return withinDays(90);
+      default: {
+        const inPeriod = DateUtils.matchesCalendarPeriod(
+          DateUtils.formatDate(dateString, { style: 'local' }),
+          choice
+        );
+        return inPeriod ?? DateUtils.toMonthLabel(date) === choice;
+      }
+    }
+  }
+
+  /**
+   * "January 2024" style label used by the "Created" filter
+   * @param {Date} date - A valid date
+   * @returns {string}
+   */
+  static toMonthLabel(date) {
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+    });
+  }
+
+  /**
+   * The months that have dates, most recent first
+   * @param {Array<string>} dateStrings - Dates from BCF XML; blanks and
+   *   unreadable values are skipped
+   * @returns {Array<string>} Month labels, without repeats
+   */
+  static listMonths(dateStrings) {
+    const labels = dateStrings
+      .filter(Boolean)
+      .map((value) => DateUtils.parseLocal(value))
+      .filter((date) => !isNaN(date.getTime()))
+      .sort((a, b) => b - a)
+      .map((date) => DateUtils.toMonthLabel(date));
+    return [...new Set(labels)];
+  }
+
+  /**
    * Whether a day falls in a whole calendar month or year relative to today.
    * "2 years ago" means that one calendar year, not everything older.
    * @param {string} day - Date as YYYY-MM-DD, or ''
