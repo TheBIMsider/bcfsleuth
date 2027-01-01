@@ -68,8 +68,8 @@ class ImageViewer {
     this.isInitialized = false;
 
     // Lightbox state
-    this.currentLightboxIndex = 0;
-    this.lightboxImages = [];
+    this.lightboxTopicIndex = 0; // position in filteredTopics
+    this.lightboxImageIndex = 0; // position in that topic's images
   }
 
   /**
@@ -233,14 +233,13 @@ class ImageViewer {
 
       const card = actionEl.closest('[data-topic-index]');
       const topic = this.filteredTopics[Number(card?.dataset.topicIndex)];
-      if (!topic || topic.images.length === 0) return;
+      if (!topic) return;
 
-      // The card shows the topic's first image; find it among all shown
-      const index = this.filteredImages.indexOf(topic.images[0]);
       if (actionEl.dataset.action === 'open') {
-        this.openLightbox(index);
+        this.openLightbox(Number(card.dataset.topicIndex));
       } else if (actionEl.dataset.action === 'download') {
-        this.downloadImage(index);
+        // The card shows the topic's first image; find it among all shown
+        this.downloadImage(this.filteredImages.indexOf(topic.images[0]));
       }
     });
   }
@@ -827,11 +826,12 @@ class ImageViewer {
   buildCardImage(topic) {
     const [image] = topic.images;
     if (!image) {
+      const heading = this.escapeHtml(this.getCardHeading(topic));
       return `
-        <div class="card-image-section">
+        <button type="button" class="card-image-section" data-action="open" aria-label="No image. View details: ${heading}">
           <img src="no-image-placeholder.png" alt="" class="card-image" loading="lazy" />
           <div class="image-count-badge">No image</div>
-        </div>
+        </button>
       `;
     }
 
@@ -856,12 +856,14 @@ class ImageViewer {
   }
 
   /**
-   * View and Download buttons, both for the image shown on the card
+   * View and Download buttons, both for the image shown on the card; a topic
+   * with no image has nothing to download
    * @param {Object} topic - Entry from buildTopicEntries
-   * @returns {string} Escaped HTML, '' for a topic with no image
+   * @returns {string} Escaped HTML
    */
   buildCardActions(topic) {
-    if (topic.images.length === 0) return '';
+    const hasImages = topic.images.length > 0;
+    const view = hasImages ? 'View Full Size' : 'View Details';
 
     // Tells apart the same button on different cards for screen readers
     const project = this.hasMultipleProjects ? `, ${topic.projectName}` : '';
@@ -869,17 +871,19 @@ class ImageViewer {
 
     return `
       <div class="card-actions">
-        <button class="card-button primary" data-action="open" aria-label="View Full Size: ${title}">
-          <span><span aria-hidden="true">🔍</span> View Full Size</span>
+        <button class="card-button primary" data-action="open" aria-label="${view}: ${title}">
+          <span><span aria-hidden="true">🔍</span> ${view}</span>
         </button>
-        <button class="card-button" data-action="download" aria-label="Download: ${title}">
+        ${
+          hasImages
+            ? `<button class="card-button" data-action="download" aria-label="Download: ${title}">
           <span><span aria-hidden="true">💾</span> Download</span>
-        </button>
+        </button>`
+            : ''
+        }
       </div>
     `;
   }
-
-  // Utility methods and lightbox functionality will be added in the next step
 
   /** Date as shown on the cards, in the lightbox and details, and in reports */
   formatDisplayDate(dateString) {
@@ -981,6 +985,7 @@ class ImageViewer {
             <div class="lightbox-info">
               <h3 class="lightbox-title" id="lightbox-title">Image Title</h3>
               <div class="lightbox-meta" id="lightbox-meta">
+                <span class="lightbox-field" id="lightbox-project" hidden></span>
                 <span class="lightbox-status" id="lightbox-status">Status</span>
                 <span class="lightbox-field" id="lightbox-priority">Priority</span>
                 <span class="lightbox-field" id="lightbox-assignee">Assigned To</span>
@@ -1027,8 +1032,14 @@ class ImageViewer {
             <button class="lightbox-action-btn" data-action="info" aria-label="Image details" aria-expanded="false" aria-controls="lightbox-details" title="Show Image Details">
               ℹ️ Details
             </button>
-            <div class="lightbox-counter" id="lightbox-counter">
-              1 of 1
+            <div class="lightbox-topic-nav">
+              <button type="button" class="lightbox-action-btn lightbox-topic-btn" data-action="prev-topic">
+                ‹ Previous topic
+              </button>
+              <div class="lightbox-counter" id="lightbox-counter" aria-live="polite"></div>
+              <button type="button" class="lightbox-action-btn lightbox-topic-btn" data-action="next-topic">
+                Next topic ›
+              </button>
             </div>
           </div>
         </div>
@@ -1063,6 +1074,8 @@ class ImageViewer {
       close: () => this.closeLightbox(),
       prev: () => this.navigateLightbox(-1),
       next: () => this.navigateLightbox(1),
+      'prev-topic': () => this.navigateLightboxTopic(-1),
+      'next-topic': () => this.navigateLightboxTopic(1),
       'zoom-in': () => this.zoomImage('in'),
       'zoom-out': () => this.zoomImage('out'),
       'zoom-reset': () => this.resetZoom(),
@@ -1159,32 +1172,15 @@ class ImageViewer {
   }
 
   /**
-   * Open lightbox with specific image
-   * @param {number} imageIndex - Index of image in filteredImages array
+   * Open the lightbox on a topic, at its first image
+   * @param {number} topicIndex - Position in filteredTopics
    */
-  openLightbox(imageIndex) {
-
-    // Validate image index
-    if (imageIndex < 0 || imageIndex >= this.filteredImages.length) {
-      console.warn('Invalid image index:', imageIndex);
-      return;
-    }
-
+  openLightbox(topicIndex) {
     const lightbox = document.getElementById('bcf-image-lightbox');
-    if (!lightbox) {
-      console.error('Lightbox not found - creating it now');
-      this.createLightbox();
-      // Try again after creating
-      setTimeout(() => this.openLightbox(imageIndex), 100);
-      return;
-    }
+    if (!lightbox || !this.filteredTopics[topicIndex]) return;
 
-    // Store current image index and setup navigation array
-    this.currentLightboxIndex = imageIndex;
-    this.lightboxImages = this.filteredImages; // Use filtered images for navigation
-
-    // Load and display the image
-    this.displayLightboxImage(imageIndex);
+    this.lightboxTopicIndex = topicIndex;
+    this.showLightboxTopic();
 
     // Remember what opened the lightbox, so closing can return focus to it
     if (!lightbox.classList.contains('active')) {
@@ -1197,39 +1193,64 @@ class ImageViewer {
     lightbox.querySelector('.lightbox-close')?.focus();
   }
 
-  /**
-   * Display image in lightbox with metadata
-   * @param {number} imageIndex - Index of image to display
-   */
-  displayLightboxImage(imageIndex) {
-    const image = this.lightboxImages[imageIndex];
-    if (!image) {
-      console.error('Image not found at index:', imageIndex);
-      return;
-    }
+  /** @returns {Object|undefined} The topic the lightbox is showing */
+  getLightboxTopic() {
+    return this.filteredTopics[this.lightboxTopicIndex];
+  }
 
-    // Update image source
-    const lightboxImage = document.getElementById('lightbox-image');
-    const imageUrl = `data:${image.imageType};base64,${image.imageData}`;
-    lightboxImage.src = imageUrl;
-    lightboxImage.alt = `BCF Image: ${image.title}`;
+  /** @returns {Object|undefined} Its shown image; none for a topic without */
+  getLightboxImage() {
+    return this.getLightboxTopic()?.images[this.lightboxImageIndex];
+  }
 
-    // Update title and metadata
-    document.getElementById('lightbox-title').textContent = image.title;
+  /** Fill the header for the current topic and show its first image */
+  showLightboxTopic() {
+    const topic = this.getLightboxTopic();
+    const hasImages = topic.images.length > 0;
 
-    // Update status with styling
-    const statusElement = document.getElementById('lightbox-status');
-    statusElement.textContent = image.status;
-    statusElement.className = `lightbox-status status-${image.status
+    document.getElementById('lightbox-title').textContent =
+      this.getCardHeading(topic);
+
+    const status = document.getElementById('lightbox-status');
+    status.textContent = topic.status;
+    status.className = `lightbox-status status-${topic.status
       .toLowerCase()
       .replace(/\s+/g, '-')}`;
+    this.updateLightboxMeta(topic);
 
-    this.updateLightboxMeta(image);
+    document.querySelector(
+      '#bcf-image-lightbox [data-action="download"]'
+    ).disabled = !hasImages;
+    document
+      .querySelectorAll('#bcf-image-lightbox .lightbox-topic-btn')
+      .forEach((button) => {
+        button.disabled = this.filteredTopics.length < 2;
+      });
 
-    // Update counter
-    document.getElementById('lightbox-counter').textContent = `${
-      imageIndex + 1
-    } of ${this.lightboxImages.length}`;
+    this.displayLightboxImage(0);
+  }
+
+  /**
+   * Show one image of the current topic, or the placeholder if it has none
+   * @param {number} imageIndex - Index in the topic's images
+   */
+  displayLightboxImage(imageIndex) {
+    this.lightboxImageIndex = imageIndex;
+    const topic = this.getLightboxTopic();
+    const image = this.getLightboxImage();
+
+    const element = document.getElementById('lightbox-image');
+    element.src = image
+      ? `data:${image.imageType};base64,${image.imageData}`
+      : 'no-image-placeholder.png';
+    element.alt = image ? `BCF Image: ${topic.title}` : 'No image';
+
+    const position = image
+      ? `Image ${imageIndex + 1} of ${topic.images.length}`
+      : 'No image';
+    document.getElementById('lightbox-counter').textContent = `${position} · Topic ${
+      this.lightboxTopicIndex + 1
+    } of ${this.filteredTopics.length}`;
 
     if (DetailsPanel.isOpen(document.getElementById('lightbox-details'))) {
       this.renderImageInfo();
@@ -1243,53 +1264,41 @@ class ImageViewer {
   }
 
   /**
-   * Navigate between images in lightbox
+   * Step through the current topic's images, wrapping at the ends
    * @param {number} direction - -1 for previous, 1 for next
    */
   navigateLightbox(direction) {
-    if (!this.lightboxImages || this.lightboxImages.length === 0) {
-      return;
-    }
+    const count = this.getLightboxTopic()?.images.length;
+    if (!count || count < 2) return;
 
-    const newIndex = this.currentLightboxIndex + direction;
-
-    // Handle wrapping (cycle through images)
-    let targetIndex;
-    if (newIndex < 0) {
-      targetIndex = this.lightboxImages.length - 1; // Go to last image
-    } else if (newIndex >= this.lightboxImages.length) {
-      targetIndex = 0; // Go to first image
-    } else {
-      targetIndex = newIndex;
-    }
-
-    this.currentLightboxIndex = targetIndex;
-    this.displayLightboxImage(targetIndex);
+    this.displayLightboxImage(
+      (this.lightboxImageIndex + direction + count) % count
+    );
   }
 
   /**
-   * Update navigation button states based on current image
+   * Move to another of the shown topics, wrapping at the ends
+   * @param {number} direction - -1 for previous, 1 for next
+   */
+  navigateLightboxTopic(direction) {
+    const count = this.filteredTopics.length;
+    if (count < 2) return;
+
+    this.lightboxTopicIndex =
+      (this.lightboxTopicIndex + direction + count) % count;
+    this.showLightboxTopic();
+  }
+
+  /**
+   * Show the image arrows only when the topic has more than one image
    */
   updateNavigationButtons() {
-    const prevBtn = document.querySelector('#bcf-image-lightbox .lightbox-prev');
-    const nextBtn = document.querySelector('#bcf-image-lightbox .lightbox-next');
-
-    if (!prevBtn || !nextBtn) return;
-
-    // Always enable navigation buttons for cycling
-    prevBtn.style.opacity = '1';
-    nextBtn.style.opacity = '1';
-    prevBtn.disabled = false;
-    nextBtn.disabled = false;
-
-    // Hide navigation if only one image
-    if (this.lightboxImages.length <= 1) {
-      prevBtn.style.display = 'none';
-      nextBtn.style.display = 'none';
-    } else {
-      prevBtn.style.display = 'flex';
-      nextBtn.style.display = 'flex';
-    }
+    const single = (this.getLightboxTopic()?.images.length || 0) < 2;
+    document
+      .querySelectorAll('#bcf-image-lightbox .lightbox-nav')
+      .forEach((button) => {
+        button.style.display = single ? 'none' : 'flex';
+      });
   }
 
   /**
@@ -1374,22 +1383,21 @@ class ImageViewer {
    * Download the currently displayed image
    */
   downloadCurrentImage() {
-    if (this.currentLightboxIndex < 0 || !this.lightboxImages) {
-      console.warn('No current image to download');
-      return;
-    }
-
-    const image = this.lightboxImages[this.currentLightboxIndex];
-    this.downloadImage(this.currentLightboxIndex);
+    const image = this.getLightboxImage();
+    if (image) this.downloadImage(this.filteredImages.indexOf(image));
   }
 
   /**
    * Fill the line under the lightbox title, after the status badge
-   * @param {Object} image - Image data object
+   * @param {Object} image - Topic entry
    */
   updateLightboxMeta(image) {
     const notSet = PriorityUtils.NOT_SET;
     const due = this.getDueText(image);
+    const project = document.getElementById('lightbox-project');
+    project.hidden = !this.hasMultipleProjects;
+    project.textContent = `Project: ${image.projectName}`;
+
     const dueElement = document.getElementById('lightbox-due');
     dueElement.hidden = !due;
     dueElement.textContent = `Due: ${due}`;
@@ -1444,15 +1452,16 @@ class ImageViewer {
   }
 
   /**
-   * Fill the details panel for the current image
+   * Fill the details panel for the current topic and image
    */
   renderImageInfo() {
-    const image = this.lightboxImages?.[this.currentLightboxIndex];
+    const image = this.getLightboxTopic();
     const panel = document.getElementById('lightbox-details');
     if (!image || !panel) return;
 
     DetailsPanel.render(panel, [
       ['Topic', image.title],
+      ['Number', image.topicNumber],
       ['Status', image.status],
       ['Priority', image.priority || PriorityUtils.NOT_SET],
       ['Assigned To', image.assignedTo || PriorityUtils.NOT_SET],
@@ -1463,7 +1472,7 @@ class ImageViewer {
       ['Source', image.sourceFile],
       ['BCF Version', image.bcfVersion],
       ['Topic GUID', image.topicGuid],
-      ['Viewpoint', image.viewpointIndex],
+      ['Viewpoint', this.getLightboxImage()?.viewpointIndex],
       ['Comments', image.commentsCount],
     ]);
   }

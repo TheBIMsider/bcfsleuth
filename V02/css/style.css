@@ -3232,23 +3232,8 @@ a:focus-visible,
 }
 
 /* A topic with no image: the placeholder is not clickable */
-.image-card-empty,
-.image-card-empty .card-image-section {
-  cursor: default;
-}
-
-.image-card.image-card-empty:hover {
-  box-shadow: var(--shadow-md);
-  transform: none;
-  border-color: var(--border);
-}
-
 .image-card-empty .card-image {
   object-fit: contain;
-}
-
-.image-card.image-card-empty:hover .card-image {
-  transform: none;
 }
 
 .image-count-badge {
@@ -3711,6 +3696,20 @@ a:focus-visible,
   font-weight: 500;
 }
 
+.lightbox-topic-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+}
+
+.lightbox-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 /* Mobile Responsive Lightbox */
 @media (max-width: 768px) {
   .lightbox-content {
@@ -3801,6 +3800,18 @@ a:focus-visible,
     width: 30px;
     height: 30px;
     font-size: 0.7rem;
+  }
+
+  /* Counter on its own line, with the topic buttons at either end below it */
+  .lightbox-topic-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .lightbox-topic-nav .lightbox-counter {
+    order: -1;
+    width: 100%;
+    text-align: center;
   }
 }
 
