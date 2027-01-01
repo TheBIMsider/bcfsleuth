@@ -963,8 +963,8 @@ static AnalyticsCharts.buildConfig(key, topics, type) {
 
 /**
  * @returns {{types: Object<string, string>, hidden: Set<string>,
- *   added: Array<{field: string, split: string}>}} The saved chart choices,
- *   without anything the dashboard does not offer
+ *   added: Object[]}} The saved chart choices, without anything the dashboard
+ *   does not offer; added holds each added chart's field and split
  */
 static ChartSettings.load() {
     // Implementation...
