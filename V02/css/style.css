@@ -3802,10 +3802,10 @@ a:focus-visible,
   gap: var(--space-xs);
 }
 
-/* Format list and button of the Analytics report */
-.export-report-group {
-  display: flex;
-  gap: var(--space-xs);
+/* Tighter than other buttons, so the seven Analytics actions fit one line */
+.analytics-export-actions .bulk-actions-buttons .btn {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
 }
 
 /* Download Progress Overlay */
@@ -3876,14 +3876,6 @@ a:focus-visible,
   .bulk-actions-buttons .btn {
     flex: 1;
     justify-content: center;
-  }
-
-  .export-report-group {
-    flex: 1 1 100%;
-  }
-
-  .export-report-group .btn {
-    flex: 1;
   }
 
   .download-progress-modal {
@@ -4017,14 +4009,25 @@ canvas[role='button']:focus-visible,
   margin-bottom: var(--space-md);
 }
 
-.pdf-layout-option h3 {
+/* Tiles built as buttons (DialogUtils) hold spans */
+button.pdf-layout-option {
+  font: inherit;
+}
+
+button.pdf-layout-option span {
+  display: block;
+}
+
+.pdf-layout-option h3,
+.pdf-option-title {
   margin: 0 0 var(--space-sm) 0;
   font-size: 1.125rem;
   font-weight: 600;
   color: var(--text-primary);
 }
 
-.pdf-layout-option p {
+.pdf-layout-option p,
+.pdf-option-text {
   margin: 0 0 var(--space-sm) 0;
   color: var(--text-secondary);
   font-size: 0.875rem;

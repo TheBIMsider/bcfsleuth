@@ -49,9 +49,17 @@ class DialogUtils {
    * @param {Array<{value: *, label: string, danger?: boolean}>} options.choices - Buttons in display order.
    *   The first choice gets initial focus, unless one is marked `danger`.
    * @param {string} [options.cancelLabel='Cancel'] - Label of the cancel button
+   * @param {boolean} [options.tiles=false] - Show the choices as layout tiles;
+   *   each may then have an `icon`, `description` and `details`
    * @returns {Promise<*>} The chosen value, or null on cancel, Escape or the close button
    */
-  static choose({ title, message, choices, cancelLabel = 'Cancel' }) {
+  static choose({
+    title,
+    message,
+    choices,
+    cancelLabel = 'Cancel',
+    tiles = false,
+  }) {
     return new Promise((resolve) => {
       const opener = document.activeElement;
       const dialog = DialogUtils.buildDialog({
@@ -59,6 +67,7 @@ class DialogUtils {
         message,
         choices,
         cancelLabel,
+        tiles,
       });
       document.body.appendChild(dialog);
 
@@ -86,13 +95,14 @@ class DialogUtils {
   /**
    * Build the dialog DOM. Text is set with textContent, so file names and
    * other BCF-derived text cannot inject markup.
-   * @param {Object} options - Same title, message, choices and cancelLabel as choose()
+   * @param {Object} options - Same title, message, choices, cancelLabel and tiles as choose()
    * @returns {HTMLElement} Detached dialog root element
    */
-  static buildDialog({ title, message, choices, cancelLabel }) {
+  static buildDialog({ title, message, choices, cancelLabel, tiles }) {
     const root = document.createElement('div');
-    root.className = 'pdf-layout-dialog dialog-utils';
-    root.setAttribute('role', 'alertdialog');
+    // Tiles need the wide layout-dialog, not the narrow question box
+    root.className = tiles ? 'pdf-layout-dialog' : 'pdf-layout-dialog dialog-utils';
+    root.setAttribute('role', tiles ? 'dialog' : 'alertdialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-labelledby', 'dialog-utils-title');
     root.setAttribute('aria-describedby', 'dialog-utils-message');
@@ -103,14 +113,60 @@ class DialogUtils {
 
     const content = document.createElement('div');
     content.className = 'pdf-dialog-content';
-    content.append(
-      DialogUtils.buildHeader(title),
-      DialogUtils.buildMessage(message),
-      DialogUtils.buildFooter(choices, cancelLabel)
-    );
+    const body = tiles
+      ? DialogUtils.buildTileBody(message, choices, cancelLabel)
+      : [
+          DialogUtils.buildMessage(message),
+          DialogUtils.buildFooter(choices, cancelLabel),
+        ];
+    content.append(DialogUtils.buildHeader(title), ...body);
 
     root.append(overlay, content);
     return root;
+  }
+
+  /**
+   * @returns {HTMLElement[]} The tiles, then a footer with the message and cancel
+   */
+  static buildTileBody(message, choices, cancelLabel) {
+    const options = document.createElement('div');
+    options.className = 'pdf-layout-options';
+    options.append(...choices.map(DialogUtils.buildTile));
+
+    const footer = DialogUtils.buildFooter([], cancelLabel);
+    footer.classList.remove('dialog-actions');
+    const note = DialogUtils.buildMessage(message);
+    note.className = 'pdf-image-count';
+    footer.prepend(note);
+    return [options, footer];
+  }
+
+  /**
+   * @param {{icon: string, label: string, description: string, details: string}} choice
+   * @param {number} index - Position in the choices
+   * @returns {HTMLButtonElement} One layout tile
+   */
+  static buildTile({ icon, label, description, details }, index) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pdf-layout-option';
+    button.dataset.dialogChoice = String(index);
+
+    [
+      ['pdf-option-icon', icon],
+      ['pdf-option-title', label],
+      ['pdf-option-text', description],
+      ['pdf-option-details', details],
+    ].forEach(([className, text]) => {
+      const span = document.createElement('span');
+      span.className = className;
+      span.textContent = text;
+      if (className === 'pdf-option-icon') {
+        span.setAttribute('aria-hidden', 'true');
+      }
+      button.append(span);
+    });
+    return button;
   }
 
   /**

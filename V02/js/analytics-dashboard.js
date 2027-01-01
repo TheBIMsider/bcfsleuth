@@ -101,11 +101,11 @@ class AnalyticsDashboard {
       .getElementById('export-charts-zip-btn')
       ?.addEventListener('click', () => this.exportChartsAsZip());
 
-    document
-      .getElementById('export-report-btn')
-      ?.addEventListener('click', () =>
-        this.report.export(document.getElementById('report-format').value)
-      );
+    ['pdf', 'word', 'markdown'].forEach((format) => {
+      document
+        .getElementById(`analytics-${format}-report`)
+        ?.addEventListener('click', () => this.report.export(format));
+    });
 
     this.bindChartLightboxActions();
   }

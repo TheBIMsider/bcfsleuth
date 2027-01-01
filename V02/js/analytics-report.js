@@ -3,6 +3,11 @@
 // Screen size every chart is drawn at for the report, whatever its card
 const REPORT_CHART_SIZE = { width: 600, height: 350 };
 
+// The Grid layout draws squarer, smaller charts so their text stays readable
+const REPORT_GRID_SIZE = { width: 420, height: 420 };
+// Size a Grid chart is shown at in Word, to fit two across a page
+const REPORT_WORD_GRID_SIZE = { width: 285, height: 285 };
+
 // PDF page measurements in mm
 const REPORT_MARGIN = 20;
 const REPORT_LINE = 4.5;
@@ -12,10 +17,45 @@ const REPORT_WORD_WIDTH = 9026;
 
 const REPORT_TITLE = 'BCF Analytics Report';
 
+// Layouts built, in this order, by the "All 3 Reports" choice
+const ANALYTICS_LAYOUTS = ['grid', 'detailed', 'summary'];
+
+const ANALYTICS_LAYOUT_CHOICES = [
+  {
+    value: 'grid',
+    icon: '📋',
+    label: 'Chart Grid',
+    description: '4 charts per page, without tables.',
+    details: 'Best for: Quick visual reference',
+  },
+  {
+    value: 'detailed',
+    icon: '📖',
+    label: 'Detailed Report',
+    description: '1 chart per page, each with a table of every value.',
+    details: 'Best for: Professional documentation',
+  },
+  {
+    value: 'summary',
+    icon: '📊',
+    label: 'Executive Summary',
+    description: '2 charts per page, without tables.',
+    details: 'Best for: Management reporting',
+  },
+  {
+    value: 'all',
+    icon: '📚',
+    label: 'All 3 Reports',
+    description: 'Grid, Detailed and Summary, as three separate files.',
+    details: 'Best for: Getting every format at once',
+  },
+];
+
 /**
  * Saves the dashboard as a PDF, Word or Markdown report: the charts on screen,
- * in their order, each with a table of every value. PDF and Word have a cover
- * page and start each chart on a new page.
+ * in their order. PDF and Word have a cover page and three layouts: Grid (four
+ * charts a page), Detailed (one a page, with a table of every value) and
+ * Summary (two a page). Markdown holds the tables.
  *
  * Usage:
  *   const report = new AnalyticsReport(dashboard);
@@ -29,33 +69,27 @@ class AnalyticsReport {
   }
 
   /**
-   * Build the report in one format and download it. Clicks made while one is
-   * being built are ignored.
+   * Build the report in one format and download it. PDF and Word ask for the
+   * layout first. Clicks made while one is being built are ignored.
    * @param {'pdf'|'word'|'markdown'} format
    * @returns {Promise<void>}
    */
   async export(format) {
     if (this.exporting) return;
-    if (this.dashboard.getDrawnCharts().length === 0) {
+    const chartCount = this.dashboard.getDrawnCharts().length;
+    if (chartCount === 0) {
       this.app.showUserFeedback('No charts available to export', 'warning');
       return;
     }
 
     this.exporting = true;
     try {
+      const layouts = await this.chooseLayouts(format, chartCount);
+      if (!layouts) return;
       if (format === 'word' && !(await WordUtils.loadDocxForExport(this.app))) {
         return;
       }
-      // Building blocks the page for a few seconds, so say so first and let
-      // the message paint
-      this.app.showUserFeedback('Generating report...', 'info');
-      await new Promise((resolve) => setTimeout(resolve, 50));
-
-      const filename = await this.save(format, this.build());
-      this.app.showUserFeedback(
-        `Report exported successfully!\nFilename: ${filename}`,
-        'success'
-      );
+      await this.exportLayouts(format, layouts);
     } catch (error) {
       console.error('❌ Error exporting analytics report:', error);
       this.app.showUserFeedback(
@@ -68,18 +102,50 @@ class AnalyticsReport {
   }
 
   /**
+   * @returns {Promise<string[]|null>} Layouts to build, or null if cancelled.
+   *   Markdown has only one.
+   */
+  async chooseLayouts(format, chartCount) {
+    if (format === 'markdown') return ['detailed'];
+
+    const layout = await DialogUtils.choose({
+      title: format === 'pdf' ? 'PDF Report Layout' : 'Word Document Layout',
+      message: `${chartCount} ${chartCount === 1 ? 'chart' : 'charts'} will be included`,
+      choices: ANALYTICS_LAYOUT_CHOICES,
+      tiles: true,
+    });
+    if (!layout) return null;
+    return layout === 'all' ? ANALYTICS_LAYOUTS : [layout];
+  }
+
+  /** Download one file per layout, then say what was saved */
+  async exportLayouts(format, layouts) {
+    // Building blocks the page for a few seconds, so say so first
+    this.app.showUserFeedback('Generating report...', 'info');
+    const report = this.build();
+    const filenames = [];
+    for (const layout of layouts) {
+      // Lets the message and the previous download through
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      filenames.push(await this.save(format, layout, report));
+    }
+
+    this.app.showUserFeedback(
+      filenames.length > 1
+        ? `${filenames.length} reports exported successfully!`
+        : `Report exported successfully!\nFilename: ${filenames[0]}`,
+      'success'
+    );
+  }
+
+  /**
    * @returns {Promise<string>} Name of the downloaded file
    */
-  async save(format, report) {
-    const name = `BCF_Analytics_Report_${DateUtils.getDateStamp()}`;
+  async save(format, layout, report) {
+    const date = DateUtils.getDateStamp();
 
-    if (format === 'word') {
-      const filename = `${name}.docx`;
-      await WordUtils.downloadDocument(this.buildWord(report), filename);
-      return filename;
-    }
     if (format === 'markdown') {
-      const filename = `${name}.md`;
+      const filename = `BCF_Analytics_Report_${date}.md`;
       const blob = new Blob([this.buildMarkdown(report)], {
         type: 'text/markdown;charset=utf-8',
       });
@@ -87,9 +153,17 @@ class AnalyticsReport {
       return filename;
     }
 
-    const filename = `${name}.pdf`;
-    this.buildPDF(report).save(filename);
-    return filename;
+    const layoutName = layout.charAt(0).toUpperCase() + layout.slice(1);
+    const name = `BCF_Analytics_${layoutName}_Report_${date}`;
+    if (format === 'word') {
+      await WordUtils.downloadDocument(
+        this.buildWord(report, layout),
+        `${name}.docx`
+      );
+      return `${name}.docx`;
+    }
+    this.buildPDF(report, layout).save(`${name}.pdf`);
+    return `${name}.pdf`;
   }
 
   /**
@@ -167,10 +241,12 @@ class AnalyticsReport {
   }
 
   /**
+   * @param {Object} report - Content from build()
+   * @param {'grid'|'detailed'|'summary'} layout
    * @returns {jsPDF} The report as an A4 portrait document
    * @throws {Error} If jsPDF did not load
    */
-  buildPDF({ header, sections }) {
+  buildPDF({ header, sections }, layout) {
     if (typeof window.jspdf?.jsPDF !== 'function') {
       throw new Error('The PDF library did not load. Refresh the page.');
     }
@@ -182,7 +258,12 @@ class AnalyticsReport {
     };
 
     this.addPDFCover(pdf, page, header);
-    sections.forEach((section) => this.addPDFSection(pdf, page, section));
+    sections.forEach((section, index) => {
+      if (layout === 'grid') this.addPDFGridChart(pdf, page, section, index);
+      else if (layout === 'summary') {
+        this.addPDFSummaryChart(pdf, page, section, index);
+      } else this.addPDFSection(pdf, page, section);
+    });
     PDFUtils.addPageNumbers(pdf);
     return pdf;
   }
@@ -217,13 +298,28 @@ class AnalyticsReport {
     return true;
   }
 
-  /** Title, note, chart and table of one section, from the top of a new page */
-  addPDFSection(pdf, page, { title, note, headings, rows, chart }) {
+  /** Detailed layout: title, note, chart and table, from the top of a page */
+  addPDFSection(pdf, page, section) {
+    pdf.addPage();
+    page.y = REPORT_MARGIN;
+    this.addPDFChartBlock(pdf, page, section);
+    this.addPDFTable(pdf, page, section.headings, section.rows);
+  }
+
+  /** Summary layout: two charts to a page, one above the other */
+  addPDFSummaryChart(pdf, page, section, index) {
+    if (index % 2 === 0) {
+      pdf.addPage();
+      page.y = REPORT_MARGIN;
+    }
+    this.addPDFChartBlock(pdf, page, section);
+  }
+
+  /** A full-width chart under its title, moving page.y past it */
+  addPDFChartBlock(pdf, page, { title, note, chart }) {
     const width = page.width - 2 * REPORT_MARGIN;
     const height =
       (width * REPORT_CHART_SIZE.height) / REPORT_CHART_SIZE.width;
-    pdf.addPage();
-    page.y = REPORT_MARGIN;
 
     pdf.setFont('helvetica', 'bold').setFontSize(14);
     pdf.text(title, REPORT_MARGIN, page.y);
@@ -233,27 +329,54 @@ class AnalyticsReport {
       pdf.text(note, REPORT_MARGIN, page.y);
       page.y += 5;
     }
+    this.addPDFImage(pdf, this.getChartImage(chart, REPORT_CHART_SIZE), {
+      x: REPORT_MARGIN,
+      y: page.y,
+      width,
+      height,
+    });
+    page.y += height + 12;
+  }
 
-    const image = this.getChartImage(chart);
-    if (image) {
-      pdf.addImage(image, 'JPEG', REPORT_MARGIN, page.y, width, height);
-      page.y += height + 12;
-    } else {
-      pdf.setFont('helvetica', 'italic').setFontSize(10);
-      pdf.text('[Chart could not be exported]', REPORT_MARGIN, page.y + 4);
-      page.y += 10;
+  /** Grid layout: four charts to a page, two across */
+  addPDFGridChart(pdf, page, { title, note, chart }, index) {
+    const gap = 8;
+    const size = (page.width - 2 * REPORT_MARGIN - gap) / 2;
+    if (index % 4 === 0) pdf.addPage();
+    const x = REPORT_MARGIN + (index % 2) * (size + gap);
+    const y = REPORT_MARGIN + Math.floor((index % 4) / 2) * (size + 26);
+
+    pdf.setFont('helvetica', 'bold').setFontSize(10);
+    pdf.text(pdf.splitTextToSize(title, size).slice(0, 2), x, y);
+    if (note) {
+      pdf.setFont('helvetica', 'italic').setFontSize(7);
+      pdf.text(note, x, y + 9);
     }
+    this.addPDFImage(pdf, this.getChartImage(chart, REPORT_GRID_SIZE), {
+      x,
+      y: y + 12,
+      width: size,
+      height: size,
+    });
+  }
 
-    this.addPDFTable(pdf, page, headings, rows);
+  /** The chart image in its box, or a line saying it is missing */
+  addPDFImage(pdf, image, { x, y, width, height }) {
+    if (image) {
+      pdf.addImage(image, 'JPEG', x, y, width, height);
+      return;
+    }
+    pdf.setFont('helvetica', 'italic').setFontSize(10);
+    pdf.text('[Chart could not be exported]', x, y + 4);
   }
 
   /**
    * @returns {string|null} JPEG data URL of the chart in light colors, or null
    *   if it cannot be captured
    */
-  getChartImage(chart) {
+  getChartImage(chart, size) {
     try {
-      return this.dashboard.getLightChartImage(chart, REPORT_CHART_SIZE);
+      return this.dashboard.getLightChartImage(chart, size);
     } catch (error) {
       console.warn('Failed to capture a chart for the report:', error);
       return null;
@@ -302,18 +425,34 @@ class AnalyticsReport {
   }
 
   /**
+   * @param {Object} report - Content from build()
+   * @param {'grid'|'detailed'|'summary'} layout
    * @returns {Object} The report as a docx Document
    */
-  buildWord({ header, sections }) {
+  buildWord({ header, sections }, layout) {
     const { Document } = window.docx;
     const children = [
       ...this.buildWordCover(header),
-      ...sections.flatMap((section) => this.buildWordSection(section)),
+      ...this.buildWordCharts(sections, layout),
     ];
 
     return new Document({
       sections: [WordUtils.createNumberedSection(children)],
     });
+  }
+
+  /** @returns {Array} Everything after the cover, for one layout */
+  buildWordCharts(sections, layout) {
+    if (layout === 'grid') return this.buildWordGrid(sections);
+
+    return sections.flatMap((section, index) =>
+      layout === 'summary'
+        ? this.buildWordChart(section, index % 2 === 0)
+        : [
+            ...this.buildWordChart(section, true),
+            this.buildWordTable(section.headings, section.rows),
+          ]
+    );
   }
 
   /** @returns {Array} Cover paragraphs, laid out as the image report covers */
@@ -345,12 +484,10 @@ class AnalyticsReport {
   }
 
   /**
-   * @returns {Array} Heading, note, chart and table of one section, the
-   *   heading starting a new page
+   * @returns {Array} Heading, note and full-width chart of one section
    */
-  buildWordSection({ title, note, headings, rows, chart }) {
+  buildWordChart({ title, note, chart }, startsPage) {
     const { HeadingLevel } = window.docx;
-    const image = this.getChartImage(chart);
 
     return [
       WordUtils.createTextParagraph(
@@ -358,21 +495,81 @@ class AnalyticsReport {
         {},
         {
           heading: HeadingLevel.HEADING_1,
-          pageBreakBefore: true,
+          pageBreakBefore: startsPage,
+          keepNext: true,
           spacing: { after: 120 },
         }
       ),
       ...(note
         ? [WordUtils.createTextParagraph(note, { italics: true })]
         : []),
-      WordUtils.createImageParagraphWithFallback(
-        { imageData: image?.split(',')[1], imageType: image && 'image/jpeg' },
-        REPORT_CHART_SIZE,
-        { after: 480 },
-        'analytics report',
-        { keepNext: true }
+      this.buildWordImage(chart, REPORT_CHART_SIZE, REPORT_CHART_SIZE),
+    ];
+  }
+
+  /**
+   * @param {Chart} chart
+   * @param {{width: number, height: number}} drawn - Size the chart is drawn at
+   * @param {{width: number, height: number}} shown - Size on the Word page
+   * @returns {Object} A paragraph holding the chart image
+   */
+  buildWordImage(chart, drawn, shown) {
+    const image = this.getChartImage(chart, drawn);
+    return WordUtils.createImageParagraphWithFallback(
+      { imageData: image?.split(',')[1], imageType: image && 'image/jpeg' },
+      shown,
+      { after: 480 },
+      'analytics report',
+      { keepNext: true }
+    );
+  }
+
+  /**
+   * @returns {Array} A heading and a two-column table of charts. Rows do not
+   *   split, and two of them fill a page.
+   */
+  buildWordGrid(sections) {
+    const { Table, TableRow, TableCell, WidthType, HeadingLevel } = window.docx;
+    const width = Math.floor(REPORT_WORD_WIDTH / 2);
+    const buildCell = (section) =>
+      new TableCell({
+        width: { size: width, type: WidthType.DXA },
+        children: section
+          ? [
+              WordUtils.createTextParagraph(section.title, { bold: true }),
+              ...(section.note
+                ? [
+                    WordUtils.createTextParagraph(section.note, {
+                      italics: true,
+                      size: 14,
+                    }),
+                  ]
+                : []),
+              this.buildWordImage(
+                section.chart,
+                REPORT_GRID_SIZE,
+                REPORT_WORD_GRID_SIZE
+              ),
+            ]
+          : [WordUtils.createTextParagraph('')],
+      });
+    const rows = [];
+    for (let i = 0; i < sections.length; i += 2) {
+      rows.push(
+        new TableRow({
+          cantSplit: true,
+          children: [buildCell(sections[i]), buildCell(sections[i + 1])],
+        })
+      );
+    }
+
+    return [
+      WordUtils.createTextParagraph(
+        'Charts',
+        {},
+        { heading: HeadingLevel.HEADING_1, pageBreakBefore: true }
       ),
-      this.buildWordTable(headings, rows),
+      new Table({ columnWidths: [width, width], rows }),
     ];
   }
 

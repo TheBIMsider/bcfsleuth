@@ -874,28 +874,26 @@
             </div>
 
             <!-- Export and Report Actions -->
-            <div class="image-bulk-actions">
+            <div class="image-bulk-actions analytics-export-actions">
               <div class="bulk-actions-header">
                 <h4>Export &amp; Reports</h4>
               </div>
               <div class="bulk-actions-buttons">
                 <button id="export-charts-btn" class="btn btn-primary">
-                  <span><span aria-hidden="true">📊</span> Export Charts (PNG)</span>
+                  <span><span aria-hidden="true">📊</span> Charts (PNG)</span>
                 </button>
                 <button type="button" id="export-charts-zip-btn" class="btn btn-secondary">
-                  <span><span aria-hidden="true">📦</span> Export Charts (ZIP)</span>
+                  <span><span aria-hidden="true">📦</span> Charts (ZIP)</span>
                 </button>
-                <div class="export-report-group">
-                  <label for="report-format" class="visually-hidden">Report format</label>
-                  <select id="report-format" class="control-input">
-                    <option value="pdf">PDF</option>
-                    <option value="word">Word</option>
-                    <option value="markdown">Markdown</option>
-                  </select>
-                  <button type="button" id="export-report-btn" class="btn btn-secondary">
-                    <span><span aria-hidden="true">📄</span> Export Report</span>
-                  </button>
-                </div>
+                <button type="button" id="analytics-pdf-report" class="btn btn-secondary">
+                  <span><span aria-hidden="true">📄</span> PDF Report</span>
+                </button>
+                <button type="button" id="analytics-word-report" class="btn btn-secondary">
+                  <span><span aria-hidden="true">📝</span> Word Report</span>
+                </button>
+                <button type="button" id="analytics-markdown-report" class="btn btn-secondary">
+                  <span><span aria-hidden="true">🧾</span> Markdown Report</span>
+                </button>
                 <button
                   type="button"
                   id="add-chart-btn"
@@ -1602,12 +1600,14 @@
                     the default order and widths.
                   </p>
                   <p>
-                    Export Charts (PNG) saves each chart as its own file, and Export
-                    Charts (ZIP) puts them all in one. Both use the colors on screen,
+                    Charts (PNG) saves each chart as its own file, and Charts (ZIP)
+                    puts them all in one. Both use the colors on screen,
                     so in the dark theme the images have dark backgrounds.
-                    Switch to Light first for white ones. Export Report saves the
-                    charts you see, each with a table of every value, as PDF,
-                    Word or Markdown (tables only). Its charts, and the PNG
+                    Switch to Light first for white ones. PDF Report and Word Report
+                    offer Grid (4 charts per page), Detailed (1 per page, each
+                    with a table of every value), Summary (2 per page) or all
+                    three. Markdown Report holds the tables only. Report charts,
+                    and the PNG
                     saved from the full-screen view, are always white.
                   </p>
                   <p>
