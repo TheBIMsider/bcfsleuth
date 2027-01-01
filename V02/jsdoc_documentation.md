@@ -963,8 +963,9 @@ static AnalyticsCharts.buildConfig(key, topics, type) {
 
 /**
  * @returns {{types: Object<string, string>, hidden: Set<string>,
- *   added: Object[]}} The saved chart choices, without anything the dashboard
- *   does not offer; added holds each added chart's field and split
+ *   added: Object[], order: string[], width: Object}} The saved chart choices;
+ *   added holds each added chart's field and split, and order and width are
+ *   checked when AnalyticsCharts applies them
  */
 static ChartSettings.load() {
     // Implementation...
@@ -975,6 +976,48 @@ static ChartSettings.load() {
  * @param {Set<string>} hidden - Keys of the hidden charts
  */
 static ChartSettings.save(types, hidden) {
+    // Implementation...
+}
+
+/**
+ * Puts the charts in a saved order, dropping unknown and repeated keys
+ * @param {*} saved - The stored list of chart keys
+ */
+static AnalyticsCharts.applyOrder(saved) {
+    // Implementation...
+}
+
+/**
+ * Moves a shown chart among the shown ones; hidden charts keep their places
+ * @param {string} key - Chart to move
+ * @param {'earlier'|'later'|'top'} direction - Where to move it
+ * @param {Set<string>} hidden - Keys of the hidden charts
+ * @returns {number} Its new place among the shown charts, from 0
+ */
+static AnalyticsCharts.move(key, direction, hidden) {
+    // Implementation...
+}
+
+/** @returns {boolean} Whether the chart's card spans the whole row */
+static AnalyticsCharts.isWide(key) {
+    // Implementation...
+}
+
+/**
+ * @param {string} key - Chart key
+ * @param {boolean} wide - Whether its card spans the whole row
+ */
+static AnalyticsCharts.setWide(key, wide) {
+    // Implementation...
+}
+
+/** Takes the saved widths by chart key, dropping unknown charts and values */
+static AnalyticsCharts.applyWidths(saved) {
+    // Implementation...
+}
+
+/** Restores the default chart order and widths */
+static AnalyticsCharts.resetLayout() {
     // Implementation...
 }
 

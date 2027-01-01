@@ -21,9 +21,8 @@ const ANALYTICS_FILTER_LABELS = {
   search: 'Search',
 };
 
-// Screen size each chart is drawn at for the charts PDF
+// Screen size every chart is drawn at for the charts PDF, whatever its card
 const PDF_CHART_SIZE = { width: 600, height: 350 };
-const PDF_WIDE_CHART_SIZE = { width: 1000, height: 350 };
 
 class AnalyticsDashboard {
   constructor(bcfApp) {
@@ -1675,13 +1674,10 @@ class AnalyticsDashboard {
       currentY += 10;
 
       // Get chart image
-      const size = AnalyticsCharts.getDefinition(chartKey).wide
-        ? PDF_WIDE_CHART_SIZE
-        : PDF_CHART_SIZE;
-      const imageData = this.getLightChartImage(chart, size);
+      const imageData = this.getLightChartImage(chart, PDF_CHART_SIZE);
 
       const { width: imgWidth, height: imgHeight } =
-        this.calculateChartPDFSize(size, pageWidth - 2 * margin, 100);
+        this.calculateChartPDFSize(PDF_CHART_SIZE, pageWidth - 2 * margin, 100);
 
       // Center the image
       const imgX = (pageWidth - imgWidth) / 2;

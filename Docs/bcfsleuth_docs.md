@@ -144,7 +144,9 @@ To work with different files, click **Load Other Files** beside the results head
 
    **Chart types**: Most charts have a **Chart type** menu with the types that suit them. Status, priority and comments offer doughnut, pie, polar area, radar, bar and horizontal bar; authors offer horizontal bar, bar, doughnut, pie and radar; the timeline offers area, line and bar; workload offers stacked horizontal bar and stacked bar; due dates offer doughnut, pie, bar and horizontal bar; types and stages offer the same six as status; labels offer horizontal bar, bar and radar. New and Total Topics is always a bar and line chart. Doughnut, pie, polar area and radar charts show at most 10 values: the 9 largest and **Other**. Bar charts show every status, priority, type and stage, the 10 busiest authors and the 10 most used labels.
 
-   **Hiding charts**: **Hide** removes a chart from the tab, the full-screen view and both chart exports; **Show** brings it back. **Reset charts** removes your added charts, restores the default types and shows every chart. Your browser remembers these choices (only chart, field and type names, nothing from your files).
+   **Hiding charts**: **Hide** removes a chart from the tab, the full-screen view and both chart exports; **Show** brings it back. **Reset charts** removes your added charts, restores the default types, order and widths, and shows every chart. Your browser remembers these choices (only chart, field, type and width names, nothing from your files).
+
+   **Arranging charts**: **Arrange** on a chart offers **Move earlier**, **Move later**, **Move to top** and **Full width**. Moves pass over hidden charts, and a chart shown again returns to its old place. The two timeline charts start full width. **Full width** is offered when the charts sit in two or more columns, and changes only the tab: the full-screen view and the PDF size charts the same way at either width. The full-screen view and both chart exports follow your order.
 
    **Adding charts**: **Add chart** builds a chart that compares two fields, such as Priority by Status. Pick the **Chart** field, the **Split by** field and a **Type** (stacked bar, stacked horizontal bar or grouped bar). The fields are Status, Priority, Type, Stage, Labels, Assigned To, Author, Project, Due date health and Comments per topic. A chart cannot be split by itself or by Labels.
 
@@ -336,7 +338,7 @@ The Image Viewer reports use the images currently shown, in the current sort ord
 
 The dropdown at the top right of the app sets the theme. The home page and this documentation have the same dropdown in their navigation bar (on a phone, the home page keeps it in the menu), and one choice covers all three. **System** (the default) follows your operating system, including changes made while the page is open. **Light** and **Dark** keep that theme whatever the system setting is. The choice is remembered in this browser, and clearing the processing history does not reset it.
 
-PDF, Word, Excel and CSV files look the same in either theme. **Export Charts (PNG)** saves the chart cards as they appear on screen.
+PDF, Word, Excel and CSV files look the same in either theme. **Export Charts (PNG)** saves the chart cards in the colors you see on screen, so in Dark the images have dark backgrounds, not white. Switch to **Light** first if you want white ones. The PNG saved from a chart's full-screen view always has a white background.
 
 ### Main Interface Tabs
 
@@ -458,7 +460,7 @@ Some fields exist only in one BCF version. They are offered for export only when
 - Suitable for presentations and reports
 - Direct download from analytics dashboard
 - Lightbox export capability
-- **Export Charts (PNG)** button on the Analytics tab downloads each chart with its title and subtitle as a PNG, at twice the on-screen resolution. If no charts are shown, the app warns you instead
+- **Export Charts (PNG)** button on the Analytics tab downloads each chart with its title and subtitle as a PNG, at twice the on-screen resolution, with the same light or dark background you see on screen. If no charts are shown, the app warns you instead
 
 **Bulk Image Operations**
 - Sequential downloads with progress tracking
