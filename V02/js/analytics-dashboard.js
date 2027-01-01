@@ -664,6 +664,7 @@ class AnalyticsDashboard {
       return this.withPixelRatio(chart, ratio, () => {
         // Chart.js never draws larger than the box around the canvas
         const box = chart.canvas.parentElement;
+        const boxStyle = box.style.cssText;
         try {
           Object.assign(box.style, {
             boxSizing: 'content-box',
@@ -674,7 +675,7 @@ class AnalyticsDashboard {
           this.applyChartColors(chart, ColorManager.getChartTextColors(true));
           return PDFUtils.toJpegDataUrl(chart.canvas);
         } finally {
-          Object.assign(box.style, { boxSizing: '', width: '', height: '' });
+          box.style.cssText = boxStyle;
         }
       });
     } finally {
@@ -1699,13 +1700,13 @@ class AnalyticsDashboard {
 
   /**
    * Calculate a chart image size that fits the bounds while keeping its aspect ratio
-   * @param {{width: number, height: number}} canvas - Size the image was drawn at
+   * @param {{width: number, height: number}} size - Size the image was drawn at
    * @param {number} maxWidth - Maximum width in mm
    * @param {number} maxHeight - Maximum height in mm
    * @returns {{width: number, height: number}} - Size in mm
    */
-  calculateChartPDFSize(canvas, maxWidth, maxHeight) {
-    const aspectRatio = canvas.width / canvas.height;
+  calculateChartPDFSize(size, maxWidth, maxHeight) {
+    const aspectRatio = size.width / size.height;
 
     let width = maxWidth;
     let height = width / aspectRatio;

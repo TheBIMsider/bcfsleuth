@@ -305,11 +305,13 @@ class AnalyticsCharts {
    * @param {string} key - Chart to move, which is not hidden
    * @param {'earlier'|'later'|'top'} direction - Where to move it
    * @param {Set<string>} hidden - Keys of the hidden charts
-   * @returns {number} Its new place among the shown charts, from 0
+   * @returns {number} Its new place among the shown charts, from 0; -1 and no
+   *   change for a chart that is not shown
    */
   static move(key, direction, hidden) {
     const shown = this.order.filter((item) => !hidden.has(item));
     const from = shown.indexOf(key);
+    if (from < 0) return from;
     const targets = { earlier: from - 1, later: from + 1, top: 0 };
     const to = Math.max(0, Math.min(shown.length - 1, targets[direction]));
     shown.splice(to, 0, ...shown.splice(from, 1));
