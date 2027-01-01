@@ -133,11 +133,9 @@ const CHART_DEFINITIONS = {
     defaultType: 'doughnut',
     types: ['doughnut', 'pie', 'polarArea', 'radar', 'bar', 'horizontalBar'],
     emptyMessage: 'No topic types in these files',
-    // The file's own value: the topic's type field is filled in with "Issue"
+    // Not the type field, which is filled in with "Issue"
     getData: (topics) =>
-      AnalyticsData.getCategoryData(
-        topics.map((topic) => topic._originalTopic?.topicType)
-      ),
+      AnalyticsData.getCategoryData(topics.map((topic) => topic.fileType)),
   },
   stage: {
     title: 'Topic Stages',
@@ -249,7 +247,7 @@ class AnalyticsCharts {
         : data;
     }
     if (!definition.maxBars) return data;
-    const first = [...data.labels.keys()].slice(0, definition.maxBars);
+    const first = [...data.values.keys()].slice(0, definition.maxBars);
     return this.pickValues(data, first);
   }
 
@@ -280,18 +278,11 @@ class AnalyticsCharts {
   /** @returns {Object} A copy of the data with only the values at the indexes */
   static pickValues(data, indexes) {
     const pick = (list) => indexes.map((index) => list[index]);
-    const picked = { ...data, labels: pick(data.labels) };
-    if (data.values) picked.values = pick(data.values);
-    if (data.series) {
-      picked.series = data.series.map((series) => ({
-        ...series,
-        values: pick(series.values),
-        // One color per value, or one for the whole series
-        colors: Array.isArray(series.colors)
-          ? pick(series.colors)
-          : series.colors,
-      }));
-    }
+    const picked = {
+      ...data,
+      labels: pick(data.labels),
+      values: pick(data.values),
+    };
     if (data.fullLabels) picked.fullLabels = pick(data.fullLabels);
     return picked;
   }
@@ -479,6 +470,7 @@ class AnalyticsCharts {
    */
   static buildBarLineConfig(data) {
     const [bars, line] = data.series;
+    const [barSet] = this.buildBarDatasets({ series: [bars] });
     const axis = (title) => ({
       beginAtZero: true,
       ticks: { precision: 0 },
@@ -491,11 +483,7 @@ class AnalyticsCharts {
         labels: data.labels,
         datasets: [
           {
-            label: bars.name,
-            data: bars.values,
-            backgroundColor: bars.colors,
-            borderColor: this.darkenColor(bars.colors),
-            borderWidth: 1,
+            ...barSet,
             pointStyle: 'rect',
             yAxisID: 'y',
             // The higher order is drawn first, so the line stays on top

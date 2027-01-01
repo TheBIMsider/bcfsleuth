@@ -87,17 +87,17 @@ class ColorManager {
   /** Topics without a value in the field a chart counts */
   static NOT_SET_COLOR = '#6b7280';
 
+  /** A due date that has passed, in reports and charts */
+  static OVERDUE_COLOR = '#dc2626';
+
   /** The slices of the Due Date Health chart */
   static DUE_COLORS = {
-    overdue: '#dc2626', // Red
+    overdue: ColorManager.OVERDUE_COLOR,
     soon: '#ca8a04', // Amber
     later: '#2563eb', // Blue
-    none: '#6b7280', // Gray
-    closed: '#16a34a', // Green
+    none: ColorManager.NOT_SET_COLOR,
+    closed: ColorManager.STATUS_COLORS.closed,
   };
-
-  /** A due date that has passed, in reports */
-  static OVERDUE_COLOR = '#dc2626';
 
   /**
    * Light-to-dark blues for ordered ranges, such as comment count bands

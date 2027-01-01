@@ -6,9 +6,6 @@ const CLOSED_STATUSES = ['closed', 'resolved', 'done'];
 /** The most people the workload chart shows, "Not assigned" aside */
 const MAX_ASSIGNEES = 10;
 
-/** Label for topics without a value in the field a chart counts */
-const NOT_SET = 'Not set';
-
 /**
  * Turns dashboard topics into the values a chart draws. Each get...Data returns
  * the shape described at CHART_DEFINITIONS in analytics-charts.js.
@@ -239,25 +236,33 @@ class AnalyticsData {
   }
 
   /**
+   * @param {string[]} names - One entry per occurrence
+   * @returns {Array<[string, number]>} Each name with its count, most used
+   *   first; ties keep the order first seen
+   */
+  static rankCounts(names) {
+    const counts = new Map();
+    names.forEach((name) => counts.set(name, (counts.get(name) || 0) + 1));
+    return [...counts].sort(([, a], [, b]) => b - a);
+  }
+
+  /**
    * Counts of one field's values, most used first, then the topics without a
    * value as "Not set" in gray
    * @param {Array<string|undefined>} values - The field's value for each topic
    * @returns {Object|null} Null when no topic has a value
    */
   static getCategoryData(values) {
-    const counts = new Map();
-    let missing = 0;
-    values.forEach((value) => {
-      const name = String(value ?? '').trim();
-      if (name) counts.set(name, (counts.get(name) || 0) + 1);
-      else missing++;
-    });
-    if (counts.size === 0) return null;
+    const names = values
+      .map((value) => String(value ?? '').trim())
+      .filter(Boolean);
+    if (names.length === 0) return null;
 
-    const ranked = [...counts].sort(([, a], [, b]) => b - a);
+    const ranked = this.rankCounts(names);
+    const missing = values.length - names.length;
     const colors = ColorManager.generateChartPalette(ranked.length);
     if (missing) {
-      ranked.push([NOT_SET, missing]);
+      ranked.push([PriorityUtils.NOT_SET, missing]);
       colors.push(ColorManager.NOT_SET_COLOR);
     }
 
@@ -275,14 +280,12 @@ class AnalyticsData {
    * @returns {Object|null} Null when no topic has a label
    */
   static getLabelData(topics) {
-    const counts = new Map();
-    topics.forEach(({ labels }) => {
-      const names = new Set(labels.map((label) => label.trim()).filter(Boolean));
-      names.forEach((name) => counts.set(name, (counts.get(name) || 0) + 1));
-    });
-    if (counts.size === 0) return null;
+    const names = topics.flatMap(({ labels }) => [
+      ...new Set(labels.map((label) => label.trim()).filter(Boolean)),
+    ]);
+    if (names.length === 0) return null;
 
-    const ranked = [...counts].sort(([, a], [, b]) => b - a);
+    const ranked = this.rankCounts(names);
     return {
       labels: ranked.map(([name]) => this.shortenName(name)),
       fullLabels: ranked.map(([name]) => name),

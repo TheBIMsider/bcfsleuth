@@ -272,6 +272,7 @@ class AnalyticsDashboard {
           status: topic.topicStatus || 'Unknown',
           priority: topic.priority || '', // Never invent a priority
           type: topic.topicType || 'Issue',
+          fileType: topic.topicType || '', // For charts: nothing filled in
           stage: topic.stage || '',
           labels: topic.labels || [],
 
@@ -495,7 +496,7 @@ class AnalyticsDashboard {
       }
     });
     this.charts = {};
-    this.clearChartErrors();
+    this.clearEmptyCharts();
     this.removeChartTables();
   }
 
@@ -578,14 +579,19 @@ class AnalyticsDashboard {
   /**
    * Remove per-chart "no data" messages and bring their canvases back
    */
-  clearChartErrors() {
+  clearEmptyCharts() {
     document
       .querySelectorAll('#analytics-charts-grid .chart-wrapper')
-      .forEach((wrapper) => {
-        wrapper.querySelector('.chart-empty')?.remove();
-        const canvas = wrapper.querySelector('canvas');
-        if (canvas) canvas.style.display = '';
-      });
+      .forEach((wrapper) => this.clearEmptyChart(wrapper));
+  }
+
+  /**
+   * @param {HTMLElement} container - A chart's card or wrapper
+   */
+  clearEmptyChart(container) {
+    container.querySelector('.chart-empty')?.remove();
+    const canvas = container.querySelector('canvas');
+    if (canvas) canvas.style.display = '';
   }
 
   /**
@@ -640,16 +646,33 @@ class AnalyticsDashboard {
    * @returns {string} JPEG data URL, which jsPDF embeds as it is
    */
   getLightChartImage(chart) {
+    const ratio = PDF_CHART_PIXEL_WIDTH / chart.width;
+    try {
+      return this.withPixelRatio(chart, ratio, () => {
+        this.applyChartColors(chart, ColorManager.getChartTextColors(true));
+        return PDFUtils.toJpegDataUrl(chart.canvas);
+      });
+    } finally {
+      this.applyChartColors(chart);
+    }
+  }
+
+  /**
+   * Redraw a chart at another resolution for a capture, then put it back
+   * @param {Chart} chart - Chart.js instance
+   * @param {number} ratio - Canvas pixels per screen pixel
+   * @param {Function} capture - Reads the chart while it is at that ratio
+   * @returns {*} What capture returns
+   */
+  withPixelRatio(chart, ratio, capture) {
     const screenRatio = chart.options.devicePixelRatio;
     try {
-      chart.options.devicePixelRatio = PDF_CHART_PIXEL_WIDTH / chart.width;
+      chart.options.devicePixelRatio = ratio;
       chart.resize();
-      this.applyChartColors(chart, ColorManager.getChartTextColors(true));
-      return PDFUtils.toJpegDataUrl(chart.canvas);
+      return capture();
     } finally {
       chart.options.devicePixelRatio = screenRatio;
       chart.resize();
-      this.applyChartColors(chart);
     }
   }
 
@@ -768,8 +791,7 @@ class AnalyticsDashboard {
     const card = this.getChartCard(chartKey);
     if (!card) return;
     card.querySelector('.chart-data-table')?.remove();
-    card.querySelector('.chart-empty')?.remove();
-    card.querySelector('canvas').style.display = '';
+    this.clearEmptyChart(card);
   }
 
   /** @returns {string[]} Keys of the charts not hidden, in dashboard order */
@@ -1143,11 +1165,8 @@ class AnalyticsDashboard {
    */
   drawCardChart(ctx, chart, origin, scale) {
     const rect = chart.canvas.getBoundingClientRect();
-    const screenRatio = chart.options.devicePixelRatio;
 
-    try {
-      chart.options.devicePixelRatio = scale;
-      chart.resize();
+    this.withPixelRatio(chart, scale, () => {
       ctx.drawImage(
         chart.canvas,
         rect.left - origin.left,
@@ -1155,10 +1174,7 @@ class AnalyticsDashboard {
         rect.width,
         rect.height
       );
-    } finally {
-      chart.options.devicePixelRatio = screenRatio;
-      chart.resize();
-    }
+    });
   }
 
   /**
