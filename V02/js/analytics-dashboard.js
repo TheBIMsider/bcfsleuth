@@ -13,16 +13,27 @@ const CHART_TABLE_HEADINGS = {
   comments: ['Comments per topic', 'Topics'],
 };
 
+const LIGHTBOX_PNG_SUBTITLE_FONT = '15px Arial, sans-serif';
+
+// Filter name -> label in exports and the chart details
+const ANALYTICS_FILTER_LABELS = {
+  project: 'Project',
+  status: 'Status',
+  priority: 'Priority',
+  assignee: 'Assigned To',
+  author: 'Author',
+  created: 'Created',
+  due: 'Due Date',
+  search: 'Search',
+};
+
 class AnalyticsDashboard {
   constructor(bcfApp) {
     this.app = bcfApp; // Reference to main BCFSleuthApp
     this.allData = []; // All BCF data for analysis
     this.filteredData = []; // Filtered data based on controls
     this.charts = {}; // Store chart instances
-    this.filters = {
-      project: '',
-      dateRange: 'all',
-    };
+    this.filters = this.getEmptyFilters();
     this.isInitialized = false;
 
     // Verify ColorManager is available
@@ -86,24 +97,19 @@ class AnalyticsDashboard {
     this.bindThemeListeners();
 
     // Filter controls
-    const projectFilter = document.getElementById('analytics-project-filter');
-    const dateRangeFilter = document.getElementById('analytics-date-range');
+    Object.keys(this.filters).forEach((name) => {
+      document
+        .getElementById(`analytics-${name}-filter`)
+        ?.addEventListener(name === 'search' ? 'input' : 'change', (e) => {
+          this.filters[name] = e.target.value;
+          this.clearCustomReport();
+          this.applyFilters();
+        });
+    });
 
-    if (projectFilter) {
-      projectFilter.addEventListener('change', (e) => {
-        this.filters.project = e.target.value;
-        this.clearCustomReport();
-        this.applyFilters();
-      });
-    }
-
-    if (dateRangeFilter) {
-      dateRangeFilter.addEventListener('change', (e) => {
-        this.filters.dateRange = e.target.value;
-        this.clearCustomReport();
-        this.applyFilters();
-      });
-    }
+    document
+      .getElementById('analytics-clear-filters')
+      ?.addEventListener('click', () => this.clearFilters());
 
     document
       .querySelector('#no-analytics-matches button')
@@ -182,21 +188,37 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Reset the Project and Date Range filters and redraw the charts
+   * @returns {Object} Every filter set to "all"
+   */
+  getEmptyFilters() {
+    return {
+      project: '',
+      status: '',
+      priority: '',
+      assignee: '',
+      author: '',
+      created: '',
+      due: '',
+      search: '',
+    };
+  }
+
+  /**
+   * Reset every filter and redraw the charts
    */
   clearFilters() {
-    this.filters = { project: '', dateRange: 'all' };
+    this.filters = this.getEmptyFilters();
 
-    const projectFilter = document.getElementById('analytics-project-filter');
-    const dateRangeFilter = document.getElementById('analytics-date-range');
-    if (projectFilter) projectFilter.value = '';
-    if (dateRangeFilter) dateRangeFilter.value = 'all';
+    Object.keys(this.filters).forEach((name) => {
+      const select = document.getElementById(`analytics-${name}-filter`);
+      if (select) select.value = '';
+    });
 
     this.clearCustomReport();
     this.applyFilters();
 
-    // The button that had focus is about to be hidden
-    projectFilter?.focus();
+    // The "no matches" button that may have had focus is about to be hidden
+    document.getElementById('analytics-project-filter')?.focus();
   }
 
   /**
@@ -292,6 +314,12 @@ class AnalyticsDashboard {
           creationDate: this.parseDate(topic.creationDate),
           modifiedDate: this.parseDate(topic.modifiedDate),
           dueDate: this.parseDate(topic.dueDate),
+          // The filters judge the dates as written and as shown
+          createdRaw: topic.creationDate || '',
+          dueDay: DateUtils.formatDate(topic.dueDate, {
+            style: 'local',
+            emptyValue: '',
+          }),
 
           // Project context
           projectName: bcfFile.project.name || 'Unknown Project',
@@ -333,49 +361,20 @@ class AnalyticsDashboard {
    * Populate filter dropdown options based on actual data
    */
   populateFilterOptions() {
-    const projects = new Set();
-
-    this.allTopics.forEach((topic) => {
-      projects.add(topic.projectName);
-    });
-
-    // Update project filter
-    this.updateSelectOptions(
-      'analytics-project-filter',
-      Array.from(projects).sort()
+    const lists = FilterUtils.getOptionLists(this.allTopics);
+    lists.created = DateUtils.listMonths(
+      this.allTopics.map((topic) => topic.createdRaw)
     );
 
-    // Newly loaded files may not contain the chosen project, so follow the select
-    const projectFilter = document.getElementById('analytics-project-filter');
-    if (projectFilter) this.filters.project = projectFilter.value;
-  }
-
-  /**
-   * Update select dropdown options
-   * @param {string} selectId - ID of the select element
-   * @param {Array} options - Array of option values
-   */
-  updateSelectOptions(selectId, options) {
-    const select = document.getElementById(selectId);
-    if (!select) return;
-
-    const currentValue = select.value;
-    const firstOption = select.querySelector('option');
-
-    select.innerHTML = '';
-    select.appendChild(firstOption); // Re-add "All" option
-
-    options.forEach((option) => {
-      const optionElement = document.createElement('option');
-      optionElement.value = option;
-      optionElement.textContent = option;
-      select.appendChild(optionElement);
+    Object.entries(lists).forEach(([filter, values]) => {
+      FilterUtils.updateSelectOptions(`analytics-${filter}-filter`, values);
     });
 
-    // Restore selection if it still exists
-    if (options.includes(currentValue)) {
-      select.value = currentValue;
-    }
+    // Newly loaded files may not contain a chosen value, so follow the selects
+    Object.keys(this.filters).forEach((name) => {
+      const select = document.getElementById(`analytics-${name}-filter`);
+      if (select) this.filters[name] = select.value;
+    });
   }
 
   /**
@@ -388,55 +387,19 @@ class AnalyticsDashboard {
       return;
     }
 
-    const cutoffDate = this.getDateRangeCutoff();
-
-    // Start with all topics
-    this.filteredData = this.allTopics.filter((topic) => {
-      // Project filter
-      if (this.filters.project && topic.projectName !== this.filters.project) {
-        return false;
-      }
-
-      // Date range filter
-      if (cutoffDate) {
-        if (!topic.creationDate || topic.creationDate < cutoffDate) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-
+    this.filteredData = this.allTopics.filter(
+      (topic) =>
+        FilterUtils.matchesExact(topic, this.filters) &&
+        DateUtils.matchesDueFilter(topic.dueDay, this.filters.due) &&
+        DateUtils.matchesCreatedFilter(topic.createdRaw, this.filters.created) &&
+        FilterUtils.matchesSearch(topic, this.filters.search)
+    );
 
     // Update statistics
     this.updateStatistics();
 
     // Regenerate all charts with debouncing for performance
     this.debounceChartUpdate();
-  }
-
-  /**
-   * Earliest creation date allowed by the Date Range filter
-   * @returns {Date|null} - Null when the range is "All Time"
-   */
-  getDateRangeCutoff() {
-    const now = new Date();
-    const daysAgo = (days) => {
-      const date = new Date();
-      date.setDate(date.getDate() - days);
-      return date;
-    };
-
-    switch (this.filters.dateRange) {
-      case 'last-30-days':
-        return daysAgo(30);
-      case 'last-90-days':
-        return daysAgo(90);
-      case 'this-year':
-        return new Date(now.getFullYear(), 0, 1);
-      default:
-        return null;
-    }
   }
 
   /**
@@ -1544,11 +1507,15 @@ class AnalyticsDashboard {
       `Total Comments: ${stats.totalComments}`,
       `Total Projects: ${stats.totalProjects}`,
       `Average Comments per Topic: ${stats.avgComments}`,
+      `Filters: ${this.getAppliedFiltersDescription()}`,
     ];
 
-    summaryLines.forEach((line) => {
-      pdf.text(line, layout.margin, currentY);
-      currentY += 7;
+    const maxWidth = layout.pageWidth - 2 * layout.margin;
+    summaryLines.forEach((summary) => {
+      this.wrapTextForPDF(pdf, summary, maxWidth).forEach((line) => {
+        pdf.text(line, layout.margin, currentY);
+        currentY += 7;
+      });
     });
 
     return currentY + 10;
@@ -3476,12 +3443,19 @@ class AnalyticsDashboard {
   renderLightboxPNG(chart, chartKey) {
     const scale = 2; // keeps text sharp when the image is enlarged
     const padding = 40;
-    const headerHeight = 96;
     const source = chart.canvas;
     const width = source.width + padding * 2;
-    const height = source.height + headerHeight + padding;
 
     const canvas = document.createElement('canvas');
+    // Measured before sizing: setting the size resets the context
+    const subtitleLines = this.getLightboxPNGSubtitle(
+      canvas.getContext('2d'),
+      chartKey,
+      source.width
+    );
+    const headerHeight = 96 + (subtitleLines.length - 1) * 20;
+    const height = source.height + headerHeight + padding;
+
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     const ctx = canvas.getContext('2d');
@@ -3489,7 +3463,13 @@ class AnalyticsDashboard {
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
-    this.drawLightboxPNGHeader(ctx, chartKey, padding, source.width);
+    this.drawLightboxPNGHeader(
+      ctx,
+      chartKey,
+      subtitleLines,
+      padding,
+      source.width
+    );
 
     // Chart colors are switched only for the draw and restored straight after
     this.applyChartColors(chart, ColorManager.getChartTextColors(true));
@@ -3503,27 +3483,53 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Draw the title and subtitle lines at the top of the lightbox PNG
-   * @param {CanvasRenderingContext2D} ctx - Export canvas context (already scaled)
+   * The chart type, data points and filters, wrapped to the image width
+   * @param {CanvasRenderingContext2D} ctx - Context used to measure the text
    * @param {string} chartKey - Chart type key
-   * @param {number} padding - Left margin in px
-   * @param {number} maxWidth - Longest a line may be; longer text is condensed to fit
+   * @param {number} maxWidth - Longest a line may be, in px
+   * @returns {string[]} Lines of the subtitle
    */
-  drawLightboxPNGHeader(ctx, chartKey, padding, maxWidth) {
-    const subtitle = [
+  getLightboxPNGSubtitle(ctx, chartKey, maxWidth) {
+    const words = [
       this.getChartTypeDescription(chartKey),
       `${this.getChartDataCount(chartKey)} data points`,
       this.getAppliedFiltersDescription(),
-    ].join('  |  ');
+    ]
+      .join('  |  ')
+      .split(' ');
 
+    ctx.font = LIGHTBOX_PNG_SUBTITLE_FONT;
+    const lines = [words.shift()];
+    words.forEach((word) => {
+      const longer = `${lines[lines.length - 1]} ${word}`;
+      if (ctx.measureText(longer).width <= maxWidth) {
+        lines[lines.length - 1] = longer;
+      } else {
+        lines.push(word);
+      }
+    });
+    return lines;
+  }
+
+  /**
+   * Draw the title and subtitle lines at the top of the lightbox PNG
+   * @param {CanvasRenderingContext2D} ctx - Export canvas context (already scaled)
+   * @param {string} chartKey - Chart type key
+   * @param {string[]} subtitleLines - From getLightboxPNGSubtitle
+   * @param {number} padding - Left margin in px
+   * @param {number} maxWidth - Longest a line may be; a longer word is condensed
+   */
+  drawLightboxPNGHeader(ctx, chartKey, subtitleLines, padding, maxWidth) {
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#111827';
     ctx.font = 'bold 22px Arial, sans-serif';
     ctx.fillText(this.getChartTitle(chartKey), padding, 24, maxWidth);
 
     ctx.fillStyle = '#4b5563';
-    ctx.font = '15px Arial, sans-serif';
-    ctx.fillText(subtitle, padding, 58, maxWidth);
+    ctx.font = LIGHTBOX_PNG_SUBTITLE_FONT;
+    subtitleLines.forEach((line, index) => {
+      ctx.fillText(line, padding, 58 + index * 20, maxWidth);
+    });
   }
 
   /**
@@ -3603,8 +3609,7 @@ class AnalyticsDashboard {
       ['Chart', this.getChartTitle(chartKey)],
       ['Type', this.getChartTypeDescription(chartKey)],
       ['Data Points', this.getChartDataCount(chartKey)],
-      ['Project Filter', this.filters.project || 'All Projects'],
-      ['Date Range', this.getDateRangeDescription()],
+      ['Filters', this.getAppliedFiltersDescription()],
       ['Total Topics Analyzed', this.filteredData.length],
       ['Generated', new Date().toLocaleString()],
     ]);
@@ -3644,36 +3649,20 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Helper method to get applied filters description
-   * @returns {string} - Description of currently applied filters
+   * The filters in use, worded as on screen
+   * @returns {string} - For example "Status: Open, Due Date: Overdue"
    */
   getAppliedFiltersDescription() {
-    const filterParts = [];
+    const filterParts = Object.entries(this.filters)
+      .filter(([, value]) => value)
+      .map(([name, value]) => {
+        const control = document.getElementById(`analytics-${name}-filter`);
+        const shown = control?.selectedOptions?.[0]?.textContent.trim();
 
-    if (this.filters.project) {
-      filterParts.push(`Project: ${this.filters.project}`);
-    }
-
-    if (this.filters.dateRange && this.filters.dateRange !== 'all') {
-      filterParts.push(`Date: ${this.getDateRangeDescription()}`);
-    }
+        return `${ANALYTICS_FILTER_LABELS[name]}: ${shown || value}`;
+      });
 
     return filterParts.length > 0 ? filterParts.join(', ') : 'No filters';
-  }
-
-  /**
-   * Helper method to get date range description
-   * @returns {string} - User-friendly date range description
-   */
-  getDateRangeDescription() {
-    const dateRangeMap = {
-      all: 'All Time',
-      'last-30-days': 'Last 30 Days',
-      'last-90-days': 'Last 90 Days',
-      'this-year': 'This Year',
-    };
-
-    return dateRangeMap[this.filters.dateRange] || 'Custom Range';
   }
 
   /**

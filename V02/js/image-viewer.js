@@ -1,5 +1,4 @@
 // BCFSleuth Image Viewer - Version 2.3.0
-// Preferred dropdown ordering for the image filters
 // Layouts built, in this order, by the "All 3 Reports" choice
 const REPORT_LAYOUTS = ['grid', 'detailed', 'summary'];
 // Cover page titles ("BCF ..."), shared by PDF and Word
@@ -28,16 +27,6 @@ const SUMMARY_FIELD_LABELS = [
   'Created:',
   'Author:',
 ];
-const STATUS_ORDER = ['Open', 'In Progress', 'Under Review', 'Closed', 'Rejected'];
-
-// Filter name -> image property, for dropdowns that need an exact match
-const EXACT_FILTER_KEYS = {
-  project: 'projectName',
-  status: 'status',
-  priority: 'priority',
-  assignee: 'assignedTo',
-  author: 'author',
-};
 
 // "Sort by" value -> image property, for the alphabetical sorts
 const TEXT_SORT_KEYS = {
@@ -476,124 +465,14 @@ class ImageViewer {
    * Populate filter dropdown options based on actual data
    */
   populateFilterOptions() {
-    const filterData = this.collectFilterValues();
-
-    this.updateSelectOptions(
-      'image-project-filter',
-      Array.from(filterData.projects).sort()
+    const lists = FilterUtils.getOptionLists(this.allImages);
+    lists.created = DateUtils.listMonths(
+      this.allImages.map((image) => image.creationDate)
     );
 
-    this.updateSelectOptions(
-      'image-status-filter',
-      this.sortByPreferredOrder(Array.from(filterData.statuses), STATUS_ORDER)
-    );
-
-    const sortedNonBlank = (values, compare) =>
-      Array.from(values)
-        .filter((value) => value && value.trim())
-        .sort(compare);
-    this.updateSelectOptions(
-      'image-priority-filter',
-      sortedNonBlank(filterData.priorities, (a, b) =>
-        PriorityUtils.compare(a, b)
-      )
-    );
-    this.updateSelectOptions(
-      'image-assignee-filter',
-      sortedNonBlank(filterData.assignees)
-    );
-    this.updateSelectOptions(
-      'image-author-filter',
-      sortedNonBlank(filterData.authors)
-    );
-
-    // Most recent month first
-    const sortedDates = Array.from(filterData.createdDates)
-      .sort((a, b) => new Date(a) - new Date(b))
-      .reverse();
-    this.updateSelectOptions('image-created-filter', sortedDates);
-  }
-
-  /**
-   * Collect the unique values for each filter dropdown from all images
-   * @returns {Object} Sets keyed by projects, statuses, priorities, assignees,
-   *   authors and createdDates (month/year strings)
-   */
-  collectFilterValues() {
-    const filterData = {
-      projects: new Set(),
-      statuses: new Set(),
-      priorities: new Set(),
-      assignees: new Set(),
-      authors: new Set(),
-      createdDates: new Set(),
-    };
-
-    this.allImages.forEach((image) => {
-      filterData.projects.add(image.projectName);
-      filterData.statuses.add(image.status);
-      filterData.priorities.add(image.priority);
-      filterData.assignees.add(image.assignedTo);
-      filterData.authors.add(image.author);
-
-      if (image.creationDate) {
-        const date = DateUtils.parseLocal(image.creationDate);
-        const monthYear = date.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'long',
-        });
-        filterData.createdDates.add(monthYear);
-      }
+    Object.entries(lists).forEach(([filter, values]) => {
+      FilterUtils.updateSelectOptions(`image-${filter}-filter`, values);
     });
-
-    return filterData;
-  }
-
-  /**
-   * Sort values by a preferred order; values not in the order go last,
-   * alphabetically
-   * @param {Array<string>} values - Values to sort
-   * @param {Array<string>} order - Preferred ordering
-   * @returns {Array<string>} The sorted values
-   */
-  sortByPreferredOrder(values, order) {
-    return values.sort((a, b) => {
-      const aIndex = order.indexOf(a);
-      const bIndex = order.indexOf(b);
-      if (aIndex === -1 && bIndex === -1) return a.localeCompare(b);
-      if (aIndex === -1) return 1;
-      if (bIndex === -1) return -1;
-      return aIndex - bIndex;
-    });
-  }
-
-  /**
-   * Rebuild a select's data-driven options, keeping the options written in the
-   * markup and the current selection. Repeated calls never duplicate.
-   * @param {string} selectId - ID of the select element
-   * @param {Array<string>} options - Values to list after the fixed options
-   */
-  updateSelectOptions(selectId, options) {
-    const select = document.getElementById(selectId);
-    if (!select) return;
-
-    const currentValue = select.value;
-
-    select
-      .querySelectorAll('option[data-generated]')
-      .forEach((option) => option.remove());
-
-    options.forEach((option) => {
-      const optionElement = document.createElement('option');
-      optionElement.value = option;
-      optionElement.textContent = option;
-      optionElement.dataset.generated = '';
-      select.appendChild(optionElement);
-    });
-
-    if (currentValue) {
-      select.value = currentValue;
-    }
   }
 
   /**
@@ -619,11 +498,7 @@ class ImageViewer {
    */
   applyFilters() {
     this.filteredImages = this.allImages.filter((image) => {
-      const mismatch = Object.entries(EXACT_FILTER_KEYS).some(
-        ([filter, key]) =>
-          this.filters[filter] && image[key] !== this.filters[filter]
-      );
-      if (mismatch) return false;
+      if (!FilterUtils.matchesExact(image, this.filters)) return false;
 
       // Due date filter
       if (!DateUtils.matchesDueFilter(image.dueDate, this.filters.due)) {
@@ -632,28 +507,15 @@ class ImageViewer {
 
       // Created date filter
       if (
-        this.filters.created &&
-        !this.matchesDateFilter(image, this.filters.created)
+        !DateUtils.matchesCreatedFilter(
+          image.creationDate,
+          this.filters.created
+        )
       ) {
         return false;
       }
 
-      // Search filter (search across title, description, author)
-      if (this.filters.search) {
-        const searchTerm = this.filters.search.toLowerCase();
-        const searchableText = [
-          image.title,
-          image.description,
-          image.author,
-          image.projectName,
-        ]
-          .join(' ')
-          .toLowerCase();
-
-        if (!searchableText.includes(searchTerm)) {
-          return false;
-        }
-      }
+      if (!FilterUtils.matchesSearch(image, this.filters.search)) return false;
 
       return true;
     });
@@ -662,60 +524,6 @@ class ImageViewer {
     this.sortImages();
     this.renderImages();
     this.updatePaginationInfo();
-  }
-
-  /**
-   * Check if image matches the selected date filter
-   * @param {Object} image - Image data object
-   * @param {string} filterValue - Selected filter value
-   * @returns {boolean} - True if image matches filter
-   */
-  matchesDateFilter(image, filterValue) {
-    if (!image.creationDate) return false;
-
-    // A date with no time is that local day, not midnight UTC
-    const imageDate = DateUtils.parseLocal(image.creationDate);
-    const today = new Date();
-
-    switch (filterValue) {
-      case 'today':
-        return imageDate.toDateString() === today.toDateString();
-
-      case 'this-week':
-        const weekStart = new Date(today);
-        weekStart.setDate(today.getDate() - today.getDay()); // Start of week (Sunday)
-        weekStart.setHours(0, 0, 0, 0);
-        return imageDate >= weekStart && imageDate <= today;
-
-      case 'this-month':
-        return (
-          imageDate.getMonth() === today.getMonth() &&
-          imageDate.getFullYear() === today.getFullYear()
-        );
-
-      case 'last-30-days':
-        const thirtyDaysAgo = new Date(today);
-        thirtyDaysAgo.setDate(today.getDate() - 30);
-        return imageDate >= thirtyDaysAgo && imageDate <= today;
-
-      default: {
-        const inPeriod = DateUtils.matchesCalendarPeriod(
-          DateUtils.formatDate(image.creationDate, { style: 'local' }),
-          filterValue
-        );
-        if (inPeriod !== null) return inPeriod;
-
-        // Check if it's a month/year format (e.g., "January 2024")
-        if (filterValue.includes(' ')) {
-          const imageMonthYear = imageDate.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long',
-          });
-          return imageMonthYear === filterValue;
-        }
-        return false;
-      }
-    }
   }
 
   /**

@@ -763,59 +763,123 @@
             aria-labelledby="analytics-tab-button"
           >
           <div class="analytics-content">
-            <!-- Analytics Header -->
-            <div class="analytics-header">
-              <div class="analytics-title">
-                <h3>BCF Analytics Dashboard</h3>
-                <p class="analytics-description">
-                  Visual insights and trends from your BCF data
-                </p>
+            <div class="simple-preview image-gallery-panel">
+              <h3>BCF Analytics Dashboard</h3>
+
+              <!-- Analytics Filters -->
+              <div class="image-viewer-controls">
+                <div class="control-group">
+                  <label for="analytics-project-filter">Project:</label>
+                  <select id="analytics-project-filter" class="control-input">
+                    <option value="">All Projects</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-status-filter">Status:</label>
+                  <select id="analytics-status-filter" class="control-input">
+                    <option value="">All Statuses</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-priority-filter">Priority:</label>
+                  <select id="analytics-priority-filter" class="control-input">
+                    <option value="">All Priorities</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-assignee-filter">Assigned To:</label>
+                  <select id="analytics-assignee-filter" class="control-input">
+                    <option value="">All Assignees</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-author-filter">Author:</label>
+                  <select id="analytics-author-filter" class="control-input">
+                    <option value="">All Authors</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-created-filter">Created:</label>
+                  <select id="analytics-created-filter" class="control-input">
+                    <option value="">All Dates</option>
+                    <option value="today">Today</option>
+                    <option value="this-week">This Week</option>
+                    <option value="this-month">This Month</option>
+                    <option value="last-30-days">Last 30 Days</option>
+                    <option value="last-90-days">Last 90 Days</option>
+                    <option value="last-month">Last Month</option>
+                    <option value="this-year">This Year</option>
+                    <option value="last-year">Last Year</option>
+                    <option value="two-years-ago">2 Years Ago</option>
+                    <option value="three-years-ago">3 Years Ago</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
+                  <label for="analytics-due-filter">Due Date:</label>
+                  <select id="analytics-due-filter" class="control-input">
+                    <option value="">All Dates</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="this-week">This Week</option>
+                    <option value="next-week">Next Week</option>
+                    <option value="next-month">Next Month</option>
+                    <option value="last-month">Last Month</option>
+                    <option value="last-year">Last Year</option>
+                    <option value="two-years-ago">2 Years Ago</option>
+                    <option value="three-years-ago">3 Years Ago</option>
+                    <option value="no-due-date">No Due Date</option>
+                  </select>
+                </div>
+
+                <div class="control-group image-search-group">
+                  <label for="analytics-search-filter">Search:</label>
+                  <input
+                    type="text"
+                    id="analytics-search-filter"
+                    class="control-input search-input"
+                    placeholder="Search topics..."
+                  />
+                </div>
+
+                <div class="control-group">
+                  <button type="button" id="analytics-clear-filters" class="btn btn-secondary btn-sm">
+                    Clear all
+                  </button>
+                </div>
               </div>
-              <div class="analytics-stats" id="analytics-stats">
-                <div class="stat-item">
-                  <span class="stat-value" id="analytics-total-topics">0</span>
-                  <span class="stat-label">Matching Topics</span>
+
+              <div class="data-summary" id="analytics-stats">
+                <div class="summary-item">
+                  <span class="summary-value" id="analytics-total-topics">0</span>
+                  <span class="summary-label">Matching Topics</span>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-value" id="analytics-total-comments"
-                    >0</span
-                  >
-                  <span class="stat-label">Total Comments</span>
+                <div class="summary-item">
+                  <span class="summary-value" id="analytics-total-comments">0</span>
+                  <span class="summary-label">Total Comments</span>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-value" id="analytics-total-projects"
-                    >0</span
-                  >
-                  <span class="stat-label">Projects</span>
+                <div class="summary-item">
+                  <span class="summary-value" id="analytics-total-projects">0</span>
+                  <span class="summary-label">Projects</span>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-value" id="analytics-avg-comments">0</span>
-                  <span class="stat-label">Avg Comments/Topic</span>
+                <div class="summary-item">
+                  <span class="summary-value" id="analytics-avg-comments">0</span>
+                  <span class="summary-label">Avg Comments/Topic</span>
                 </div>
               </div>
             </div>
 
-            <!-- Analytics Controls -->
-            <div class="analytics-controls">
-              <div class="control-group">
-                <label for="analytics-project-filter">Project:</label>
-                <select id="analytics-project-filter" class="control-input">
-                  <option value="">All Projects</option>
-                </select>
+            <!-- Export and Report Actions -->
+            <div class="image-bulk-actions">
+              <div class="bulk-actions-header">
+                <h4>Export &amp; Reports</h4>
               </div>
-
-              <div class="control-group">
-                <label for="analytics-date-range">Date Range:</label>
-                <select id="analytics-date-range" class="control-input">
-                  <option value="all">All Time</option>
-                  <option value="last-30-days">Last 30 Days</option>
-                  <option value="last-90-days">Last 90 Days</option>
-                  <option value="this-year">This Year</option>
-                </select>
-              </div>
-
-              <div class="control-group">
-                <button id="export-charts-btn" class="btn btn-secondary">
+              <div class="bulk-actions-buttons">
+                <button id="export-charts-btn" class="btn btn-primary">
                   <span><span aria-hidden="true">📊</span> Export Charts (PNG)</span>
                 </button>
                 <button id="export-charts-pdf-btn" class="btn btn-secondary">
@@ -1442,7 +1506,8 @@
                   <p>
                     Visual charts and statistics about your BCF data. See status
                     distributions, priority breakdowns, timeline trends, and
-                    create custom analytics reports.
+                    create custom analytics reports. Filter or search the
+                    topics to change what the charts, exports and reports show.
                   </p>
                 </div>
                 <div class="tab-explanation">
@@ -1826,6 +1891,7 @@
     <script src="js/utils/pdf-utils.js"></script>
     <script src="js/utils/color-manager.js"></script>
     <script src="js/utils/priority-utils.js"></script>
+    <script src="js/utils/filter-utils.js"></script>
     <script src="js/utils/word-utils.js"></script>
 
     <!-- Main application scripts (AFTER utilities) -->
