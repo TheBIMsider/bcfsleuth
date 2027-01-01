@@ -16,6 +16,7 @@ const FILTER_LABELS = {
   author: 'Author',
   created: 'Created Date',
   due: 'Due Date',
+  images: 'Images',
   search: 'Search',
 };
 // Report fields printed under each Summary image
@@ -29,19 +30,26 @@ const SUMMARY_FIELD_LABELS = [
 ];
 
 // "Sort by" value -> image property, for the alphabetical sorts
-const TEXT_SORT_KEYS = {
+// Topic property compared for each "Sort by" choice
+const SORT_KEYS = {
+  number: 'topicNumber',
   title: 'title',
   project: 'projectName',
   status: 'status',
+  priority: 'priority',
   assignee: 'assignedTo',
   author: 'author',
+  date: 'creationDate',
+  due: 'dueDate',
 };
 
 class ImageViewer {
   constructor(bcfApp) {
     this.app = bcfApp; // Reference to main BCFSleuthApp
+    this.allTopics = []; // Every topic, with or without images
     this.allImages = []; // Flattened array of all images with topic data
-    this.filteredImages = [];
+    this.filteredTopics = []; // Topics that pass the filters, in sort order
+    this.filteredImages = []; // Their images, in the same order
     this.currentPage = 1;
     this.pageSize = 12; // Images per page
     this.filters = {
@@ -52,9 +60,11 @@ class ImageViewer {
       author: '',
       created: '',
       due: '',
+      images: '', // '', 'with' or 'without'
       search: '',
     };
     this.sortBy = 'date'; // a value of the #image-sort dropdown
+    this.sortAscending = true;
     this.isInitialized = false;
 
     // Lightbox state
@@ -86,6 +96,7 @@ class ImageViewer {
       'image-author-filter': 'author',
       'image-created-filter': 'created',
       'image-due-filter': 'due',
+      'image-images-filter': 'images',
     };
 
     // Set up all dropdown filters
@@ -117,12 +128,18 @@ class ImageViewer {
     if (sortSelect) {
       sortSelect.addEventListener('change', (e) => {
         this.sortBy = e.target.value;
-        this.sortImages();
-        // Cards are looked up by their position in filteredImages, so redraw
-        this.currentPage = 1;
-        this.renderImages();
+        // Priority starts with the most urgent; everything else counts upwards
+        this.setSortDirection(this.sortBy !== 'priority');
+        this.resort();
       });
     }
+
+    document
+      .getElementById('image-sort-direction')
+      ?.addEventListener('click', () => {
+        this.setSortDirection(!this.sortAscending);
+        this.resort();
+      });
 
     this.bindGalleryActions();
     this.bindBulkActions();
@@ -156,10 +173,12 @@ class ImageViewer {
    */
   reset() {
     this.parsedData = null;
+    this.allTopics = [];
     this.allImages = [];
     this.sortBy = 'date';
     const sortSelect = document.getElementById('image-sort');
     if (sortSelect) sortSelect.value = this.sortBy;
+    this.setSortDirection(true);
     this.clearFilters();
   }
 
@@ -202,7 +221,7 @@ class ImageViewer {
    * Handle clicks on gallery cards with one listener on the container.
    * Cards are re-rendered with innerHTML on every page or filter change, so
    * per-card listeners would be lost; the index comes from the card's
-   * data-image-index, which is set from a number in createImageCard.
+   * data-topic-index, which is set from a number in createTopicCard.
    */
   bindGalleryActions() {
     const container = document.getElementById('image-cards-container');
@@ -212,10 +231,12 @@ class ImageViewer {
       const actionEl = e.target.closest('[data-action]');
       if (!actionEl) return;
 
-      const card = actionEl.closest('[data-image-index]');
-      const index = Number(card?.dataset.imageIndex);
-      if (!Number.isInteger(index)) return;
+      const card = actionEl.closest('[data-topic-index]');
+      const topic = this.filteredTopics[Number(card?.dataset.topicIndex)];
+      if (!topic || topic.images.length === 0) return;
 
+      // The card shows the topic's first image; find it among all shown
+      const index = this.filteredImages.indexOf(topic.images[0]);
       if (actionEl.dataset.action === 'open') {
         this.openLightbox(index);
       } else if (actionEl.dataset.action === 'download') {
@@ -237,8 +258,8 @@ class ImageViewer {
       // Perform lazy image extraction for all topics
       await this.performLazyImageExtraction(parsedData);
 
-      // Extract images from BCF data
-      this.allImages = this.extractImagesFromBCFData(parsedData);
+      this.allTopics = this.buildTopicEntries(parsedData);
+      this.allImages = this.allTopics.flatMap((topic) => topic.images);
       this.populateFilterOptions();
       this.updateStats();
       this.applyFilters();
@@ -409,65 +430,105 @@ class ImageViewer {
   }
 
   /**
-   * Extract and flatten all images from BCF data
+   * List every topic from all files, including topics with no image
+   * @param {Array} parsedData - Parsed BCF files
+   * @returns {Array} One entry per topic, its images in the `images` array
    */
-  extractImagesFromBCFData(parsedData) {
-    const images = [];
-
-    parsedData.forEach((bcfFile) => {
-      bcfFile.topics.forEach((topic) => {
-        if (topic.viewpoints && topic.viewpoints.length > 0) {
-          topic.viewpoints.forEach((viewpoint, index) => {
-            if (viewpoint.hasImage && viewpoint.imageData) {
-              images.push({
-                // Image-specific data
-                imageData: viewpoint.imageData,
-                imageType: viewpoint.imageType,
-                viewpointGuid: viewpoint.guid,
-                snapshotName: viewpoint.snapshot,
-                viewpointIndex: index + 1,
-
-                // Topic data for display
-                topicGuid: topic.guid,
-                title: topic.title || 'Untitled Topic',
-                description: topic.description || '',
-                status: topic.topicStatus || 'Unknown',
-                priority: topic.priority || '', // Never invent a priority
-                author: topic.creationAuthor || 'Unknown',
-                creationDate: topic.creationDate || '',
-                assignedTo: topic.assignedTo || '',
-                dueDate: DateUtils.formatDate(topic.dueDate, {
-                  style: 'local',
-                  emptyValue: '',
-                }),
-
-                // Project data
-                projectName: bcfFile.project.name || 'Unknown Project',
-                sourceFile: bcfFile.filename || 'Unknown File',
-                bcfVersion: bcfFile.version || 'Unknown',
-
-                // Computed fields
-                isOverdue: this.isOverdue(topic.dueDate),
-                hasComments: topic.comments && topic.comments.length > 0,
-                commentsCount: topic.comments ? topic.comments.length : 0,
-                comments: topic.comments || [],
-              });
-            }
-          });
-        }
+  buildTopicEntries(parsedData) {
+    return parsedData.flatMap((bcfFile) => {
+      const offset = this.getNumberOffset(bcfFile.topics);
+      return bcfFile.topics.map((topic) => {
+        const fields = this.getTopicFields(bcfFile, topic);
+        fields.topicNumber = this.shiftTopicNumber(fields.topicNumber, offset);
+        return { ...fields, images: this.getTopicImages(topic, fields) };
       });
     });
+  }
 
-    return images;
+  /**
+   * Some tools number a file's topics from 0, but people count from 1
+   * @param {Array} topics - All parsed topics of one file
+   * @returns {number} 1 when the file has a topic 0, otherwise 0
+   */
+  getNumberOffset(topics) {
+    const startsAtZero = topics.some((topic) =>
+      /^0+$/.test(String(topic.topicIndex ?? '').trim())
+    );
+    return startsAtZero ? 1 : 0;
+  }
+
+  /** The number plus the offset; IDs that are not plain numbers are kept */
+  shiftTopicNumber(number, offset) {
+    const text = String(number).trim();
+    return offset && /^\d+$/.test(text) ? String(Number(text) + offset) : number;
+  }
+
+  /**
+   * The topic values shown on cards, in the lightbox and in reports
+   * @param {Object} bcfFile - The parsed file holding the topic
+   * @param {Object} topic - The parsed topic
+   * @returns {Object} Display values, with defaults for missing ones
+   */
+  getTopicFields(bcfFile, topic) {
+    return {
+      // Topic data for display
+      topicGuid: topic.guid,
+      // BCF 3.0 files may only carry a server-assigned ID
+      topicNumber: topic.topicIndex || topic.serverAssignedId || '',
+      title: topic.title || 'Untitled Topic',
+      description: topic.description || '',
+      status: topic.topicStatus || 'Unknown',
+      priority: topic.priority || '', // Never invent a priority
+      author: topic.creationAuthor || 'Unknown',
+      creationDate: topic.creationDate || '',
+      assignedTo: topic.assignedTo || '',
+      dueDate: DateUtils.formatDate(topic.dueDate, {
+        style: 'local',
+        emptyValue: '',
+      }),
+
+      // Project data
+      projectName: bcfFile.project.name || 'Unknown Project',
+      sourceFile: bcfFile.filename || 'Unknown File',
+      bcfVersion: bcfFile.version || 'Unknown',
+
+      // Computed fields
+      isOverdue: this.isOverdue(topic.dueDate),
+      hasComments: topic.comments && topic.comments.length > 0,
+      commentsCount: topic.comments ? topic.comments.length : 0,
+      comments: topic.comments || [],
+    };
+  }
+
+  /**
+   * One entry for each viewpoint of a topic that has a snapshot
+   * @param {Object} topic - The parsed topic
+   * @param {Object} fields - Result of getTopicFields, copied onto each image
+   * @returns {Array} Image entries, empty when the topic has no image
+   */
+  getTopicImages(topic, fields) {
+    return (topic.viewpoints || []).flatMap((viewpoint, index) => {
+      if (!viewpoint.hasImage || !viewpoint.imageData) return [];
+
+      return {
+        // Image-specific data
+        imageData: viewpoint.imageData,
+        imageType: viewpoint.imageType,
+        viewpointGuid: viewpoint.guid,
+        snapshotName: viewpoint.snapshot,
+        viewpointIndex: index + 1,
+        ...fields,
+      };
+    });
   }
 
   /**
    * Populate filter dropdown options based on actual data
    */
   populateFilterOptions() {
-    const lists = FilterUtils.getOptionLists(this.allImages);
+    const lists = FilterUtils.getOptionLists(this.allTopics);
     lists.created = DateUtils.listMonths(
-      this.allImages.map((image) => image.creationDate)
+      this.allTopics.map((topic) => topic.creationDate)
     );
 
     Object.entries(lists).forEach(([filter, values]) => {
@@ -479,88 +540,114 @@ class ImageViewer {
    * Update statistics display
    */
   updateStats() {
-    const totalImages = this.allImages.length;
-    const topicsWithImages = new Set(this.allImages.map((img) => img.topicGuid))
-      .size;
-    const uniqueProjects = new Set(this.allImages.map((img) => img.projectName))
-      .size;
+    const uniqueProjects = new Set(
+      this.allTopics.map((topic) => topic.projectName)
+    ).size;
+    // Topic numbers repeat between projects, so cards then name the project
+    this.hasMultipleProjects = uniqueProjects > 1;
 
     // Update stat display elements
-    document.getElementById('total-images').textContent = totalImages;
-    document.getElementById('total-topics-with-images').textContent =
-      topicsWithImages;
+    document.getElementById('total-images').textContent = this.allImages.length;
+    document.getElementById('total-gallery-topics').textContent =
+      this.allTopics.length;
     document.getElementById('unique-projects-images').textContent =
       uniqueProjects;
   }
 
   /**
-   * Apply current filters to image list
+   * Apply current filters to the topic list
    */
   applyFilters() {
-    this.filteredImages = this.allImages.filter((image) => {
-      if (!FilterUtils.matchesExact(image, this.filters)) return false;
-
-      // Due date filter
-      if (!DateUtils.matchesDueFilter(image.dueDate, this.filters.due)) {
-        return false;
-      }
-
-      // Created date filter
-      if (
-        !DateUtils.matchesCreatedFilter(
-          image.creationDate,
-          this.filters.created
-        )
-      ) {
-        return false;
-      }
-
-      if (!FilterUtils.matchesSearch(image, this.filters.search)) return false;
-
-      return true;
-    });
+    this.filteredTopics = this.allTopics.filter((topic) =>
+      this.matchesFilters(topic)
+    );
 
     this.currentPage = 1; // Reset to first page when filters change
-    this.sortImages();
+    this.sortTopics();
     this.renderImages();
     this.updatePaginationInfo();
   }
 
   /**
-   * Sort images based on current sort criteria
+   * @param {Object} topic - Entry from buildTopicEntries
+   * @returns {boolean} True when the topic passes every filter and the search
    */
-  sortImages() {
-    this.filteredImages.sort((a, b) => {
-      // Most urgent first
-      if (this.sortBy === 'priority') {
-        return PriorityUtils.compare(a.priority, b.priority, false);
-      }
+  matchesFilters(topic) {
+    const { due, created, images, search } = this.filters;
+    const hasImages = topic.images.length > 0;
 
-      // Topics without a due date or assignee go last
-      if (this.sortBy === 'due') {
-        return DateUtils.compareDates(a.dueDate, b.dueDate, true);
-      }
-      if (this.sortBy === 'assignee' && !(a.assignedTo && b.assignedTo)) {
-        return !a.assignedTo - !b.assignedTo;
-      }
-
-      // Anything else sorts by creation date
-      const key = TEXT_SORT_KEYS[this.sortBy];
-      const value = (image) =>
-        key
-          ? image[key].toLowerCase()
-          : new Date(image.creationDate || '1970-01-01');
-      const aVal = value(a);
-      const bVal = value(b);
-
-      if (aVal < bVal) return -1;
-      if (aVal > bVal) return 1;
-      return 0;
-    });
+    return (
+      FilterUtils.matchesExact(topic, this.filters) &&
+      DateUtils.matchesDueFilter(topic.dueDate, due) &&
+      DateUtils.matchesCreatedFilter(topic.creationDate, created) &&
+      (!images || (images === 'with') === hasImages) &&
+      FilterUtils.matchesSearch(topic, search)
+    );
   }
 
   /**
-   * Render images as cards
+   * Sort the shown topics, and list their images in the same order
+   */
+  sortTopics() {
+    this.filteredTopics.sort((a, b) => this.compareTopics(a, b));
+    this.filteredImages = this.filteredTopics.flatMap((topic) => topic.images);
+  }
+
+  /** Order of two topics for the current "Sort by" choice and direction */
+  compareTopics(a, b) {
+    const key = SORT_KEYS[this.sortBy] || SORT_KEYS.date;
+    const order = this.compareValues(a[key], b[key]);
+    if (order !== 0) return order;
+
+    // Topic numbers repeat between projects, so each breaks the other's ties
+    const tieKey = { number: 'projectName', project: 'topicNumber' }[this.sortBy];
+    return tieKey
+      ? String(a[tieKey]).localeCompare(String(b[tieKey]), undefined, {
+          numeric: true,
+        })
+      : 0;
+  }
+
+  /** Order of two sort values; missing ones go last in both directions */
+  compareValues(a, b) {
+    if (this.sortBy === 'priority') {
+      return PriorityUtils.compare(a, b, this.sortAscending);
+    }
+    if (!a || !b) return !a - !b;
+
+    const order =
+      this.sortBy === 'date' || this.sortBy === 'due'
+        ? DateUtils.compareDates(a, b, true)
+        : String(a).localeCompare(String(b), undefined, { numeric: true });
+    return this.sortAscending ? order : -order;
+  }
+
+  /**
+   * Set the sort direction and show it on the arrow button
+   * @param {boolean} ascending - A to Z, lowest or oldest first
+   */
+  setSortDirection(ascending) {
+    this.sortAscending = ascending;
+
+    const button = document.getElementById('image-sort-direction');
+    if (!button) return;
+    const now = ascending ? 'Ascending' : 'Descending';
+    const next = ascending ? 'descending' : 'ascending';
+    button.textContent = ascending ? '↑' : '↓';
+    button.title = `${now} (click for ${next})`;
+    button.setAttribute('aria-label', `Sort order: ${now}. Switch to ${next}`);
+  }
+
+  /** Sort again and redraw from the first page */
+  resort() {
+    this.sortTopics();
+    // Cards are looked up by their position in filteredTopics, so redraw
+    this.currentPage = 1;
+    this.renderImages();
+  }
+
+  /**
+   * Render one card per topic
    */
   renderImages() {
     const container = document.getElementById('image-cards-container');
@@ -572,12 +659,12 @@ class ImageViewer {
     // Before the early return, so the count and buttons never go stale
     this.updateBulkActions();
 
-    const hasImages = this.allImages.length > 0;
-    this.toggleNoMatches(hasImages && this.filteredImages.length === 0);
+    const hasTopics = this.allTopics.length > 0;
+    this.toggleNoMatches(hasTopics && this.filteredTopics.length === 0);
 
-    if (this.filteredImages.length === 0) {
-      // With nothing loaded, explain how to get images instead
-      noImagesMessage.style.display = hasImages ? 'none' : 'block';
+    if (this.filteredTopics.length === 0) {
+      // With nothing loaded, explain how to get topics instead
+      noImagesMessage.style.display = hasTopics ? 'none' : 'block';
       container.style.display = 'none';
       pagination.style.display = 'none';
       return;
@@ -588,17 +675,15 @@ class ImageViewer {
     container.style.display = 'grid';
     pagination.style.display = 'flex';
 
-    // Get current page images
+    // Get current page topics
     const startIndex = (this.currentPage - 1) * this.pageSize;
-    const endIndex = Math.min(
-      startIndex + this.pageSize,
-      this.filteredImages.length
+    const pageTopics = this.filteredTopics.slice(
+      startIndex,
+      startIndex + this.pageSize
     );
-    const pageImages = this.filteredImages.slice(startIndex, endIndex);
 
-    // Render image cards
-    container.innerHTML = pageImages
-      .map((image, index) => this.createImageCard(image, startIndex + index))
+    container.innerHTML = pageTopics
+      .map((topic, index) => this.createTopicCard(topic, startIndex + index))
       .join('');
 
     this.updatePaginationInfo();
@@ -607,7 +692,7 @@ class ImageViewer {
 
   /**
    * Show or hide the "No matches" message
-   * @param {boolean} show - True when the filters exclude every image
+   * @param {boolean} show - True when the filters exclude every topic
    */
   toggleNoMatches(show) {
     const message = document.getElementById('no-image-matches');
@@ -616,7 +701,7 @@ class ImageViewer {
     // The counts are hidden along with the gallery, so say why it is empty
     const status = document.getElementById('image-matches-status');
     if (status) {
-      status.textContent = show ? 'No images match the current filters.' : '';
+      status.textContent = show ? 'No topics match the current filters.' : '';
     }
   }
 
@@ -670,11 +755,12 @@ class ImageViewer {
       : field('Priority', PriorityUtils.NOT_SET);
     const due = this.getDueText(image);
 
+    const status = `<span class="card-status status-${toClass(
+      image.status
+    )}">${this.escapeHtml(image.status)}</span>`;
+
     return [
-      `<span class="card-status status-${toClass(image.status)}">${this.escapeHtml(
-        image.status
-      )}</span>`,
-      priority,
+      `<div class="card-badges">${status}${priority}</div>`,
       field('Assigned To', image.assignedTo || PriorityUtils.NOT_SET),
       due ? field('Due', due) : '',
       field('Created', this.formatDisplayDate(image.creationDate)),
@@ -682,61 +768,113 @@ class ImageViewer {
   }
 
   /**
-   * Create HTML for a single image card
+   * Create HTML for one topic's card
+   * @param {Object} topic - Entry from buildTopicEntries
+   * @param {number} topicIndex - Position in filteredTopics
+   * @returns {string} Escaped HTML
    */
-  createImageCard(image, globalIndex) {
-    const safeType = /^image\/[a-z0-9.+-]+$/i.test(image.imageType)
-      ? image.imageType
-      : 'image/png';
-    const imageUrl = `data:${safeType};base64,${this.escapeHtml(
-      image.imageData
-    )}`;
-    // Tells apart the same button on different cards for screen readers
-    const imageName = `${this.escapeHtml(image.title)}, viewpoint ${Number(
-      image.viewpointIndex
-    )}`;
+  createTopicCard(topic, topicIndex) {
+    const empty = topic.images.length === 0 ? ' image-card-empty' : '';
+    const heading = this.escapeHtml(this.getCardHeading(topic));
+    const project = this.hasMultipleProjects
+      ? `<span class="card-field card-project">Project: ${this.escapeHtml(
+          topic.projectName
+        )}</span>`
+      : '';
 
     return `
-      <div class="image-card" data-image-index="${globalIndex}">
+      <div class="image-card${empty}" data-topic-index="${topicIndex}">
         <!-- Card Header -->
         <div class="card-header">
-          <div class="card-title" title="${this.escapeHtml(image.title)}">
-            ${this.escapeHtml(image.title)}
+          <div class="card-title" title="${heading}">
+            ${heading}
           </div>
           <div class="card-meta">
-            ${this.buildCardMeta(image)}
+            ${project}${this.buildCardMeta(topic)}
           </div>
         </div>
 
-        <!-- Card Image -->
-        <button type="button" class="card-image-section" data-action="open">
-          <img
-            src="${imageUrl}"
-            alt="BCF Viewpoint: ${this.escapeHtml(image.title)}"
-            class="card-image"
-            loading="lazy"
-          />
-          <div class="image-count-badge">
-            Viewpoint ${image.viewpointIndex}
-          </div>
-        </button>
+        ${this.buildCardImage(topic)}
 
         <!-- Card Footer -->
         <div class="card-footer">
           <div class="card-description" title="${this.escapeHtml(
-            image.description
+            topic.description
           )}">
-            ${this.escapeHtml(image.description || 'No description available')}
+            ${this.escapeHtml(topic.description || 'No description available')}
           </div>
-          <div class="card-actions">
-            <button class="card-button primary" data-action="open" aria-label="View Full Size: ${imageName}">
-              <span><span aria-hidden="true">🔍</span> View Full Size</span>
-            </button>
-            <button class="card-button" data-action="download" aria-label="Download: ${imageName}">
-              <span><span aria-hidden="true">💾</span> Download</span>
-            </button>
-          </div>
+          ${this.buildCardActions(topic)}
         </div>
+      </div>
+    `;
+  }
+
+  /**
+   * @param {Object} topic - Entry from buildTopicEntries
+   * @returns {string} "#12 Title", or the title alone for an unnumbered topic
+   */
+  getCardHeading(topic) {
+    return topic.topicNumber
+      ? `#${topic.topicNumber} ${topic.title}`
+      : topic.title;
+  }
+
+  /**
+   * The topic's first image and image count, or the placeholder
+   * @param {Object} topic - Entry from buildTopicEntries
+   * @returns {string} Escaped HTML
+   */
+  buildCardImage(topic) {
+    const [image] = topic.images;
+    if (!image) {
+      return `
+        <div class="card-image-section">
+          <img src="no-image-placeholder.png" alt="" class="card-image" loading="lazy" />
+          <div class="image-count-badge">No image</div>
+        </div>
+      `;
+    }
+
+    const safeType = /^image\/[a-z0-9.+-]+$/i.test(image.imageType)
+      ? image.imageType
+      : 'image/png';
+    const count = topic.images.length;
+
+    return `
+      <button type="button" class="card-image-section" data-action="open">
+        <img
+          src="data:${safeType};base64,${this.escapeHtml(image.imageData)}"
+          alt="BCF Viewpoint: ${this.escapeHtml(topic.title)}"
+          class="card-image"
+          loading="lazy"
+        />
+        <div class="image-count-badge">
+          ${count} ${count === 1 ? 'image' : 'images'}
+        </div>
+      </button>
+    `;
+  }
+
+  /**
+   * View and Download buttons, both for the image shown on the card
+   * @param {Object} topic - Entry from buildTopicEntries
+   * @returns {string} Escaped HTML, '' for a topic with no image
+   */
+  buildCardActions(topic) {
+    if (topic.images.length === 0) return '';
+
+    // Tells apart the same button on different cards for screen readers
+    const project = this.hasMultipleProjects ? `, ${topic.projectName}` : '';
+    const title = this.escapeHtml(this.getCardHeading(topic) + project);
+
+    return `
+      <div class="card-actions">
+        <button class="card-button primary" data-action="open" aria-label="View Full Size: ${title}">
+          <span><span aria-hidden="true">🔍</span> View Full Size</span>
+        </button>
+        <button class="card-button" data-action="download" aria-label="Download: ${title}">
+          <span><span aria-hidden="true">💾</span> Download</span>
+        </button>
       </div>
     `;
   }
@@ -766,7 +904,7 @@ class ImageViewer {
   }
 
   getTotalPages() {
-    return Math.ceil(this.filteredImages.length / this.pageSize);
+    return Math.ceil(this.filteredTopics.length / this.pageSize);
   }
 
   goToPage(page) {
@@ -777,18 +915,18 @@ class ImageViewer {
 
   updatePaginationInfo() {
     const startIndex =
-      this.filteredImages.length > 0
+      this.filteredTopics.length > 0
         ? (this.currentPage - 1) * this.pageSize + 1
         : 0;
     const endIndex = Math.min(
       this.currentPage * this.pageSize,
-      this.filteredImages.length
+      this.filteredTopics.length
     );
 
     document.getElementById('images-showing-start').textContent = startIndex;
     document.getElementById('images-showing-end').textContent = endIndex;
     document.getElementById('images-total-filtered').textContent =
-      this.filteredImages.length;
+      this.filteredTopics.length;
   }
 
   renderPaginationControls() {
