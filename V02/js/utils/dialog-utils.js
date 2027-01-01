@@ -133,11 +133,11 @@ class DialogUtils {
     options.className = 'pdf-layout-options';
     options.append(...choices.map(DialogUtils.buildTile));
 
-    const footer = DialogUtils.buildFooter([], cancelLabel);
-    footer.classList.remove('dialog-actions');
+    const footer = document.createElement('div');
+    footer.className = 'pdf-dialog-footer';
     const note = DialogUtils.buildMessage(message);
     note.className = 'pdf-image-count';
-    footer.prepend(note);
+    footer.append(note, DialogUtils.buildCancelButton(cancelLabel));
     return [options, footer];
   }
 
@@ -222,14 +222,21 @@ class DialogUtils {
       return button;
     });
 
+    footer.append(...buttons, DialogUtils.buildCancelButton(cancelLabel));
+    return footer;
+  }
+
+  /**
+   * @param {string} label - Button text
+   * @returns {HTMLButtonElement} The footer's cancel button
+   */
+  static buildCancelButton(label) {
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'btn btn-secondary';
-    cancel.textContent = cancelLabel;
+    cancel.textContent = label;
     cancel.dataset.dialogChoice = 'cancel';
-
-    footer.append(...buttons, cancel);
-    return footer;
+    return cancel;
   }
 
   /**
