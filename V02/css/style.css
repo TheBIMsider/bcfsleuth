@@ -4245,11 +4245,6 @@ canvas[role='button']:focus-visible,
   grid-column: 1 / -1;
 }
 
-/* Always the full row, whatever the charts' widths */
-#custom-report-container {
-  grid-column: 1 / -1;
-}
-
 /* Chart Headers */
 .chart-header {
   padding: var(--space-lg);
@@ -4384,101 +4379,6 @@ canvas[role='button']:focus-visible,
   height: auto !important;
 }
 
-/* Custom Report Builder */
-.custom-report-builder {
-  padding: var(--space-lg);
-}
-
-.report-field-selection {
-  margin-bottom: var(--space-lg);
-}
-
-.report-field-selection h5 {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: var(--space-md);
-}
-
-.report-field-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-sm);
-  margin-bottom: var(--space-lg);
-}
-
-.report-field-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-xs);
-  border-radius: var(--radius-sm);
-  transition: background-color 0.2s ease;
-}
-
-.report-field-item:hover {
-  background: var(--bg-secondary);
-}
-
-.report-field-item input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--primary);
-}
-
-.report-field-item label {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  cursor: pointer;
-  user-select: none;
-}
-
-.report-actions {
-  display: flex;
-  gap: var(--space-md);
-  margin-bottom: var(--space-lg);
-  flex-wrap: wrap;
-}
-
-.custom-report-results {
-  min-height: 200px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: var(--space-lg);
-  background: var(--bg-secondary);
-}
-
-/* Select All / Clear All take their own row above the field checkboxes */
-.report-field-controls {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-.custom-report-results h5 {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: var(--space-sm);
-}
-
-.field-analysis-section,
-.cross-analysis-section {
-  margin-top: var(--space-lg);
-  padding-top: var(--space-lg);
-  border-top: 1px solid var(--border);
-}
-
-.custom-report-results .distribution {
-  margin-top: var(--space-sm);
-}
-
-/* The global reset removes list padding, which leaves bullets outside the box */
-.custom-report-results ul {
-  padding-left: var(--space-lg);
-}
-
 /* Chart Loading State */
 .chart-loading {
   display: flex;
@@ -4554,18 +4454,6 @@ canvas[role='button']:focus-visible,
     min-height: 250px;
   }
 
-  .report-field-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .report-actions {
-    flex-direction: column;
-  }
-
-  .report-actions .btn {
-    width: 100%;
-    justify-content: center;
-  }
 }
 
 @media (max-width: 480px) {
@@ -4581,10 +4469,6 @@ canvas[role='button']:focus-visible,
     padding: var(--space-sm);
     min-height: 200px;
   }
-
-  .custom-report-builder {
-    padding: var(--space-md);
-  }
 }
 
 /* Dark Mode Support for Charts */
@@ -4599,8 +4483,7 @@ canvas[role='button']:focus-visible,
 /* Print Styles for Analytics */
 @media print {
   .analytics-content .image-viewer-controls,
-  .analytics-content .image-bulk-actions,
-  .report-actions {
+  .analytics-content .image-bulk-actions {
     display: none !important;
   }
 
@@ -4617,67 +4500,6 @@ canvas[role='button']:focus-visible,
 
   .chart-wrapper {
     min-height: auto !important;
-  }
-}
-
-/* Custom Report Export Format Group */
-.export-format-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
-}
-
-.export-format-group label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.export-format-group select {
-  min-width: 140px;
-  padding: 8px 35px 8px 12px;
-  border: 1px solid var(--field-border);
-  border-radius: 6px;
-  background: var(--bg-primary);
-  color: var(--field-text);
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.export-format-group select:hover {
-  border-color: var(--field-border-hover);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
-}
-
-.export-format-group select:focus {
-  outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-
-.export-format-group select:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  background-color: var(--field-disabled-bg);
-}
-
-.export-format-group button {
-  white-space: nowrap;
-}
-
-@media (max-width: 768px) {
-  .export-format-group {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .export-format-group select,
-  .export-format-group button {
-    width: 100%;
   }
 }
 
