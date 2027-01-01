@@ -60,6 +60,9 @@ const CLOSED_STATUSES = ['closed', 'resolved', 'done'];
 /** The most people the workload chart shows, "Not assigned" aside */
 const MAX_ASSIGNEES = 10;
 
+/** Label for topics without a value in the field a chart counts */
+const NOT_SET = 'Not set';
+
 /**
  * The dashboard charts, in the order they appear. Each card is built from its
  * title, subtitle and wide flag. Each getData returns
@@ -130,6 +133,29 @@ const CHART_DEFINITIONS = {
     types: ['doughnut', 'pie', 'bar', 'horizontalBar'],
     emptyMessage: 'No due dates in these files',
     getData: (topics) => AnalyticsCharts.getDueHealthData(topics),
+  },
+  type: {
+    title: 'Topic Types',
+    subtitle: 'Breakdown of topic types',
+    tableHeadings: ['Type', 'Topics'],
+    defaultType: 'doughnut',
+    types: ['doughnut', 'pie', 'polarArea', 'radar', 'bar', 'horizontalBar'],
+    emptyMessage: 'No topic types in these files',
+    // The file's own value: the topic's type field is filled in with "Issue"
+    getData: (topics) =>
+      AnalyticsCharts.getCategoryData(
+        topics.map((topic) => topic._originalTopic?.topicType)
+      ),
+  },
+  stage: {
+    title: 'Topic Stages',
+    subtitle: 'Breakdown of topic stages',
+    tableHeadings: ['Stage', 'Topics'],
+    defaultType: 'bar',
+    types: ['bar', 'horizontalBar', 'doughnut', 'pie', 'polarArea', 'radar'],
+    emptyMessage: 'No stages in these files',
+    getData: (topics) =>
+      AnalyticsCharts.getCategoryData(topics.map((topic) => topic.stage)),
   },
 };
 
@@ -451,6 +477,37 @@ class AnalyticsCharts {
     if (!dueDay) return 'No due date';
     if (DateUtils.isOverdue(dueDay)) return 'Overdue';
     return DateUtils.isDueWithinDays(dueDay, 0, 7) ? 'Due soon' : 'Due later';
+  }
+
+  /**
+   * Counts of one field's values, most used first, then the topics without a
+   * value as "Not set" in gray
+   * @param {Array<string|undefined>} values - The field's value for each topic
+   * @returns {Object|null} Null when no topic has a value
+   */
+  static getCategoryData(values) {
+    const counts = new Map();
+    let missing = 0;
+    values.forEach((value) => {
+      const name = String(value ?? '').trim();
+      if (name) counts.set(name, (counts.get(name) || 0) + 1);
+      else missing++;
+    });
+    if (counts.size === 0) return null;
+
+    const ranked = [...counts].sort(([, a], [, b]) => b - a);
+    const colors = ColorManager.generateChartPalette(ranked.length);
+    if (missing) {
+      ranked.push([NOT_SET, missing]);
+      colors.push(ColorManager.NOT_SET_COLOR);
+    }
+
+    return {
+      labels: ranked.map(([name]) => name),
+      values: ranked.map(([, count]) => count),
+      colors,
+      seriesName: 'Topics',
+    };
   }
 
   static getCommentData(topics) {

@@ -84,6 +84,9 @@ class ColorManager {
   /** The slice or point that sums up the smaller values in a chart */
   static OTHER_COLOR = '#9ca3af';
 
+  /** Topics without a value in the field a chart counts */
+  static NOT_SET_COLOR = '#6b7280';
+
   /** The slices of the Due Date Health chart */
   static DUE_COLORS = {
     overdue: '#dc2626', // Red
