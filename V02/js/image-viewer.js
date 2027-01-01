@@ -3501,21 +3501,63 @@ class ImageViewer {
    * Markdown export. Empty values follow the card rules: "Not set" for priority
    * and assignee, and no Due line for BCF 2.0 without one.
    * @param {Object} image - Image data, or topic values named the same way
-   * @returns {Array<{label: string, value: string}>} - Labels end with a colon
+   * @returns {Array<{key: string, label: string, value: string}>} - Labels end
+   *   with a colon; key is the export field name
    */
   static getReportValues(image) {
     return [
-      { label: 'Status:', value: image.status || 'Unknown' },
-      { label: 'Priority:', value: image.priority || PriorityUtils.NOT_SET },
-      { label: 'Assigned To:', value: image.assignedTo || PriorityUtils.NOT_SET },
-      { label: 'Due:', value: ImageViewer.getDueText(image) },
-      { label: 'Created:', value: ImageViewer.formatDisplayDate(image.creationDate) },
-      { label: 'Author:', value: image.author || 'Unknown' },
-      { label: 'Project:', value: image.projectName || 'Unknown' },
-      { label: 'Source File:', value: image.sourceFile || 'Unknown' },
-      { label: 'BCF Version:', value: image.bcfVersion || 'Unknown' },
-      { label: 'Topic GUID:', value: image.topicGuid || 'Unknown' },
       {
+        key: 'status',
+        label: 'Status:',
+        value: image.status || 'Unknown',
+      },
+      {
+        key: 'priority',
+        label: 'Priority:',
+        value: image.priority || PriorityUtils.NOT_SET,
+      },
+      {
+        key: 'assignedTo',
+        label: 'Assigned To:',
+        value: image.assignedTo || PriorityUtils.NOT_SET,
+      },
+      {
+        key: 'dueDate',
+        label: 'Due:',
+        value: ImageViewer.getDueText(image),
+      },
+      {
+        key: 'creationDate',
+        label: 'Created:',
+        value: ImageViewer.formatDisplayDate(image.creationDate),
+      },
+      {
+        key: 'creationAuthor',
+        label: 'Author:',
+        value: image.author || 'Unknown',
+      },
+      {
+        key: 'projectName',
+        label: 'Project:',
+        value: image.projectName || 'Unknown',
+      },
+      {
+        key: 'sourceFile',
+        label: 'Source File:',
+        value: image.sourceFile || 'Unknown',
+      },
+      {
+        key: 'bcfVersion',
+        label: 'BCF Version:',
+        value: image.bcfVersion || 'Unknown',
+      },
+      {
+        key: 'topicGuid',
+        label: 'Topic GUID:',
+        value: image.topicGuid || 'Unknown',
+      },
+      {
+        key: 'description',
         label: 'Description:',
         value: image.description || 'No description available',
       },

@@ -270,8 +270,16 @@ class SimplePreview {
    * @returns {void}
    */
   exportMarkdown() {
-    const table = this.buildExportTable((date) => CSVExporter.formatDate(date));
-    TopicMarkdown.downloadTable(this.app, this.getVisibleRows(), table);
+    TopicMarkdown.downloadTable(
+      this.app,
+      this.getVisibleRows(),
+      this.buildCsvTable()
+    );
+  }
+
+  /** @returns {Object} The export table as CSV words its dates */
+  buildCsvTable() {
+    return this.buildExportTable((date) => CSVExporter.formatDate(date));
   }
 
   /**
@@ -279,7 +287,7 @@ class SimplePreview {
    * @returns {number} Number of columns written
    */
   downloadCsv(filename) {
-    const { headers, rows } = this.buildExportTable((date) => CSVExporter.formatDate(date));
+    const { headers, rows } = this.buildCsvTable();
     this.app.downloadFile(CSVExporter.exportTable(headers, rows), filename, 'text/csv');
     return headers.length;
   }
