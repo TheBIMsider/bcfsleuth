@@ -24,8 +24,9 @@ class AnalyticsDashboard {
     this.allData = []; // All BCF data for analysis
     this.filteredData = []; // Filtered data based on controls
     this.charts = {}; // Store chart instances
-    this.chartTypes = {}; // Types chosen in the dropdowns, by chart key
-    this.hiddenCharts = new Set();
+    const saved = ChartSettings.load();
+    this.chartTypes = saved.types; // Types chosen in the dropdowns, by chart key
+    this.hiddenCharts = saved.hidden;
     this.filters = this.getEmptyFilters();
     this.isInitialized = false;
 
@@ -646,6 +647,7 @@ class AnalyticsDashboard {
       select.value = this.getChartType(key);
       select.addEventListener('change', () => {
         this.chartTypes[key] = select.value;
+        this.saveChartSettings();
         this.redrawChart(key);
       });
     });
@@ -736,6 +738,9 @@ class AnalyticsDashboard {
         if (hideChart) this.hideChart(hideChart);
         else this.showChart(showChart);
       });
+    document
+      .getElementById('reset-charts-btn')
+      ?.addEventListener('click', () => this.resetCharts());
     this.updateChartVisibility();
   }
 
@@ -745,6 +750,7 @@ class AnalyticsDashboard {
    */
   hideChart(chartKey) {
     this.hiddenCharts.add(chartKey);
+    this.saveChartSettings();
     this.removeChart(chartKey);
     this.updateChartVisibility();
     this.addChartClickHandlers();
@@ -757,9 +763,31 @@ class AnalyticsDashboard {
    */
   showChart(chartKey) {
     this.hiddenCharts.delete(chartKey);
+    this.saveChartSettings();
     this.updateChartVisibility();
     this.redrawChart(chartKey);
     document.getElementById(`${chartKey}-chart-type`)?.focus();
+  }
+
+  /** Remember the chosen types and hidden charts for the next visit */
+  saveChartSettings() {
+    ChartSettings.save(this.chartTypes, this.hiddenCharts);
+  }
+
+  /**
+   * Put every chart back to its default type and show them all
+   */
+  resetCharts() {
+    this.chartTypes = {};
+    this.hiddenCharts.clear();
+    this.saveChartSettings();
+
+    AnalyticsCharts.getKeys().forEach((key) => {
+      const select = document.getElementById(`${key}-chart-type`);
+      if (select) select.value = this.getChartType(key);
+    });
+    this.updateChartVisibility();
+    if (this.filteredData.length) this.generateAllCharts();
   }
 
   /**

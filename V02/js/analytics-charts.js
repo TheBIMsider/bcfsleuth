@@ -607,4 +607,63 @@ class AnalyticsCharts {
   }
 }
 
+/**
+ * Remembers each chart's type and which charts are hidden. Only chart keys and
+ * type names are stored, never anything from a BCF file. Without storage, the
+ * choices last until the page is closed.
+ *
+ * Usage:
+ *   const { types, hidden } = ChartSettings.load();
+ *   ChartSettings.save(types, hidden);
+ */
+class ChartSettings {
+  static STORAGE_KEY = 'bcfsleuth_analytics';
+  static VERSION = 1;
+
+  /**
+   * @returns {{types: Object<string, string>, hidden: Set<string>}} The saved
+   *   choices, without anything the dashboard does not offer
+   */
+  static load() {
+    const stored = this.read();
+    const keys = AnalyticsCharts.getKeys();
+    const hidden = Array.isArray(stored.hidden) ? stored.hidden : [];
+    const types = keys
+      .map((key) => [key, stored.types?.[key]])
+      .filter(([key, type]) =>
+        AnalyticsCharts.getDefinition(key).types.includes(type)
+      );
+
+    return {
+      types: Object.fromEntries(types),
+      hidden: new Set(keys.filter((key) => hidden.includes(key))),
+    };
+  }
+
+  /** @returns {Object} The stored value, or an empty object if unusable */
+  static read() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(this.STORAGE_KEY));
+      return stored?.version === this.VERSION ? stored : {};
+    } catch (error) {
+      window.bcfApp?.debugLog('Chart settings not read:', error.message);
+      return {};
+    }
+  }
+
+  /**
+   * @param {Object<string, string>} types - Chosen type by chart key
+   * @param {Set<string>} hidden - Keys of the hidden charts
+   */
+  static save(types, hidden) {
+    const value = { version: this.VERSION, types, hidden: [...hidden] };
+    try {
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(value));
+    } catch (error) {
+      window.bcfApp?.debugLog('Chart settings not saved:', error.message);
+    }
+  }
+}
+
 window.AnalyticsCharts = AnalyticsCharts;
+window.ChartSettings = ChartSettings;
