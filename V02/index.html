@@ -928,9 +928,15 @@
             >
               <!-- Status Distribution Chart -->
               <div class="chart-container">
-                <div class="chart-header">
-                  <h4>Status Distribution</h4>
-                  <p>Breakdown of topic statuses</p>
+                <div class="chart-header chart-header-controls">
+                  <div>
+                    <h4>Status Distribution</h4>
+                    <p>Breakdown of topic statuses</p>
+                  </div>
+                  <div class="chart-type-control">
+                    <label for="status-chart-type">Chart type<span class="visually-hidden"> for Status Distribution</span></label>
+                    <select id="status-chart-type" class="control-input"></select>
+                  </div>
                 </div>
                 <div class="chart-wrapper">
                   <canvas id="status-chart" width="400" height="300"></canvas>
@@ -939,9 +945,15 @@
 
               <!-- Priority Distribution Chart -->
               <div class="chart-container">
-                <div class="chart-header">
-                  <h4>Priority Distribution</h4>
-                  <p>Priority levels of topics</p>
+                <div class="chart-header chart-header-controls">
+                  <div>
+                    <h4>Priority Distribution</h4>
+                    <p>Priority levels of topics</p>
+                  </div>
+                  <div class="chart-type-control">
+                    <label for="priority-chart-type">Chart type<span class="visually-hidden"> for Priority Distribution</span></label>
+                    <select id="priority-chart-type" class="control-input"></select>
+                  </div>
                 </div>
                 <div class="chart-wrapper">
                   <canvas id="priority-chart" width="400" height="300"></canvas>
@@ -950,9 +962,15 @@
 
               <!-- Creation Timeline Chart -->
               <div class="chart-container chart-container-wide">
-                <div class="chart-header">
-                  <h4>Topic Creation Timeline</h4>
-                  <p>Topics created over time</p>
+                <div class="chart-header chart-header-controls">
+                  <div>
+                    <h4>Topic Creation Timeline</h4>
+                    <p>Topics created over time</p>
+                  </div>
+                  <div class="chart-type-control">
+                    <label for="timeline-chart-type">Chart type<span class="visually-hidden"> for Topic Creation Timeline</span></label>
+                    <select id="timeline-chart-type" class="control-input"></select>
+                  </div>
                 </div>
                 <div class="chart-wrapper">
                   <canvas id="timeline-chart" width="800" height="300"></canvas>
@@ -961,9 +979,15 @@
 
               <!-- Author Activity Chart -->
               <div class="chart-container">
-                <div class="chart-header">
-                  <h4>Author Activity</h4>
-                  <p>Topics created by author</p>
+                <div class="chart-header chart-header-controls">
+                  <div>
+                    <h4>Author Activity</h4>
+                    <p>Topics created by author</p>
+                  </div>
+                  <div class="chart-type-control">
+                    <label for="author-chart-type">Chart type<span class="visually-hidden"> for Author Activity</span></label>
+                    <select id="author-chart-type" class="control-input"></select>
+                  </div>
                 </div>
                 <div class="chart-wrapper">
                   <canvas id="author-chart" width="400" height="300"></canvas>
@@ -972,9 +996,15 @@
 
               <!-- Comments Analysis Chart -->
               <div class="chart-container">
-                <div class="chart-header">
-                  <h4>Comments Analysis</h4>
-                  <p>Comment activity patterns</p>
+                <div class="chart-header chart-header-controls">
+                  <div>
+                    <h4>Comments Analysis</h4>
+                    <p>Comment activity patterns</p>
+                  </div>
+                  <div class="chart-type-control">
+                    <label for="comments-chart-type">Chart type<span class="visually-hidden"> for Comments Analysis</span></label>
+                    <select id="comments-chart-type" class="control-input"></select>
+                  </div>
                 </div>
                 <div class="chart-wrapper">
                   <canvas id="comments-chart" width="400" height="300"></canvas>

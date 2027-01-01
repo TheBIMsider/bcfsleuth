@@ -32,13 +32,19 @@ const CHART_BASE_OPTIONS = {
   },
 };
 
-const CHART_TYPE_NAMES = {
-  doughnut: 'Doughnut Chart',
-  pie: 'Pie Chart',
-  bar: 'Bar Chart',
-  horizontalBar: 'Horizontal Bar Chart',
-  area: 'Line Chart',
+/** Type key -> wording in the dropdown and in the lightbox and exports */
+const CHART_TYPES = {
+  doughnut: { option: 'Doughnut', name: 'Doughnut Chart' },
+  pie: { option: 'Pie', name: 'Pie Chart' },
+  polarArea: { option: 'Polar area', name: 'Polar Area Chart' },
+  radar: { option: 'Radar', name: 'Radar Chart' },
+  bar: { option: 'Bar', name: 'Bar Chart' },
+  horizontalBar: { option: 'Horizontal bar', name: 'Horizontal Bar Chart' },
+  area: { option: 'Area', name: 'Area Chart' },
+  line: { option: 'Line', name: 'Line Chart' },
 };
+
+const CIRCULAR_TYPES = ['doughnut', 'pie', 'polarArea'];
 
 /**
  * The dashboard charts, in the order they appear. Each getData returns
@@ -50,18 +56,21 @@ const CHART_DEFINITIONS = {
     title: 'Status Distribution',
     tableHeadings: ['Status', 'Topics'],
     defaultType: 'doughnut',
+    types: ['doughnut', 'pie', 'polarArea', 'radar', 'bar', 'horizontalBar'],
     getData: (topics) => AnalyticsCharts.getStatusData(topics),
   },
   priority: {
     title: 'Priority Distribution',
     tableHeadings: ['Priority', 'Topics'],
     defaultType: 'bar',
+    types: ['bar', 'horizontalBar', 'doughnut', 'pie', 'polarArea', 'radar'],
     getData: (topics) => AnalyticsCharts.getPriorityData(topics),
   },
   timeline: {
     title: 'Topic Creation Timeline',
     tableHeadings: ['Month', 'Topics created'],
     defaultType: 'area',
+    types: ['area', 'line', 'bar'],
     emptyMessage: 'No date information available for timeline',
     getData: (topics) => AnalyticsCharts.getTimelineData(topics),
   },
@@ -69,6 +78,7 @@ const CHART_DEFINITIONS = {
     title: 'Author Activity',
     tableHeadings: ['Author', 'Topics created'],
     defaultType: 'horizontalBar',
+    types: ['horizontalBar', 'bar', 'doughnut', 'pie', 'radar'],
     emptyMessage: 'No author information available',
     getData: (topics) => AnalyticsCharts.getAuthorData(topics),
   },
@@ -76,6 +86,7 @@ const CHART_DEFINITIONS = {
     title: 'Comments Analysis',
     tableHeadings: ['Comments per topic', 'Topics'],
     defaultType: 'pie',
+    types: ['pie', 'doughnut', 'polarArea', 'radar', 'bar', 'horizontalBar'],
     tooltipUnit: ' topics',
     getData: (topics) => AnalyticsCharts.getCommentData(topics),
   },
@@ -96,42 +107,57 @@ class AnalyticsCharts {
 
   /**
    * @param {string} key - Chart key
-   * @returns {Object|undefined} Title, table headings, default type and data source
+   * @returns {Object|undefined} Title, table headings, types and data source
    */
   static getDefinition(key) {
     return CHART_DEFINITIONS[key];
   }
 
   /**
-   * @param {string} key - Chart key
-   * @returns {string} Name of the chart's type, for the lightbox and exports
+   * @param {string} type - Type key
+   * @returns {string} Name of the type, for the lightbox and exports
    */
-  static getTypeName(key) {
-    return CHART_TYPE_NAMES[CHART_DEFINITIONS[key]?.defaultType] || 'Chart';
+  static getTypeName(type) {
+    return CHART_TYPES[type]?.name || 'Chart';
+  }
+
+  /**
+   * @param {string} type - Type key
+   * @returns {string} Wording of the type in the dropdown
+   */
+  static getTypeOption(type) {
+    return CHART_TYPES[type]?.option || type;
   }
 
   /**
    * @param {string} key - Chart key
    * @param {Object[]} topics - Dashboard topics that passed the filters
+   * @param {string} [type] - One of the chart's types; its default if omitted
    * @returns {Object|null} Chart.js configuration, or null with nothing to draw
    */
-  static buildConfig(key, topics) {
+  static buildConfig(key, topics, type = CHART_DEFINITIONS[key].defaultType) {
     const definition = CHART_DEFINITIONS[key];
     const data = definition.getData(topics);
     if (!data) return null;
 
-    switch (definition.defaultType) {
-      case 'doughnut':
-      case 'pie':
-        return this.buildCircularConfig(definition, data, topics.length);
-      case 'area':
-        return this.buildLineConfig(data);
-      default:
-        return this.buildBarConfig(
-          data,
-          definition.defaultType === 'horizontalBar'
-        );
+    if (CIRCULAR_TYPES.includes(type)) {
+      return this.buildCircularConfig(type, definition, data, topics.length);
     }
+    if (type === 'radar') return this.buildRadarConfig(data);
+    if (type === 'area' || type === 'line') {
+      return this.buildLineConfig(data, type === 'area');
+    }
+    return this.buildBarConfig(data, type === 'horizontalBar');
+  }
+
+  /**
+   * @param {Object} data - From a definition's getData
+   * @returns {string[]} One color per value; a distinct palette for a single series
+   */
+  static getPointColors(data) {
+    return Array.isArray(data.colors)
+      ? data.colors
+      : ColorManager.generateChartPalette(data.values.length);
   }
 
   static getStatusData(topics) {
@@ -192,6 +218,8 @@ class AnalyticsCharts {
       labels: months.map((month) => month.label),
       values: months.map((month) => month.count),
       colors: ColorManager.SERIES_COLORS.timeline.fill,
+      // Bars need the solid color; the fill is too faint for them
+      barColors: ColorManager.SERIES_COLORS.timeline.line,
       borders: ColorManager.SERIES_COLORS.timeline.line,
       seriesName: 'Topics Created',
     };
@@ -277,23 +305,26 @@ class AnalyticsCharts {
     return Object.values(months);
   }
 
-  static buildCircularConfig(definition, data, total) {
+  static buildCircularConfig(type, definition, data, total) {
     const unit = definition.tooltipUnit || '';
+    const chartData = {
+      labels: data.labels,
+      datasets: [
+        {
+          data: data.values,
+          backgroundColor: this.getPointColors(data),
+          borderWidth: 2,
+          borderColor: '#ffffff',
+        },
+      ],
+    };
+    if (data.fullLabels) chartData.fullLabels = data.fullLabels;
 
-    return {
-      type: definition.defaultType,
-      plugins: [this.sliceCountPlugin()],
-      data: {
-        labels: data.labels,
-        datasets: [
-          {
-            data: data.values,
-            backgroundColor: data.colors,
-            borderWidth: 2,
-            borderColor: '#ffffff',
-          },
-        ],
-      },
+    const config = {
+      type,
+      // Polar slices differ in length, so their counts stay in the legend
+      plugins: type === 'polarArea' ? [] : [this.sliceCountPlugin()],
+      data: chartData,
       options: {
         ...CHART_BASE_OPTIONS,
         plugins: {
@@ -304,11 +335,78 @@ class AnalyticsCharts {
             callbacks: {
               label: (context) => {
                 const percentage = ((context.raw / total) * 100).toFixed(1);
-                return `${context.label}: ${context.raw}${unit} (${percentage}%)`;
+                const label =
+                  data.fullLabels?.[context.dataIndex] ?? context.label;
+                return `${label}: ${context.raw}${unit} (${percentage}%)`;
               },
             },
           },
         },
+      },
+    };
+    if (type === 'polarArea') {
+      const scales = this.buildRadialScales();
+      // The slices would cover the ring numbers; the legend has the counts
+      scales.r.ticks.display = false;
+      config.options.scales = scales;
+    }
+    return config;
+  }
+
+  static buildRadialScales() {
+    return {
+      r: {
+        beginAtZero: true,
+        // No box behind the numbers, so they read in either theme
+        ticks: { precision: 0, showLabelBackdrop: false },
+      },
+    };
+  }
+
+  static buildRadarConfig(data) {
+    const points = this.getPointColors(data);
+    const chartData = {
+      labels: data.labels,
+      datasets: [
+        {
+          label: data.seriesName || 'Topics',
+          data: data.values,
+          backgroundColor: ColorManager.SERIES_COLORS.timeline.fill,
+          borderColor: ColorManager.SERIES_COLORS.timeline.line,
+          borderWidth: 2,
+          pointBackgroundColor: points,
+          pointBorderColor: points,
+          pointRadius: 4,
+        },
+      ],
+    };
+    const plugins = {
+      ...CHART_BASE_OPTIONS.plugins,
+      legend: { display: false },
+    };
+
+    if (data.fullLabels) {
+      chartData.fullLabels = data.fullLabels;
+      plugins.tooltip = this.buildFullNameTooltip(data);
+    }
+
+    return {
+      type: 'radar',
+      data: chartData,
+      options: {
+        ...CHART_BASE_OPTIONS,
+        scales: this.buildRadialScales(),
+        plugins,
+      },
+    };
+  }
+
+  /** A tooltip titled with the whole name, where the axis shortens it */
+  static buildFullNameTooltip(data) {
+    return {
+      ...CHART_BASE_OPTIONS.plugins.tooltip,
+      callbacks: {
+        title: (context) => data.fullLabels[context[0].dataIndex],
       },
     };
   }
@@ -320,9 +418,11 @@ class AnalyticsCharts {
         {
           label: data.seriesName,
           data: data.values,
-          backgroundColor: data.colors,
+          backgroundColor: data.barColors ?? data.colors,
           borderWidth: 1,
-          borderColor: data.borders,
+          borderColor:
+            data.borders ??
+            data.colors.map((color) => this.darkenColor(color)),
         },
       ],
     };
@@ -333,13 +433,7 @@ class AnalyticsCharts {
 
     if (data.fullLabels) {
       chartData.fullLabels = data.fullLabels;
-      plugins.tooltip = {
-        ...CHART_BASE_OPTIONS.plugins.tooltip,
-        // The axis shortens long names; the tooltip shows them whole
-        callbacks: {
-          title: (context) => data.fullLabels[context[0].dataIndex],
-        },
-      };
+      plugins.tooltip = this.buildFullNameTooltip(data);
     }
 
     const countAxis = { beginAtZero: true, ticks: { stepSize: 1 } };
@@ -353,7 +447,7 @@ class AnalyticsCharts {
     return { type: 'bar', data: chartData, options };
   }
 
-  static buildLineConfig(data) {
+  static buildLineConfig(data, filled) {
     return {
       type: 'line',
       data: {
@@ -364,7 +458,7 @@ class AnalyticsCharts {
             data: data.values,
             borderColor: data.borders,
             backgroundColor: data.colors,
-            fill: true,
+            fill: filled,
             tension: 0.3,
             pointBackgroundColor: data.borders,
             pointBorderColor: '#ffffff',

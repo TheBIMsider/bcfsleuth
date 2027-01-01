@@ -4265,6 +4265,26 @@ canvas[role='button']:focus-visible,
   margin: 0;
 }
 
+.chart-header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.chart-type-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.chart-container.exporting .chart-type-control {
+  display: none;
+}
+
 /* Chart Wrapper */
 .chart-wrapper {
   padding: var(--space-lg);
@@ -4702,7 +4722,7 @@ canvas[role='button']:focus-visible,
 .chart-container::after {
   content: '🔍 Click to expand';
   position: absolute;
-  top: var(--space-sm);
+  bottom: var(--space-sm);
   right: var(--space-sm);
   background: rgba(37, 99, 235, 0.9);
   color: white;

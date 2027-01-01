@@ -24,6 +24,7 @@ class AnalyticsDashboard {
     this.allData = []; // All BCF data for analysis
     this.filteredData = []; // Filtered data based on controls
     this.charts = {}; // Store chart instances
+    this.chartTypes = {}; // Types chosen in the dropdowns, by chart key
     this.filters = this.getEmptyFilters();
     this.isInitialized = false;
 
@@ -52,6 +53,7 @@ class AnalyticsDashboard {
    */
   setupEventListeners() {
     this.bindThemeListeners();
+    this.setupChartTypeControls();
 
     // Filter controls
     Object.keys(this.filters).forEach((name) => {
@@ -494,12 +496,20 @@ class AnalyticsDashboard {
    * see, since a canvas has no readable content
    */
   addChartTables() {
-    Object.entries(this.charts).forEach(([chartKey, chart]) => {
-      const holder = document.createElement('div');
-      holder.className = 'visually-hidden chart-data-table';
-      holder.appendChild(this.buildChartTable(chartKey, chart));
-      chart.canvas.closest('.chart-container')?.appendChild(holder);
-    });
+    Object.keys(this.charts).forEach((key) => this.addChartTable(key));
+  }
+
+  /**
+   * @param {string} chartKey - Chart to add the screen reader table for, if drawn
+   */
+  addChartTable(chartKey) {
+    const chart = this.charts[chartKey];
+    if (!chart) return;
+
+    const holder = document.createElement('div');
+    holder.className = 'visually-hidden chart-data-table';
+    holder.appendChild(this.buildChartTable(chartKey, chart));
+    chart.canvas.closest('.chart-container')?.appendChild(holder);
   }
 
   /**
@@ -596,7 +606,11 @@ class AnalyticsDashboard {
       const scale = chart.options.scales[axis];
       scale.ticks.color = text;
       scale.grid.color = grid;
-      scale.border.color = grid;
+      if (scale.border) scale.border.color = grid;
+      if (axis === 'r') {
+        scale.angleLines.color = grid;
+        scale.pointLabels.color = text;
+      }
     });
     chart.stop();
     chart.update('none');
@@ -617,6 +631,55 @@ class AnalyticsDashboard {
   }
 
   /**
+   * Fill each card's "Chart type" dropdown and redraw on a change
+   */
+  setupChartTypeControls() {
+    AnalyticsCharts.getKeys().forEach((key) => {
+      const select = document.getElementById(`${key}-chart-type`);
+      if (!select) return;
+
+      AnalyticsCharts.getDefinition(key).types.forEach((type) => {
+        select.add(new Option(AnalyticsCharts.getTypeOption(type), type));
+      });
+      select.value = this.getChartType(key);
+      select.addEventListener('change', () => {
+        this.chartTypes[key] = select.value;
+        this.redrawChart(key);
+      });
+    });
+  }
+
+  /**
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   * @returns {string} The chosen type, or the chart's default
+   */
+  getChartType(chartKey) {
+    return (
+      this.chartTypes[chartKey] ||
+      AnalyticsCharts.getDefinition(chartKey).defaultType
+    );
+  }
+
+  /**
+   * Draw one chart again, leaving the others and the keyboard focus alone
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   */
+  redrawChart(chartKey) {
+    if (!this.filteredData.length) return;
+
+    const canvas = document.getElementById(`${chartKey}-chart`);
+    const card = canvas?.closest('.chart-container');
+    if (!card) return;
+
+    this.charts[chartKey]?.destroy();
+    delete this.charts[chartKey];
+    card.querySelector('.chart-data-table')?.remove();
+    this.generateChart(chartKey);
+    this.addChartTable(chartKey);
+    this.addChartClickHandlers();
+  }
+
+  /**
    * Draw one chart, or say in its card why there is nothing to draw
    * @param {string} chartKey - Key known to AnalyticsCharts
    */
@@ -624,7 +687,11 @@ class AnalyticsDashboard {
     const canvas = document.getElementById(`${chartKey}-chart`);
     if (!canvas) return;
 
-    const config = AnalyticsCharts.buildConfig(chartKey, this.filteredData);
+    const config = AnalyticsCharts.buildConfig(
+      chartKey,
+      this.filteredData,
+      this.getChartType(chartKey)
+    );
     if (!config) {
       const { emptyMessage } = AnalyticsCharts.getDefinition(chartKey);
       this.showChartError(canvas, emptyMessage);
@@ -773,8 +840,23 @@ class AnalyticsDashboard {
    * @returns {string} PNG data URL
    */
   renderChartCardPNG(chart) {
-    const scale = 2; // keeps text sharp when the image is enlarged
     const card = chart.canvas.closest('.chart-container');
+    // The controls are not part of the picture, nor is the room they take
+    card.classList.add('exporting');
+    try {
+      return this.drawChartCard(chart, card);
+    } finally {
+      card.classList.remove('exporting');
+    }
+  }
+
+  /**
+   * @param {Chart} chart - Chart to copy
+   * @param {HTMLElement} card - Its card
+   * @returns {string} PNG data URL
+   */
+  drawChartCard(chart, card) {
+    const scale = 2; // keeps text sharp when the image is enlarged
     const origin = card.getBoundingClientRect();
 
     const canvas = document.createElement('canvas');
@@ -2767,6 +2849,9 @@ class AnalyticsDashboard {
         ...scale,
         ticks: { ...scale.ticks, font: { size: fontSize } },
       };
+      if (axisId === 'r') {
+        scales[axisId].pointLabels = { font: { size: fontSize } };
+      }
     });
     return scales;
   }
@@ -3110,7 +3195,7 @@ class AnalyticsDashboard {
    * @returns {string} - User-friendly chart type description
    */
   getChartTypeDescription(chartKey) {
-    return AnalyticsCharts.getTypeName(chartKey);
+    return AnalyticsCharts.getTypeName(this.getChartType(chartKey));
   }
 
   /**
