@@ -159,6 +159,7 @@ BCFSleuth/
 │   ├── bcf-parser.js          # BCF file parsing engine
 │   ├── advanced-preview.js    # Data preview and filtering
 │   ├── image-viewer.js        # Image management and reports
+│   ├── analytics-charts.js    # Chart types and saved chart settings
 │   ├── analytics-dashboard.js # Interactive charts and analytics
 │   ├── excel-exporter.js      # Excel report generation
 │   ├── csv-exporter.js        # CSV export functionality

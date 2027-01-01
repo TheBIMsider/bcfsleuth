@@ -213,6 +213,23 @@ const bandColors = ColorManager.getSequentialColors(5);
 - `getPriorityColors(priorities)` - Priority-optimized colors
 - `generateChartPalette(count)` - Chart.js compatible colors
 
+- `OTHER_COLOR` - Gray for the "Other" value in circular and radar charts
+
+### AnalyticsCharts and ChartSettings (`js/analytics-charts.js`)
+
+**Purpose**: What each dashboard chart shows, how it is drawn, and which choices are remembered
+
+```javascript
+const config = AnalyticsCharts.buildConfig('status', topics, 'radar'); // null if nothing to draw
+const { types, hidden } = ChartSettings.load();
+ChartSettings.save(types, hidden);
+```
+
+- Each definition has a title, table headings, allowed types, a default type and `getData(topics)`
+- Circular and radar charts show at most 10 values (9 largest and "Other"); `maxBars` limits a definition's bar charts
+- Settings are stored under their own key, `bcfsleuth_analytics`, as `{"version":1,"types":{"status":"bar"},"hidden":["author"]}`. Only chart keys and type names, never BCF content. Unusable values are ignored, and without storage the choices last for the session
+- Hidden charts are not drawn, so read `AnalyticsDashboard.getDrawnCharts()` (dashboard order) rather than `this.charts` where order matters
+
 ### PriorityUtils (`js/utils/priority-utils.js`)
 
 **Purpose**: One priority order, and one rule for missing priorities
@@ -550,28 +567,7 @@ function processExport() {
 
 ### Adding New Chart Types
 
-Follow the ColorManager pattern for consistent visualization:
-
-```javascript
-// Use ColorManager for all chart colors
-function createNewChart(data, context) {
-    const colors = ColorManager.getDistinctColors(data.labels, context);
-    
-    const chartConfig = {
-        type: 'newChartType',
-        data: {
-            labels: data.labels,
-            datasets: [{
-                data: data.values,
-                backgroundColor: colors,
-                borderColor: colors.map(color => ColorManager.darkenColor(color, 0.2))
-            }]
-        }
-    };
-    
-    return new Chart(canvas, chartConfig);
-}
-```
+A dashboard chart is an entry in `CHART_DEFINITIONS` in `js/analytics-charts.js`, plus a card in `index.html` with the IDs `<key>-chart` and `<key>-chart-type` and a `data-hide-chart="<key>"` button. The dashboard, lightbox, exports and saved settings work from the definitions. A new type also needs an entry in `CHART_TYPES` and a branch in `AnalyticsCharts.buildConfig`. Take colors from `ColorManager`.
 
 ## Performance Guidelines
 

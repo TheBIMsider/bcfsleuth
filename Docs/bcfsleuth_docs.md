@@ -133,6 +133,10 @@ To work with different files, click **Load Other Files** beside the results head
    - **Author Activity**: See who's contributing and how much
    - **Comments Volume**: Track comment engagement patterns
 
+   **Chart types**: Each chart has a **Chart type** menu with the types that suit it. Status, priority and comments offer doughnut, pie, polar area, radar, bar and horizontal bar; authors offer horizontal bar, bar, doughnut, pie and radar; the timeline offers area, line and bar. Doughnut, pie, polar area and radar charts show at most 10 values: the 9 largest and **Other**. Bar charts show every status and priority, and the 10 busiest authors.
+
+   **Hiding charts**: **Hide** removes a chart from the tab, the full-screen view and both chart exports; **Show** brings it back. **Reset charts** restores the default types and shows every chart. Your browser remembers these choices (only chart and type names, nothing from your files).
+
 2. **Full-Screen Charts**: Click any chart to open in lightbox mode
    - Use mouse wheel to zoom in/out
    - Press arrow keys to navigate between charts
@@ -471,7 +475,7 @@ BCFSleuth operates with complete client-side processing:
 - **Zero Transmission**: No coordinate or project data sent to external servers
 - **No Registration**: No accounts or logins required
 - **Complete Privacy**: Charts, analytics, and coordinate analysis generated locally
-- **Secure Storage**: Templates, coordinate preferences and the theme choice stored locally only
+- **Secure Storage**: Templates, coordinate preferences, the theme choice and chart settings stored locally only
 
 ---
 
