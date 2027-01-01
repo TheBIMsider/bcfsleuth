@@ -962,8 +962,9 @@ static AnalyticsCharts.buildConfig(key, topics, type) {
 }
 
 /**
- * @returns {{types: Object<string, string>, hidden: Set<string>}} The saved
- *   chart choices, without anything the dashboard does not offer
+ * @returns {{types: Object<string, string>, hidden: Set<string>,
+ *   added: Array<{field: string, split: string}>}} The saved chart choices,
+ *   without anything the dashboard does not offer
  */
 static ChartSettings.load() {
     // Implementation...
@@ -974,6 +975,27 @@ static ChartSettings.load() {
  * @param {Set<string>} hidden - Keys of the hidden charts
  */
 static ChartSettings.save(types, hidden) {
+    // Implementation...
+}
+
+/**
+ * @param {string} field - Field charted
+ * @param {string} split - Field it is split by
+ * @returns {string|null} The new chart's key; null for a pair it cannot chart
+ *   or has added, or a chart past the limit
+ */
+static AnalyticsCharts.addChart(field, split) {
+    // Implementation...
+}
+
+/**
+ * @param {Object[]} topics - Dashboard topics
+ * @param {Object} main - The field charted, from CHART_FIELDS
+ * @param {Object} split - The field splitting it
+ * @returns {Object|null} One series per split value; null when no topic has a
+ *   value for either field
+ */
+static AnalyticsData.getSplitData(topics, main, split) {
     // Implementation...
 }
 ```

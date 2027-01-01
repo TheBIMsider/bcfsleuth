@@ -4288,6 +4288,24 @@ canvas[role='button']:focus-visible,
   font-size: 0.875rem;
 }
 
+.add-chart-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+}
+
+.add-chart-form[hidden] {
+  display: none;
+}
+
+.add-chart-limit {
+  margin: var(--space-sm) 0 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
 .chart-container.exporting .chart-controls {
   display: none;
 }

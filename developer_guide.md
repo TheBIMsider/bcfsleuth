@@ -227,6 +227,7 @@ AnalyticsData.isClosed('Resolved'); // true
 ```
 
 - `isClosed` is the one rule for open and closed: Closed, Resolved or Done, ignoring case and outer spaces
+- `getSplitData(topics, field, split)` counts one `CHART_FIELDS` entry split by another, for added charts
 - Each `get...Data` returns `{labels, values, colors}`, or `{labels, series: [{name, values, colors}]}` for several series
 - Missing values are never invented: they are "Not set" or "Not assigned", or left out
 
@@ -236,13 +237,15 @@ AnalyticsData.isClosed('Resolved'); // true
 
 ```javascript
 const config = AnalyticsCharts.buildConfig('status', topics, 'radar'); // null if nothing to draw
-const { types, hidden } = ChartSettings.load();
-ChartSettings.save(types, hidden);
+const { types, hidden, added } = ChartSettings.load();
+added.forEach(({ field, split }) => AnalyticsCharts.addChart(field, split));
+ChartSettings.save(types, hidden); // added charts come from AnalyticsCharts.added
 ```
 
 - Each definition has a title, subtitle, table headings, allowed types, a default type and `getData(topics)`. A definition with one type gets no dropdown; `wide` spans two columns
+- Added charts are definitions built at run time by `AnalyticsCharts.addChart` from two `CHART_FIELDS` entries (`values`, `colors`, and optionally `order`, `hasData`, `multiple`). Their titles use only the fields' fixed names, because card titles go into `innerHTML`
 - Circular and radar charts show at most 10 values (9 largest and "Other"); `maxBars` limits a definition's bar charts
-- Settings are stored under their own key, `bcfsleuth_analytics`, as `{"version":1,"types":{"status":"bar"},"hidden":["author"]}`. Only chart keys and type names, never BCF content. Unusable values are ignored, and without storage the choices last for the session
+- Settings are stored under their own key, `bcfsleuth_analytics`, as `{"version":1,"types":{"status":"bar"},"hidden":["author"],"added":[{"field":"priority","split":"status","type":"stackedBar"}]}`. Only chart, field and type keys, never BCF content. Unusable values are ignored, and without storage the choices last for the session
 - Hidden charts are not drawn, so read `AnalyticsDashboard.getDrawnCharts()` (dashboard order) rather than `this.charts` where order matters
 
 ### PriorityUtils (`js/utils/priority-utils.js`)
@@ -582,7 +585,7 @@ function processExport() {
 
 ### Adding New Chart Types
 
-A dashboard chart is an entry in `CHART_DEFINITIONS` in `js/analytics-charts.js`, with its counting function in `js/analytics-data.js`. The cards, lightbox, exports and saved settings work from the definitions. A new type also needs an entry in `CHART_TYPES` and a branch in `AnalyticsCharts.buildConfig`. Take colors from `ColorManager`.
+A dashboard chart is an entry in `CHART_DEFINITIONS` in `js/analytics-charts.js`, with its counting function in `js/analytics-data.js`. The cards, lightbox, exports and saved settings work from the definitions. A new type also needs an entry in `CHART_TYPES` and a branch in `AnalyticsCharts.buildConfig`. Take colors from `ColorManager`. To offer another field under **Add chart**, add an entry to `CHART_FIELDS`.
 
 ## Performance Guidelines
 

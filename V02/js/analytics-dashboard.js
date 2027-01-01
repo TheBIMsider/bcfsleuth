@@ -30,6 +30,9 @@ class AnalyticsDashboard {
     const saved = ChartSettings.load();
     this.chartTypes = saved.types; // Types chosen in the dropdowns, by chart key
     this.hiddenCharts = saved.hidden;
+    saved.added.forEach(({ field, split }) =>
+      AnalyticsCharts.addChart(field, split)
+    );
     this.filters = this.getEmptyFilters();
     this.isInitialized = false;
 
@@ -61,6 +64,7 @@ class AnalyticsDashboard {
     this.createChartCards();
     this.setupChartTypeControls();
     this.setupChartVisibilityControls();
+    this.setupAddChartControls();
 
     // Filter controls
     Object.keys(this.filters).forEach((name) => {
@@ -150,6 +154,7 @@ class AnalyticsDashboard {
     this.filteredData = [];
     this.destroyExistingCharts();
     this.hideCustomReportBuilder();
+    this.closeAddChartForm();
     this.clearFilters();
   }
 
@@ -680,13 +685,16 @@ class AnalyticsDashboard {
    * Add a card for each chart to the grid, ahead of the Custom Report Builder
    */
   createChartCards() {
+    this.insertChartCards(AnalyticsCharts.getKeys());
+  }
+
+  /** @param {string[]} keys - Charts to add cards for, after any already there */
+  insertChartCards(keys) {
     document
       .getElementById('custom-report-container')
       ?.insertAdjacentHTML(
         'beforebegin',
-        AnalyticsCharts.getKeys()
-          .map((key) => this.buildChartCardHtml(key))
-          .join('')
+        keys.map((key) => this.buildChartCardHtml(key)).join('')
       );
   }
 
@@ -695,8 +703,12 @@ class AnalyticsDashboard {
    * @returns {string} The card's markup, built only from the chart's definition
    */
   buildChartCardHtml(chartKey) {
-    const { title, subtitle, wide, types } =
+    const { title, subtitle, wide, types, added } =
       AnalyticsCharts.getDefinition(chartKey);
+    // An added chart is removed for good; a default one is only hidden
+    const [action, actionName] = added
+      ? ['data-remove-chart', 'Remove']
+      : ['data-hide-chart', 'Hide'];
     // A chart with one type has nothing to choose
     const typeControl =
       types.length > 1
@@ -714,7 +726,7 @@ class AnalyticsDashboard {
           </div>
           <div class="chart-controls">
             ${typeControl}
-            <button type="button" class="btn btn-secondary btn-sm" data-hide-chart="${chartKey}">Hide<span class="visually-hidden"> ${title} chart</span></button>
+            <button type="button" class="btn btn-secondary btn-sm" ${action}="${chartKey}">${actionName}<span class="visually-hidden"> ${title} chart</span></button>
           </div>
         </div>
         <div class="chart-wrapper">
@@ -728,20 +740,33 @@ class AnalyticsDashboard {
    * Fill each card's "Chart type" dropdown and redraw on a change
    */
   setupChartTypeControls() {
-    AnalyticsCharts.getKeys().forEach((key) => {
-      const select = document.getElementById(`${key}-chart-type`);
-      if (!select) return;
+    AnalyticsCharts.getKeys().forEach((key) => this.setupChartTypeControl(key));
+  }
 
-      AnalyticsCharts.getDefinition(key).types.forEach((type) => {
-        select.add(new Option(AnalyticsCharts.getTypeOption(type), type));
-      });
-      select.value = this.getChartType(key);
-      select.addEventListener('change', () => {
-        this.chartTypes[key] = select.value;
-        this.saveChartSettings();
-        this.redrawChart(key);
-      });
+  /** @param {string} key - Chart whose dropdown to fill, if it has one */
+  setupChartTypeControl(key) {
+    const select = document.getElementById(`${key}-chart-type`);
+    if (!select) return;
+
+    this.fillTypeOptions(select, AnalyticsCharts.getDefinition(key).types);
+    select.value = this.getChartType(key);
+    select.addEventListener('change', () => {
+      this.chartTypes[key] = select.value;
+      this.saveChartSettings();
+      this.redrawChart(key);
     });
+  }
+
+  /**
+   * @param {HTMLSelectElement} select - Dropdown to fill
+   * @param {string[]} types - Type keys, in order
+   */
+  fillTypeOptions(select, types) {
+    select.replaceChildren(
+      ...types.map(
+        (type) => new Option(AnalyticsCharts.getTypeOption(type), type)
+      )
+    );
   }
 
   /**
@@ -812,21 +837,22 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Handle each card's "Hide" button and the "Show" buttons of the hidden
-   * charts with one listener on the grid
+   * Handle each card's "Hide" or "Remove" button and the "Show" buttons of the
+   * hidden charts with one listener on the grid
    */
   setupChartVisibilityControls() {
     document
       .getElementById('analytics-charts-grid')
       ?.addEventListener('click', (event) => {
         const button = event.target.closest(
-          '[data-hide-chart], [data-show-chart]'
+          '[data-hide-chart], [data-show-chart], [data-remove-chart]'
         );
         if (!button) return;
 
-        const { hideChart, showChart } = button.dataset;
+        const { hideChart, showChart, removeChart } = button.dataset;
         if (hideChart) this.hideChart(hideChart);
-        else this.showChart(showChart);
+        else if (showChart) this.showChart(showChart);
+        else this.removeAddedChart(removeChart);
       });
     document
       .getElementById('reset-charts-btn')
@@ -863,15 +889,151 @@ class AnalyticsDashboard {
     control?.focus();
   }
 
-  /** Remember the chosen types and hidden charts for the next visit */
+  /** Handle the "Add chart" button and its form */
+  setupAddChartControls() {
+    const form = document.getElementById('add-chart-form');
+    const field = document.getElementById('add-chart-field');
+    if (!form || !field) return;
+
+    field.replaceChildren(
+      ...AnalyticsCharts.getFields().map(
+        ([key, name]) => new Option(name, key)
+      )
+    );
+    field.addEventListener('change', () => this.fillAddChartSplits());
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.submitAddChart();
+    });
+    form.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') this.cancelAddChart();
+    });
+    document
+      .getElementById('add-chart-btn')
+      ?.addEventListener('click', () => this.openAddChartForm());
+    document
+      .getElementById('add-chart-cancel')
+      ?.addEventListener('click', () => this.cancelAddChart());
+    this.updateAddChartButton();
+  }
+
+  /** Show the form with its first choices and move focus into it */
+  openAddChartForm() {
+    const form = document.getElementById('add-chart-form');
+    form.reset();
+    this.fillAddChartSplits();
+    form.hidden = false;
+    this.updateAddChartButton();
+    document.getElementById('add-chart-field').focus();
+  }
+
+  /**
+   * Offer the fields the chosen one can be split by, keeping the choice where it
+   * still applies, and the types
+   */
+  fillAddChartSplits() {
+    const field = document.getElementById('add-chart-field').value;
+    const select = document.getElementById('add-chart-split');
+    const previous = select.value;
+    const fields = AnalyticsCharts.getSplitFields(field);
+
+    select.replaceChildren(
+      ...fields.map(([key, name]) => new Option(name, key))
+    );
+    if (fields.some(([key]) => key === previous)) select.value = previous;
+    this.fillTypeOptions(
+      document.getElementById('add-chart-type'),
+      AnalyticsCharts.getAddedTypes(field, select.value)
+    );
+  }
+
+  /** Hide the form, leaving focus where it is */
+  closeAddChartForm() {
+    const form = document.getElementById('add-chart-form');
+    if (form) form.hidden = true;
+    this.updateAddChartButton();
+  }
+
+  /** Close the form and return focus to the button that opened it */
+  cancelAddChart() {
+    this.closeAddChartForm();
+    document.getElementById('add-chart-btn')?.focus();
+  }
+
+  /** Add the chart chosen in the form, unless it is there already */
+  submitAddChart() {
+    const field = document.getElementById('add-chart-field').value;
+    const split = document.getElementById('add-chart-split').value;
+    const key = AnalyticsCharts.addChart(field, split);
+    if (!key) {
+      this.app.showUserFeedback('That chart has already been added', 'warning');
+      return;
+    }
+
+    this.chartTypes[key] = document.getElementById('add-chart-type').value;
+    this.saveChartSettings();
+    this.insertChartCards([key]);
+    this.setupChartTypeControl(key);
+    this.closeAddChartForm();
+    this.redrawChart(key);
+
+    const select = document.getElementById(`${key}-chart-type`);
+    select?.focus();
+    // The cards are off screen while the filters match nothing
+    if (document.activeElement !== select) {
+      document.getElementById('add-chart-btn')?.focus();
+    }
+  }
+
+  /**
+   * Remove an added chart and move focus to "Add chart"
+   * @param {string} chartKey - Key of an added chart
+   */
+  removeAddedChart(chartKey) {
+    this.dropAddedChart(chartKey);
+    this.saveChartSettings();
+    this.addChartClickHandlers();
+    this.updateAddChartButton();
+    document.getElementById('add-chart-btn')?.focus();
+  }
+
+  /** Take an added chart and its card away, without saving */
+  dropAddedChart(chartKey) {
+    this.removeChart(chartKey);
+    this.getChartCard(chartKey)?.remove();
+    AnalyticsCharts.removeChart(chartKey);
+    delete this.chartTypes[chartKey];
+  }
+
+  /** Disable "Add chart" at the limit, saying why, and report the form's state */
+  updateAddChartButton() {
+    const button = document.getElementById('add-chart-btn');
+    if (!button) return;
+
+    const full = AnalyticsCharts.added.size >= AnalyticsCharts.MAX_ADDED;
+    const form = document.getElementById('add-chart-form');
+    button.disabled = full;
+    // Removed when not needed: a description is read even if its text is hidden
+    if (full) button.setAttribute('aria-describedby', 'add-chart-limit');
+    else button.removeAttribute('aria-describedby');
+    button.setAttribute('aria-expanded', String(!form.hidden));
+    document.getElementById('add-chart-limit').hidden = !full;
+  }
+
+  /** Remember the types and the hidden and added charts for the next visit */
   saveChartSettings() {
     ChartSettings.save(this.chartTypes, this.hiddenCharts);
   }
 
   /**
-   * Put every chart back to its default type and show them all
+   * Remove the added charts, put the others back to their default types and
+   * show them all
    */
   resetCharts() {
+    [...AnalyticsCharts.added.keys()].forEach((key) =>
+      this.dropAddedChart(key)
+    );
+    this.closeAddChartForm();
     this.chartTypes = {};
     this.hiddenCharts.clear();
     this.saveChartSettings();
@@ -938,7 +1100,13 @@ class AnalyticsDashboard {
     );
     if (!config) {
       const { emptyMessage } = AnalyticsCharts.getDefinition(chartKey);
-      this.showEmptyChart(canvas, emptyMessage);
+      // An added chart's message depends on which of its fields is empty
+      this.showEmptyChart(
+        canvas,
+        typeof emptyMessage === 'function'
+          ? emptyMessage(this.filteredData)
+          : emptyMessage
+      );
       return;
     }
 

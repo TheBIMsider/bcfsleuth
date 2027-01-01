@@ -6,6 +6,23 @@ const CLOSED_STATUSES = ['closed', 'resolved', 'done'];
 /** The most people the workload chart shows, "Not assigned" aside */
 const MAX_ASSIGNEES = 10;
 
+/** The comment count ranges, fewest first */
+const COMMENT_RANGES = [
+  'No Comments',
+  '1-2 Comments',
+  '3-5 Comments',
+  '6-10 Comments',
+  '10+ Comments',
+];
+
+/**
+ * A split chart groups values past these as "Other": the most rows (values of
+ * the field charted), "Other" aside, and the most series (values of the field it
+ * is split by), "Other" included
+ */
+const MAX_SPLIT_ROWS = 10;
+const MAX_SPLIT_SERIES = 10;
+
 /**
  * Turns dashboard topics into the values a chart draws. Each get...Data returns
  * the shape described at CHART_DEFINITIONS in analytics-charts.js.
@@ -14,6 +31,8 @@ const MAX_ASSIGNEES = 10;
  *   const data = AnalyticsData.getStatusData(topics);
  */
 class AnalyticsData {
+  static COMMENT_RANGES = COMMENT_RANGES;
+
   /**
    * @param {Object[]} topics - Dashboard topics
    * @returns {Object} Topics per status, in the order first seen
@@ -301,29 +320,138 @@ class AnalyticsData {
    * @returns {Object} Topics in each range of comment counts
    */
   static getCommentData(topics) {
-    const ranges = {
-      'No Comments': 0,
-      '1-2 Comments': 0,
-      '3-5 Comments': 0,
-      '6-10 Comments': 0,
-      '10+ Comments': 0,
-    };
-
-    topics.forEach(({ commentsCount: count }) => {
-      if (count === 0) ranges['No Comments']++;
-      else if (count <= 2) ranges['1-2 Comments']++;
-      else if (count <= 5) ranges['3-5 Comments']++;
-      else if (count <= 10) ranges['6-10 Comments']++;
-      else ranges['10+ Comments']++;
+    const ranges = Object.fromEntries(COMMENT_RANGES.map((range) => [range, 0]));
+    topics.forEach((topic) => {
+      ranges[this.getCommentRange(topic.commentsCount)]++;
     });
 
-    const labels = Object.keys(ranges);
     return {
-      labels,
+      labels: COMMENT_RANGES,
       values: Object.values(ranges),
       // The ranges are ordered, so shade light to dark
-      colors: ColorManager.getSequentialColors(labels.length),
+      colors: ColorManager.getSequentialColors(COMMENT_RANGES.length),
     };
+  }
+
+  /**
+   * @param {number} count - A topic's number of comments
+   * @returns {string} The range it counts in
+   */
+  static getCommentRange(count) {
+    const limits = [0, 2, 5, 10];
+    const index = limits.findIndex((limit) => count <= limit);
+    return COMMENT_RANGES[index === -1 ? limits.length : index];
+  }
+
+  /**
+   * Topics per value of one field, each split by the values of another
+   * @param {Object[]} topics - Dashboard topics
+   * @param {Object} main - The field charted, from CHART_FIELDS
+   * @param {Object} split - The field splitting it; one value per topic
+   * @returns {Object|null} One series per split value; null when no topic has a
+   *   value for either field
+   */
+  static getSplitData(topics, main, split) {
+    if (![main, split].every((field) => this.hasFieldData(topics, field))) {
+      return null;
+    }
+
+    const pairs = this.getSplitPairs(topics, main, split);
+    const rows = this.groupValues(
+      pairs.map(([name]) => name),
+      main.order?.(),
+      MAX_SPLIT_ROWS,
+      MAX_SPLIT_ROWS
+    );
+    const series = this.groupValues(
+      pairs.map(([, name]) => name),
+      split.order?.(),
+      MAX_SPLIT_SERIES,
+      MAX_SPLIT_SERIES - 1
+    );
+
+    return {
+      labels: rows.names.map((name) => this.shortenName(name)),
+      fullLabels: rows.names,
+      series: this.buildSplitSeries(pairs, rows, series, split),
+    };
+  }
+
+  /**
+   * @param {Object[]} topics - Dashboard topics
+   * @param {Object} field - From CHART_FIELDS
+   * @returns {boolean} True when any topic has a value for the field
+   */
+  static hasFieldData(topics, field) {
+    return topics.some(
+      field.hasData ?? ((topic) => field.values(topic).length > 0)
+    );
+  }
+
+  /**
+   * @returns {Array<[string, string]>} The field's and split's value of each
+   *   topic, once per value of a topic with several
+   */
+  static getSplitPairs(topics, main, split) {
+    return topics.flatMap((topic) => {
+      const values = main.values(topic);
+      // A topic with no labels is left out, as on the Labels chart
+      if (!values.length && !main.multiple) values.push(PriorityUtils.NOT_SET);
+      const [by = PriorityUtils.NOT_SET] = split.values(topic);
+      return values.map((value) => [value, by]);
+    });
+  }
+
+  /**
+   * The values to show: in the field's own order, or else most used first, with
+   * "Not set" last. Past max values, only the keep largest stay, then "Other".
+   * @param {string[]} values - One entry per occurrence
+   * @param {string[]} [order] - The field's own order; others follow by name
+   * @returns {{names: string[], nameOf: Function}} The names shown, and the
+   *   name each value counts under
+   */
+  static groupValues(values, order, max, keep) {
+    const ranked = this.rankCounts(values).map(([name]) => name);
+    const kept = new Set(ranked.length > max ? ranked.slice(0, keep) : ranked);
+    const place = (name) => {
+      if (name === PriorityUtils.NOT_SET) return Number.MAX_SAFE_INTEGER;
+      const index = order.indexOf(name);
+      return index === -1 ? order.length : index;
+    };
+    const names = [...kept].sort(
+      order
+        ? (a, b) => place(a) - place(b) || a.localeCompare(b)
+        : (a, b) =>
+            (a === PriorityUtils.NOT_SET) - (b === PriorityUtils.NOT_SET)
+    );
+    // A value from the files may itself be "Other", and takes the rest in
+    if (kept.size < ranked.length && !kept.has('Other')) names.push('Other');
+
+    return {
+      names,
+      nameOf: (value) => (kept.has(value) ? value : 'Other'),
+    };
+  }
+
+  /** @returns {Object[]} Each split value's count in every row, with its color */
+  static buildSplitSeries(pairs, rows, series, split) {
+    const counts = series.names.map(() => rows.names.map(() => 0));
+    pairs.forEach(([row, by]) => {
+      const column = series.names.indexOf(series.nameOf(by));
+      counts[column][rows.names.indexOf(rows.nameOf(row))]++;
+    });
+
+    const colors = split.colors(series.names);
+    // A Map, since a value such as "constructor" is a property of any object
+    const fixed = new Map([
+      [PriorityUtils.NOT_SET, ColorManager.NOT_SET_COLOR],
+      ['Other', ColorManager.OTHER_COLOR],
+    ]);
+    return series.names.map((name, index) => ({
+      name,
+      values: counts[index],
+      colors: fixed.get(name) ?? colors[name],
+    }));
   }
 
   /**

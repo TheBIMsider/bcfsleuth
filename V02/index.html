@@ -888,10 +888,50 @@
                 <button id="custom-report-btn" class="btn btn-secondary">
                   <span><span aria-hidden="true">📋</span> Custom Report</span>
                 </button>
+                <button
+                  type="button"
+                  id="add-chart-btn"
+                  class="btn btn-secondary"
+                  aria-expanded="false"
+                  aria-controls="add-chart-form"
+                >
+                  <span><span aria-hidden="true">➕</span> Add chart</span>
+                </button>
                 <button type="button" id="reset-charts-btn" class="btn btn-secondary">
                   <span><span aria-hidden="true">↺</span> Reset charts</span>
                 </button>
               </div>
+              <p class="add-chart-limit" id="add-chart-limit" hidden>
+                You have 10 added charts, the most there can be. Remove one to
+                add another.
+              </p>
+              <form
+                class="add-chart-form"
+                id="add-chart-form"
+                aria-label="Add chart"
+                hidden
+              >
+                <div class="control-group">
+                  <label for="add-chart-field">Chart</label>
+                  <select id="add-chart-field" class="control-input"></select>
+                </div>
+                <div class="control-group">
+                  <label for="add-chart-split">Split by</label>
+                  <select id="add-chart-split" class="control-input"></select>
+                </div>
+                <div class="control-group">
+                  <label for="add-chart-type">Type</label>
+                  <select id="add-chart-type" class="control-input"></select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Add</button>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  id="add-chart-cancel"
+                >
+                  Cancel
+                </button>
+              </form>
             </div>
 
             <!-- No Data Message -->
@@ -1589,6 +1629,12 @@
                     charts you don't need, and use Reset charts to restore them
                     all. Your browser remembers these choices; nothing from your
                     BCF files is stored with them.
+                  </p>
+                  <p>
+                    Use Add chart to build your own, such as Priority by Status:
+                    pick a Chart field, a Split by field and a Type. You can add
+                    up to 10. Remove deletes an added chart, and Reset charts
+                    removes them all.
                   </p>
                   <p>
                     A topic is closed when its status is Closed, Resolved or
