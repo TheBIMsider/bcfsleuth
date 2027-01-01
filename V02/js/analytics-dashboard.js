@@ -1,5 +1,8 @@
 // BCFSleuth Analytics Dashboard - Chart.js charts, custom analytics, and chart/report export
 
+/** Width of each chart image in the charts PDF, about 240 dpi on the page */
+const PDF_CHART_PIXEL_WIDTH = 1600;
+
 /** Phone layouts of the chart lightbox, upright or sideways; matches style.css */
 const COMPACT_LIGHTBOX_QUERY =
   '(max-width: 768px), (orientation: landscape) and (max-height: 500px)';
@@ -55,6 +58,7 @@ class AnalyticsDashboard {
    */
   setupEventListeners() {
     this.bindThemeListeners();
+    this.createChartCards();
     this.setupChartTypeControls();
     this.setupChartVisibilityControls();
 
@@ -268,7 +272,9 @@ class AnalyticsDashboard {
           status: topic.topicStatus || 'Unknown',
           priority: topic.priority || '', // Never invent a priority
           type: topic.topicType || 'Issue',
+          fileType: topic.topicType || '', // For charts: nothing filled in
           stage: topic.stage || '',
+          labels: topic.labels || [],
 
           // People and dates
           author: topic.creationAuthor || 'Unknown',
@@ -490,7 +496,7 @@ class AnalyticsDashboard {
       }
     });
     this.charts = {};
-    this.clearChartErrors();
+    this.clearEmptyCharts();
     this.removeChartTables();
   }
 
@@ -536,7 +542,13 @@ class AnalyticsDashboard {
     table.createCaption().textContent = `${this.getChartTitle(chartKey)} data`;
 
     const headingRow = table.createTHead().insertRow();
-    AnalyticsCharts.getDefinition(chartKey).tableHeadings.forEach((heading) => {
+    const { tableHeadings } = AnalyticsCharts.getDefinition(chartKey);
+    // With several series, each gets its own column under its name
+    const headings =
+      datasets.length > 1
+        ? [tableHeadings[0], ...datasets.map((dataset) => dataset.label)]
+        : tableHeadings;
+    headings.forEach((heading) => {
       headingRow.appendChild(this.createHeaderCell(heading, 'col'));
     });
 
@@ -544,7 +556,9 @@ class AnalyticsDashboard {
     fullLabels.forEach((label, index) => {
       const row = body.insertRow();
       row.appendChild(this.createHeaderCell(label, 'row'));
-      row.insertCell().textContent = datasets[0].data[index];
+      datasets.forEach((dataset) => {
+        row.insertCell().textContent = dataset.data[index];
+      });
     });
 
     return table;
@@ -563,16 +577,21 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Remove per-chart error messages and bring their canvases back
+   * Remove per-chart "no data" messages and bring their canvases back
    */
-  clearChartErrors() {
+  clearEmptyCharts() {
     document
       .querySelectorAll('#analytics-charts-grid .chart-wrapper')
-      .forEach((wrapper) => {
-        wrapper.querySelector('.chart-error')?.remove();
-        const canvas = wrapper.querySelector('canvas');
-        if (canvas) canvas.style.display = '';
-      });
+      .forEach((wrapper) => this.clearEmptyChart(wrapper));
+  }
+
+  /**
+   * @param {HTMLElement} container - A chart's card or wrapper
+   */
+  clearEmptyChart(container) {
+    container.querySelector('.chart-empty')?.remove();
+    const canvas = container.querySelector('canvas');
+    if (canvas) canvas.style.display = '';
   }
 
   /**
@@ -610,6 +629,7 @@ class AnalyticsDashboard {
       scale.ticks.color = text;
       scale.grid.color = grid;
       if (scale.border) scale.border.color = grid;
+      if (scale.title) scale.title.color = text;
       if (axis === 'r') {
         scale.angleLines.color = grid;
         scale.pointLabels.color = text;
@@ -620,17 +640,88 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Capture a chart in light colors, for files that are not on a themed page
+   * Capture a chart for the charts PDF: in light colors, since the page is not
+   * themed, and redrawn large enough to stay sharp when zoomed
    * @param {Chart} chart - Chart.js instance
-   * @returns {string} PNG data URL
+   * @returns {string} JPEG data URL, which jsPDF embeds as it is
    */
   getLightChartImage(chart) {
+    const ratio = PDF_CHART_PIXEL_WIDTH / chart.width;
     try {
-      this.applyChartColors(chart, ColorManager.getChartTextColors(true));
-      return chart.canvas.toDataURL('image/png');
+      return this.withPixelRatio(chart, ratio, () => {
+        this.applyChartColors(chart, ColorManager.getChartTextColors(true));
+        return PDFUtils.toJpegDataUrl(chart.canvas);
+      });
     } finally {
       this.applyChartColors(chart);
     }
+  }
+
+  /**
+   * Redraw a chart at another resolution for a capture, then put it back
+   * @param {Chart} chart - Chart.js instance
+   * @param {number} ratio - Canvas pixels per screen pixel
+   * @param {Function} capture - Reads the chart while it is at that ratio
+   * @returns {*} What capture returns
+   */
+  withPixelRatio(chart, ratio, capture) {
+    const screenRatio = chart.options.devicePixelRatio;
+    try {
+      chart.options.devicePixelRatio = ratio;
+      chart.resize();
+      return capture();
+    } finally {
+      chart.options.devicePixelRatio = screenRatio;
+      chart.resize();
+    }
+  }
+
+  /**
+   * Add a card for each chart to the grid, ahead of the Custom Report Builder
+   */
+  createChartCards() {
+    document
+      .getElementById('custom-report-container')
+      ?.insertAdjacentHTML(
+        'beforebegin',
+        AnalyticsCharts.getKeys()
+          .map((key) => this.buildChartCardHtml(key))
+          .join('')
+      );
+  }
+
+  /**
+   * @param {string} chartKey - Key known to AnalyticsCharts
+   * @returns {string} The card's markup, built only from the chart's definition
+   */
+  buildChartCardHtml(chartKey) {
+    const { title, subtitle, wide, types } =
+      AnalyticsCharts.getDefinition(chartKey);
+    // A chart with one type has nothing to choose
+    const typeControl =
+      types.length > 1
+        ? `<div class="chart-type-control">
+              <label for="${chartKey}-chart-type">Chart type<span class="visually-hidden"> for ${title}</span></label>
+              <select id="${chartKey}-chart-type" class="control-input"></select>
+            </div>`
+        : '';
+    return `
+      <div class="chart-container${wide ? ' chart-container-wide' : ''}">
+        <div class="chart-header chart-header-controls">
+          <div>
+            <h4>${title}</h4>
+            <p>${subtitle}</p>
+          </div>
+          <div class="chart-controls">
+            ${typeControl}
+            <button type="button" class="btn btn-secondary btn-sm" data-hide-chart="${chartKey}">Hide<span class="visually-hidden"> ${title} chart</span></button>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="${chartKey}-chart" width="${wide ? 800 : 400}" height="300"></canvas>
+        </div>
+      </div>
+    `;
   }
 
   /**
@@ -700,8 +791,7 @@ class AnalyticsDashboard {
     const card = this.getChartCard(chartKey);
     if (!card) return;
     card.querySelector('.chart-data-table')?.remove();
-    card.querySelector('.chart-error')?.remove();
-    card.querySelector('canvas').style.display = '';
+    this.clearEmptyChart(card);
   }
 
   /** @returns {string[]} Keys of the charts not hidden, in dashboard order */
@@ -758,7 +848,8 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Bring a hidden chart back and move focus to its type dropdown
+   * Bring a hidden chart back and move focus to its type dropdown, or to its
+   * Hide button where there is no dropdown
    * @param {string} chartKey - Key known to AnalyticsCharts
    */
   showChart(chartKey) {
@@ -766,7 +857,10 @@ class AnalyticsDashboard {
     this.saveChartSettings();
     this.updateChartVisibility();
     this.redrawChart(chartKey);
-    document.getElementById(`${chartKey}-chart-type`)?.focus();
+    const control =
+      document.getElementById(`${chartKey}-chart-type`) ??
+      document.querySelector(`[data-hide-chart="${chartKey}"]`);
+    control?.focus();
   }
 
   /** Remember the chosen types and hidden charts for the next visit */
@@ -844,7 +938,7 @@ class AnalyticsDashboard {
     );
     if (!config) {
       const { emptyMessage } = AnalyticsCharts.getDefinition(chartKey);
-      this.showChartError(canvas, emptyMessage);
+      this.showEmptyChart(canvas, emptyMessage);
       return;
     }
 
@@ -852,26 +946,20 @@ class AnalyticsDashboard {
   }
 
   /**
-   * Show a message in place of one chart. The canvas is only hidden, so the
+   * Say why one chart has nothing to draw. The canvas is only hidden, so the
    * chart can be drawn again when the data changes.
    * @param {HTMLCanvasElement} canvas - Canvas element
-   * @param {string} message - Error message
+   * @param {string} message - Why there is no chart
    */
-  showChartError(canvas, message) {
+  showEmptyChart(canvas, message) {
     const wrapper = canvas.closest('.chart-wrapper');
     if (!wrapper) return;
 
+    const note = document.createElement('p');
+    note.className = 'chart-empty';
+    note.textContent = message;
     canvas.style.display = 'none';
-    wrapper.insertAdjacentHTML(
-      'beforeend',
-      `
-        <div class="chart-error">
-          <div class="chart-error-icon" aria-hidden="true">⚠️</div>
-          <div class="chart-error-text">Chart Unavailable</div>
-          <div class="chart-error-details">${HtmlUtils.escape(message)}</div>
-        </div>
-      `
-    );
+    wrapper.appendChild(note);
   }
 
   /**
@@ -1077,11 +1165,8 @@ class AnalyticsDashboard {
    */
   drawCardChart(ctx, chart, origin, scale) {
     const rect = chart.canvas.getBoundingClientRect();
-    const screenRatio = chart.options.devicePixelRatio;
 
-    try {
-      chart.options.devicePixelRatio = scale;
-      chart.resize();
+    this.withPixelRatio(chart, scale, () => {
       ctx.drawImage(
         chart.canvas,
         rect.left - origin.left,
@@ -1089,10 +1174,7 @@ class AnalyticsDashboard {
         rect.width,
         rect.height
       );
-    } finally {
-      chart.options.devicePixelRatio = screenRatio;
-      chart.resize();
-    }
+    });
   }
 
   /**
@@ -1262,7 +1344,7 @@ class AnalyticsDashboard {
       const imgX = (pageWidth - imgWidth) / 2;
 
       // Add image to PDF
-      pdf.addImage(imageData, 'PNG', imgX, currentY, imgWidth, imgHeight);
+      pdf.addImage(imageData, 'JPEG', imgX, currentY, imgWidth, imgHeight);
       currentY += imgHeight + 15;
     } catch (error) {
       console.warn(`Failed to add ${chartKey} chart to PDF:`, error);
@@ -2600,7 +2682,7 @@ class AnalyticsDashboard {
     canvas.title = 'Click to expand chart';
     canvas.setAttribute('role', 'button');
     canvas.setAttribute('tabindex', '0');
-    canvas.setAttribute('aria-label', `Expand ${chartKey} chart`);
+    canvas.setAttribute('aria-label', `Expand ${this.getChartTitle(chartKey)} chart`);
 
     if (canvas.dataset.lightboxBound) return;
     canvas.dataset.lightboxBound = 'true';
@@ -3000,6 +3082,9 @@ class AnalyticsDashboard {
         ...scale,
         ticks: { ...scale.ticks, font: { size: fontSize } },
       };
+      if (scale.title) {
+        scales[axisId].title = { ...scale.title, font: { size: fontSize } };
+      }
       if (axisId === 'r') {
         scales[axisId].pointLabels = { font: { size: fontSize } };
       }
@@ -3327,17 +3412,11 @@ class AnalyticsDashboard {
   /**
    * Helper method to get chart data count
    * @param {string} chartKey - Chart type key
-   * @returns {number} - Number of data points in chart
+   * @returns {number} - Number of data points in chart, counting the values of
+   *   several series under one label once
    */
   getChartDataCount(chartKey) {
-    const chart = this.charts[chartKey];
-    if (!chart || !chart.data || !chart.data.datasets) {
-      return 0;
-    }
-
-    return chart.data.datasets.reduce((total, dataset) => {
-      return total + (dataset.data ? dataset.data.length : 0);
-    }, 0);
+    return this.charts[chartKey]?.data?.labels?.length ?? 0;
   }
 
   /**

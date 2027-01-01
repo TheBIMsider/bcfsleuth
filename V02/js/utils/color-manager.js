@@ -84,8 +84,20 @@ class ColorManager {
   /** The slice or point that sums up the smaller values in a chart */
   static OTHER_COLOR = '#9ca3af';
 
-  /** A due date that has passed, in reports */
+  /** Topics without a value in the field a chart counts */
+  static NOT_SET_COLOR = '#6b7280';
+
+  /** A due date that has passed, in reports and charts */
   static OVERDUE_COLOR = '#dc2626';
+
+  /** The slices of the Due Date Health chart */
+  static DUE_COLORS = {
+    overdue: ColorManager.OVERDUE_COLOR,
+    soon: '#ca8a04', // Amber
+    later: '#2563eb', // Blue
+    none: ColorManager.NOT_SET_COLOR,
+    closed: ColorManager.STATUS_COLORS.closed,
+  };
 
   /**
    * Light-to-dark blues for ordered ranges, such as comment count bands
@@ -104,6 +116,8 @@ class ColorManager {
   static SERIES_COLORS = {
     timeline: { line: '#2563eb', fill: 'rgba(37, 99, 235, 0.1)' },
     author: { fill: '#0ea5e9', border: '#0284c7' },
+    labels: { fill: '#0d9488', border: '#0f766e' },
+    total: { line: '#d97706' },
   };
 
   /**

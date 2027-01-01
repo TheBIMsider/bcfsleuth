@@ -924,11 +924,35 @@ loadPDFImageDimensions(imageType, imageData, maxWidth, maxHeight) {
 
 The other new helpers (`buildWordCover`, `buildWordGridTable`, `createWordImagePairCells`, `buildDetailedImageSection`, `buildDetailedMetadataParagraphs`, `buildSummaryWordPageHeader`, `getReportFields`, `getImageFilenames`, `generateWordDocumentForLayout`, `addPDFImagePlaceholder`, `drawPDFImageCard`, `createSummaryTableRow`, `createSummaryTableCell`, `createResultLineParagraph`, `addChartsPDFTitle`, `addChartsPDFSummary`, `calculateChartPDFSize`, `addChartsPDFFooters`, `calculateLightboxSize`, `applyLightboxCanvasSize`, `buildLightboxChartConfig`) have JSDoc in the source.
 
+## js/analytics-data.js
+
+```javascript
+/**
+ * @param {string} [status] - A topic's status
+ * @returns {boolean} True for Closed, Resolved or Done, ignoring case and
+ *   outer spaces
+ */
+static AnalyticsData.isClosed(status) {
+    // Implementation...
+}
+
+/**
+ * Counts of one field's values, most used first, then "Not set"
+ * @param {Array<string|undefined>} values - The field's value for each topic
+ * @returns {Object|null} Null when no topic has a value
+ */
+static AnalyticsData.getCategoryData(values) {
+    // Implementation...
+}
+```
+
+The other `get...Data(topics)` functions (status, priority, timeline, running total, author, assignee, due health, label and comment) have JSDoc in the source where their rules need it.
+
 ## js/analytics-charts.js
 
 ```javascript
 /**
- * @param {string} key - Chart key: status, priority, timeline, author or comments
+ * @param {string} key - Chart key, from AnalyticsCharts.getKeys()
  * @param {Object[]} topics - Dashboard topics that passed the filters
  * @param {string} [type] - One of the chart's types; its default if omitted
  * @returns {Object|null} Chart.js configuration, or null with nothing to draw

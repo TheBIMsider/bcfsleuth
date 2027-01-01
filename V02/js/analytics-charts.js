@@ -42,6 +42,12 @@ const CHART_TYPES = {
   horizontalBar: { option: 'Horizontal bar', name: 'Horizontal Bar Chart' },
   area: { option: 'Area', name: 'Area Chart' },
   line: { option: 'Line', name: 'Line Chart' },
+  stackedBar: { option: 'Stacked bar', name: 'Stacked Bar Chart' },
+  stackedHorizontalBar: {
+    option: 'Stacked horizontal bar',
+    name: 'Stacked Horizontal Bar Chart',
+  },
+  barLine: { option: 'Bar and line', name: 'Bar and Line Chart' },
 };
 
 const CIRCULAR_TYPES = ['doughnut', 'pie', 'polarArea'];
@@ -50,49 +56,116 @@ const CIRCULAR_TYPES = ['doughnut', 'pie', 'polarArea'];
 const MAX_POINTS = 10;
 
 /**
- * The dashboard charts, in the order they appear. Each getData returns
+ * The dashboard charts, in the order they appear. Each card is built from its
+ * title, subtitle and wide flag. Each getData returns
  * {labels, values, colors}, with borders, fullLabels or seriesName where the
- * chart needs them, and null when there is nothing to draw.
+ * chart needs them, and null when there is nothing to draw. A chart with
+ * several series returns series: [{name, values, colors}] in place of values
+ * and colors; only the bar types draw those.
  */
 const CHART_DEFINITIONS = {
   status: {
     title: 'Status Distribution',
+    subtitle: 'Breakdown of topic statuses',
     tableHeadings: ['Status', 'Topics'],
     defaultType: 'doughnut',
     types: ['doughnut', 'pie', 'polarArea', 'radar', 'bar', 'horizontalBar'],
-    getData: (topics) => AnalyticsCharts.getStatusData(topics),
+    getData: (topics) => AnalyticsData.getStatusData(topics),
   },
   priority: {
     title: 'Priority Distribution',
+    subtitle: 'Priority levels of topics',
     tableHeadings: ['Priority', 'Topics'],
     defaultType: 'bar',
     types: ['bar', 'horizontalBar', 'doughnut', 'pie', 'polarArea', 'radar'],
-    getData: (topics) => AnalyticsCharts.getPriorityData(topics),
+    getData: (topics) => AnalyticsData.getPriorityData(topics),
   },
   timeline: {
     title: 'Topic Creation Timeline',
+    subtitle: 'Topics created over time',
+    wide: true,
     tableHeadings: ['Month', 'Topics created'],
     defaultType: 'area',
     types: ['area', 'line', 'bar'],
     emptyMessage: 'No date information available for timeline',
-    getData: (topics) => AnalyticsCharts.getTimelineData(topics),
+    getData: (topics) => AnalyticsData.getTimelineData(topics),
   },
   author: {
     title: 'Author Activity',
+    subtitle: 'Topics created by author',
     tableHeadings: ['Author', 'Topics created'],
     defaultType: 'horizontalBar',
     types: ['horizontalBar', 'bar', 'doughnut', 'pie', 'radar'],
     maxBars: 10,
     emptyMessage: 'No author information available',
-    getData: (topics) => AnalyticsCharts.getAuthorData(topics),
+    getData: (topics) => AnalyticsData.getAuthorData(topics),
   },
   comments: {
     title: 'Comments Analysis',
+    subtitle: 'Comment activity patterns',
     tableHeadings: ['Comments per topic', 'Topics'],
     defaultType: 'pie',
     types: ['pie', 'doughnut', 'polarArea', 'radar', 'bar', 'horizontalBar'],
     tooltipUnit: ' topics',
-    getData: (topics) => AnalyticsCharts.getCommentData(topics),
+    getData: (topics) => AnalyticsData.getCommentData(topics),
+  },
+  assignee: {
+    title: 'Assigned To Workload',
+    subtitle: 'Open and closed topics, 10 busiest assignees',
+    tableHeadings: ['Assigned To', 'Topics'],
+    defaultType: 'stackedHorizontalBar',
+    types: ['stackedHorizontalBar', 'stackedBar'],
+    getData: (topics) => AnalyticsData.getAssigneeData(topics),
+  },
+  dueHealth: {
+    title: 'Due Date Health',
+    subtitle: 'Open topics by due date, and closed topics',
+    tableHeadings: ['Due date', 'Topics'],
+    defaultType: 'doughnut',
+    types: ['doughnut', 'pie', 'bar', 'horizontalBar'],
+    emptyMessage: 'No due dates in these files',
+    getData: (topics) => AnalyticsData.getDueHealthData(topics),
+  },
+  type: {
+    title: 'Topic Types',
+    subtitle: 'Breakdown of topic types',
+    tableHeadings: ['Type', 'Topics'],
+    defaultType: 'doughnut',
+    types: ['doughnut', 'pie', 'polarArea', 'radar', 'bar', 'horizontalBar'],
+    emptyMessage: 'No topic types in these files',
+    // Not the type field, which is filled in with "Issue"
+    getData: (topics) =>
+      AnalyticsData.getCategoryData(topics.map((topic) => topic.fileType)),
+  },
+  stage: {
+    title: 'Topic Stages',
+    subtitle: 'Breakdown of topic stages',
+    tableHeadings: ['Stage', 'Topics'],
+    defaultType: 'bar',
+    types: ['bar', 'horizontalBar', 'doughnut', 'pie', 'polarArea', 'radar'],
+    emptyMessage: 'No stages in these files',
+    getData: (topics) =>
+      AnalyticsData.getCategoryData(topics.map((topic) => topic.stage)),
+  },
+  labels: {
+    title: 'Labels',
+    subtitle: 'A topic with several labels counts under each',
+    tableHeadings: ['Label', 'Topics'],
+    defaultType: 'horizontalBar',
+    // No pie or doughnut: the counts add up to more than the topics
+    types: ['horizontalBar', 'bar', 'radar'],
+    maxBars: 10,
+    emptyMessage: 'No labels in these files',
+    getData: (topics) => AnalyticsData.getLabelData(topics),
+  },
+  runningTotal: {
+    title: 'New and Total Topics',
+    subtitle: 'Topics created each month, and the running total',
+    tableHeadings: ['Month', 'Topics'],
+    defaultType: 'barLine',
+    types: ['barLine'],
+    emptyMessage: 'No creation dates in these files',
+    getData: (topics) => AnalyticsData.getRunningTotalData(topics),
   },
 };
 
@@ -111,7 +184,7 @@ class AnalyticsCharts {
 
   /**
    * @param {string} key - Chart key
-   * @returns {Object|undefined} Title, table headings, types and data source
+   * @returns {Object|undefined} Card text, table headings, types and data source
    */
   static getDefinition(key) {
     return CHART_DEFINITIONS[key];
@@ -149,6 +222,10 @@ class AnalyticsCharts {
       return this.buildCircularConfig(type, definition, data, topics.length);
     }
     if (type === 'radar') return this.buildRadarConfig(data);
+    if (type === 'barLine') return this.buildBarLineConfig(data);
+    if (type === 'stackedBar' || type === 'stackedHorizontalBar') {
+      return this.buildBarConfig(data, type === 'stackedHorizontalBar', true);
+    }
     if (type === 'area' || type === 'line') {
       return this.buildLineConfig(data, type === 'area');
     }
@@ -218,149 +295,6 @@ class AnalyticsCharts {
     return Array.isArray(data.colors)
       ? data.colors
       : ColorManager.generateChartPalette(data.values.length);
-  }
-
-  static getStatusData(topics) {
-    const counts = {};
-    topics.forEach((topic) => {
-      const status = topic.status || 'Unknown';
-      counts[status] = (counts[status] || 0) + 1;
-    });
-
-    const labels = Object.keys(counts);
-    const colorMap = ColorManager.getStatusColors(labels);
-    return {
-      labels,
-      values: Object.values(counts),
-      colors: labels.map((label) => colorMap[label]),
-    };
-  }
-
-  /**
-   * The standard priorities always appear, in urgency order, followed by any
-   * custom ones alphabetically and then the topics with no priority, if any.
-   */
-  static getPriorityData(topics) {
-    const order = PriorityUtils.ORDER;
-    const counts = Object.fromEntries(order.map((priority) => [priority, 0]));
-
-    topics.forEach((topic) => {
-      const priority = topic.priority || PriorityUtils.NOT_SET;
-      counts[priority] = (counts[priority] || 0) + 1;
-    });
-
-    const custom = Object.keys(counts)
-      .filter(
-        (priority) =>
-          !order.includes(priority) && priority !== PriorityUtils.NOT_SET
-      )
-      .sort();
-    const labels = [...order, ...custom];
-    if (counts[PriorityUtils.NOT_SET]) labels.push(PriorityUtils.NOT_SET);
-
-    const colorMap = ColorManager.getPriorityColors(labels);
-    const colors = labels.map((label) => colorMap[label]);
-    return {
-      labels,
-      values: labels.map((priority) => counts[priority] || 0),
-      colors,
-      borders: colors.map((color) => this.darkenColor(color)),
-      seriesName: 'Topics',
-    };
-  }
-
-  static getTimelineData(topics) {
-    const months = this.groupByMonth(topics);
-    if (months.length === 0) return null;
-
-    months.sort((a, b) => new Date(a.date) - new Date(b.date));
-    return {
-      labels: months.map((month) => month.label),
-      values: months.map((month) => month.count),
-      colors: ColorManager.SERIES_COLORS.timeline.fill,
-      // Bars need the solid color; the fill is too faint for them
-      barColors: ColorManager.SERIES_COLORS.timeline.line,
-      borders: ColorManager.SERIES_COLORS.timeline.line,
-      seriesName: 'Topics Created',
-    };
-  }
-
-  /** Authors from busiest to least, with long names shortened on the axis */
-  static getAuthorData(topics) {
-    const counts = {};
-    topics.forEach((topic) => {
-      const author = topic.author || 'Unknown';
-      counts[author] = (counts[author] || 0) + 1;
-    });
-
-    const ranked = Object.entries(counts).sort(([, a], [, b]) => b - a);
-    if (ranked.length === 0) return null;
-
-    return {
-      labels: ranked.map(([author]) =>
-        author.length > 15 ? author.substring(0, 15) + '...' : author
-      ),
-      fullLabels: ranked.map(([author]) => author),
-      values: ranked.map(([, count]) => count),
-      colors: ColorManager.SERIES_COLORS.author.fill,
-      borders: ColorManager.SERIES_COLORS.author.border,
-      seriesName: 'Topics Created',
-    };
-  }
-
-  static getCommentData(topics) {
-    const ranges = {
-      'No Comments': 0,
-      '1-2 Comments': 0,
-      '3-5 Comments': 0,
-      '6-10 Comments': 0,
-      '10+ Comments': 0,
-    };
-
-    topics.forEach(({ commentsCount: count }) => {
-      if (count === 0) ranges['No Comments']++;
-      else if (count <= 2) ranges['1-2 Comments']++;
-      else if (count <= 5) ranges['3-5 Comments']++;
-      else if (count <= 10) ranges['6-10 Comments']++;
-      else ranges['10+ Comments']++;
-    });
-
-    const labels = Object.keys(ranges);
-    return {
-      labels,
-      values: Object.values(ranges),
-      // The ranges are ordered, so shade light to dark
-      colors: ColorManager.getSequentialColors(labels.length),
-    };
-  }
-
-  /**
-   * @param {Object[]} topics - Topics with a creationDate
-   * @returns {Array<{date: string, label: string, count: number}>} One per month
-   */
-  static groupByMonth(topics) {
-    const months = {};
-
-    topics.forEach((topic) => {
-      if (!topic.creationDate) return;
-
-      const date = new Date(topic.creationDate);
-      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
-        2,
-        '0'
-      )}`;
-
-      if (!months[key]) {
-        const label = date.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'short',
-        });
-        months[key] = { date: key, label, count: 0 };
-      }
-      months[key].count++;
-    });
-
-    return Object.values(months);
   }
 
   static buildCircularConfig(type, definition, data, total) {
@@ -469,25 +403,20 @@ class AnalyticsCharts {
     };
   }
 
-  static buildBarConfig(data, horizontal) {
+  /**
+   * @param {Object} data - From a definition's getData
+   * @param {boolean} horizontal - True for bars running across
+   * @param {boolean} [stacked=false] - True to stack several series
+   * @returns {Object} Chart.js configuration
+   */
+  static buildBarConfig(data, horizontal, stacked = false) {
     const chartData = {
       labels: data.labels,
-      datasets: [
-        {
-          label: data.seriesName,
-          data: data.values,
-          backgroundColor: data.barColors ?? data.colors,
-          borderWidth: 1,
-          borderColor:
-            data.borders ??
-            data.colors.map((color) => this.darkenColor(color)),
-        },
-      ],
+      datasets: this.buildBarDatasets(data),
     };
-    const plugins = {
-      ...CHART_BASE_OPTIONS.plugins,
-      legend: { display: false },
-    };
+    const plugins = { ...CHART_BASE_OPTIONS.plugins };
+    // Several series need the legend to tell them apart
+    if (!data.series) plugins.legend = { display: false };
 
     if (data.fullLabels) {
       chartData.fullLabels = data.fullLabels;
@@ -495,14 +424,97 @@ class AnalyticsCharts {
     }
 
     const countAxis = { beginAtZero: true, ticks: { stepSize: 1 } };
-    const options = {
-      ...CHART_BASE_OPTIONS,
-      scales: horizontal ? { x: countAxis } : { y: countAxis },
-      plugins,
-    };
+    const scales = horizontal ? { x: countAxis } : { y: countAxis };
+    if (stacked) {
+      countAxis.stacked = true;
+      scales[horizontal ? 'y' : 'x'] = { stacked: true };
+    }
+    const options = { ...CHART_BASE_OPTIONS, scales, plugins };
     if (horizontal) options.indexAxis = 'y';
 
     return { type: 'bar', data: chartData, options };
+  }
+
+  /**
+   * @param {Object} data - From a definition's getData
+   * @returns {Object[]} One Chart.js dataset per series
+   */
+  static buildBarDatasets(data) {
+    const series = data.series ?? [
+      {
+        name: data.seriesName,
+        values: data.values,
+        colors: data.barColors ?? data.colors,
+        borders: data.borders,
+      },
+    ];
+    const darken = (colors) =>
+      Array.isArray(colors)
+        ? colors.map((color) => this.darkenColor(color))
+        : this.darkenColor(colors);
+
+    return series.map(({ name, values, colors, borders }) => ({
+      label: name,
+      data: values,
+      backgroundColor: colors,
+      borderWidth: 1,
+      borderColor: borders ?? darken(colors),
+    }));
+  }
+
+  /**
+   * The first series as bars on the left axis, the second as a line on the
+   * right, since a total would flatten the monthly bars on one scale
+   * @param {Object} data - With two series
+   * @returns {Object} Chart.js configuration
+   */
+  static buildBarLineConfig(data) {
+    const [bars, line] = data.series;
+    const [barSet] = this.buildBarDatasets({ series: [bars] });
+    const axis = (title) => ({
+      beginAtZero: true,
+      ticks: { precision: 0 },
+      title: { display: true, text: title },
+    });
+
+    return {
+      type: 'bar',
+      data: {
+        labels: data.labels,
+        datasets: [
+          {
+            ...barSet,
+            pointStyle: 'rect',
+            yAxisID: 'y',
+            // The higher order is drawn first, so the line stays on top
+            order: 2,
+          },
+          {
+            type: 'line',
+            label: line.name,
+            data: line.values,
+            borderColor: line.colors,
+            backgroundColor: line.colors,
+            pointRadius: 4,
+            yAxisID: 'y1',
+            order: 1,
+          },
+        ],
+      },
+      options: {
+        ...CHART_BASE_OPTIONS,
+        scales: {
+          x: { grid: { display: false } },
+          y: axis(bars.name),
+          y1: {
+            ...axis(line.name),
+            position: 'right',
+            // One set of gridlines, from the left axis
+            grid: { drawOnChartArea: false },
+          },
+        },
+      },
+    };
   }
 
   static buildLineConfig(data, filled) {
