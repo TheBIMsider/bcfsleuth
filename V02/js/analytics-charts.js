@@ -275,9 +275,87 @@ class AnalyticsCharts {
   /** Definitions of the added charts by key, in the order added */
   static added = new Map();
 
-  /** @returns {string[]} Chart keys in dashboard order, added charts last */
+  /** Chart keys in dashboard order; starts as the default order */
+  static order = Object.keys(CHART_DEFINITIONS);
+
+  /** Chosen width, 'full' or 'half', of the charts not at their default */
+  static widths = new Map();
+
+  /** @returns {string[]} Chart keys in dashboard order */
   static getKeys() {
-    return [...Object.keys(CHART_DEFINITIONS), ...this.added.keys()];
+    return [...this.order];
+  }
+
+  /**
+   * Put the charts in a saved order. Unknown and repeated keys are dropped, and
+   * charts missing from the saved list follow in their current order.
+   * @param {*} saved - The stored list of chart keys
+   */
+  static applyOrder(saved) {
+    const current = this.getKeys();
+    const listed = Array.isArray(saved) ? saved : [];
+    const ordered = [...new Set(listed)].filter((key) => current.includes(key));
+    const rest = current.filter((key) => !ordered.includes(key));
+    this.order = [...ordered, ...rest];
+  }
+
+  /**
+   * Move a shown chart among the shown ones. Hidden charts keep their places,
+   * so one shown again is back where it was.
+   * @param {string} key - Chart to move, which is not hidden
+   * @param {'earlier'|'later'|'top'} direction - Where to move it
+   * @param {Set<string>} hidden - Keys of the hidden charts
+   * @returns {number} Its new place among the shown charts, from 0; -1 and no
+   *   change for a chart that is not shown
+   */
+  static move(key, direction, hidden) {
+    const shown = this.order.filter((item) => !hidden.has(item));
+    const from = shown.indexOf(key);
+    if (from < 0) return from;
+    const targets = { earlier: from - 1, later: from + 1, top: 0 };
+    const to = Math.max(0, Math.min(shown.length - 1, targets[direction]));
+    shown.splice(to, 0, ...shown.splice(from, 1));
+
+    let next = 0;
+    this.order = this.order.map((item) =>
+      hidden.has(item) ? item : shown[next++]
+    );
+    return to;
+  }
+
+  /** @returns {boolean} Whether the chart's card spans the whole row */
+  static isWide(key) {
+    const chosen = this.widths.get(key);
+    return chosen ? chosen === 'full' : Boolean(this.getDefinition(key).wide);
+  }
+
+  /**
+   * @param {string} key - Chart key
+   * @param {boolean} wide - Whether its card spans the whole row
+   */
+  static setWide(key, wide) {
+    if (wide === Boolean(this.getDefinition(key).wide)) this.widths.delete(key);
+    else this.widths.set(key, wide ? 'full' : 'half');
+  }
+
+  /**
+   * Take the saved widths, dropping unknown charts and values
+   * @param {*} saved - The stored widths by chart key
+   */
+  static applyWidths(saved) {
+    this.widths.clear();
+    this.getKeys().forEach((key) => {
+      const width = saved?.[key];
+      if (width === 'full' || width === 'half') {
+        this.setWide(key, width === 'full');
+      }
+    });
+  }
+
+  /** Put the default charts back in their default order and every width */
+  static resetLayout() {
+    this.order = [...Object.keys(CHART_DEFINITIONS), ...this.added.keys()];
+    this.widths.clear();
   }
 
   /** @returns {Array<[string, string]>} Key and name of each field to chart */
@@ -345,12 +423,15 @@ class AnalyticsCharts {
           ?.emptyMessage,
       getData: (topics) => AnalyticsData.getSplitData(topics, main, by),
     });
+    this.order.push(key);
     return key;
   }
 
   /** @param {string} key - Key of an added chart */
   static removeChart(key) {
     this.added.delete(key);
+    this.order = this.order.filter((item) => item !== key);
+    this.widths.delete(key);
   }
 
   /**
@@ -791,7 +872,8 @@ class AnalyticsCharts {
 }
 
 /**
- * Remembers each chart's type, which charts are hidden and which were added.
+ * Remembers each chart's type, place and width, and which charts are hidden or
+ * were added.
  * Only chart, field and type keys are stored, never anything from a BCF file.
  * Without storage, the choices last until the page is closed.
  *
@@ -805,8 +887,9 @@ class ChartSettings {
 
   /**
    * @returns {{types: Object<string, string>, hidden: Set<string>,
-   *   added: Array<{field: string, split: string}>}} The saved choices, without
-   *   anything the dashboard does not offer
+   *   added: Array<{field: string, split: string}>, order: string[],
+   *   width: Object}} The saved choices; order and width are checked when
+   *   AnalyticsCharts applies them
    */
   static load() {
     const stored = this.read();
@@ -827,6 +910,8 @@ class ChartSettings {
       types: Object.fromEntries(types),
       hidden: new Set(keys.filter((key) => hidden.includes(key))),
       added: added.map(({ field, split }) => ({ field, split })),
+      order: Array.isArray(stored.order) ? stored.order : [],
+      width: stored.width ?? {},
     };
   }
 
@@ -877,6 +962,8 @@ class ChartSettings {
       types: Object.fromEntries(builtIn),
       hidden: [...hidden],
       added,
+      order: AnalyticsCharts.getKeys(),
+      width: Object.fromEntries(AnalyticsCharts.widths),
     };
     try {
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(value));

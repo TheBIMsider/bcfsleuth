@@ -237,16 +237,20 @@ AnalyticsData.isClosed('Resolved'); // true
 
 ```javascript
 const config = AnalyticsCharts.buildConfig('status', topics, 'radar'); // null if nothing to draw
-const { types, hidden, added } = ChartSettings.load();
+const { types, hidden, added, order, width } = ChartSettings.load();
 added.forEach(({ field, split }) => AnalyticsCharts.addChart(field, split));
-ChartSettings.save(types, hidden); // added charts come from AnalyticsCharts.added
+AnalyticsCharts.applyOrder(order); // after the added charts exist
+AnalyticsCharts.applyWidths(width);
+ChartSettings.save(types, hidden); // added, order and width come from AnalyticsCharts
 ```
 
-- Each definition has a title, subtitle, table headings, allowed types, a default type and `getData(topics)`. A definition with one type gets no dropdown; `wide` spans two columns
+- Each definition has a title, subtitle, table headings, allowed types, a default type and `getData(topics)`. A definition with one type gets no dropdown; `wide` makes a chart full width by default
 - Added charts are definitions built at run time by `AnalyticsCharts.addChart` from two `CHART_FIELDS` entries (`values`, `colors`, and optionally `order`, `hasData`, `multiple`). Their titles use only the fields' fixed names, because card titles go into `innerHTML`
 - Circular and radar charts show at most 10 values (9 largest and "Other"); `maxBars` limits a definition's bar charts
-- Settings are stored under their own key, `bcfsleuth_analytics`, as `{"version":1,"types":{"status":"bar"},"hidden":["author"],"added":[{"field":"priority","split":"status","type":"stackedBar"}]}`. Only chart, field and type keys, never BCF content. Unusable values are ignored, and without storage the choices last for the session
+- Settings are stored under their own key, `bcfsleuth_analytics`, as `{"version":1,"types":{"status":"bar"},"hidden":["author"],"added":[{"field":"priority","split":"status","type":"stackedBar"}],"order":["author","status"],"width":{"status":"full"}}`. Only chart, field, type and width keys, never BCF content. Unusable values are ignored, and without storage the choices last for the session
 - Hidden charts are not drawn, so read `AnalyticsDashboard.getDrawnCharts()` (dashboard order) rather than `this.charts` where order matters
+- `AnalyticsCharts.getKeys()` is the dashboard order, so cards, lightbox and exports all follow it. `move` reorders only the shown charts' places, so a hidden chart keeps its own. `widths` holds only charts not at their default; read it with `isWide`
+- Each card's "Arrange" controls are a disclosure of plain buttons (not an ARIA menu), so "Full width" can use `aria-pressed`
 
 ### PriorityUtils (`js/utils/priority-utils.js`)
 
@@ -428,7 +432,7 @@ The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-dashbo
 
 **`AnalyticsDashboard` Word report** (`createAnalyticsWordContent`): `buildAnalyticsWordTitle`, `buildAnalyticsWordSummary` (rows from `createSummaryTableRow` / `createSummaryTableCell`), `buildAnalyticsWordResults` (one `createResultLineParagraph` per wrapped line) and `buildAnalyticsWordFooter`.
 
-**`AnalyticsDashboard` charts PDF** (`exportChartsToPDF`): after the checks, a `layout` object (`pageWidth`, `pageHeight`, `margin`) is passed through `addChartsPDFTitle`, `addChartsPDFSummary`, `addChartToPDF` per chart (page break, title, image sized by `calculateChartPDFSize`, or an error note) and `addChartsPDFFooters`. Each helper that draws returns the next Y position.
+**`AnalyticsDashboard` charts PDF** (`exportChartsToPDF`): after the checks, a `layout` object (`pageWidth`, `pageHeight`, `margin`) is passed through `addChartsPDFTitle`, `addChartsPDFSummary`, `addChartToPDF` per chart (page break, title, image drawn at one fixed size (600x350) for every chart, so the card's width does not matter, sized by `calculateChartPDFSize`, or an error note) and `addChartsPDFFooters`. Each helper that draws returns the next Y position.
 
 **`AnalyticsDashboard` lightbox** (`renderChartInLightbox`): `calculateLightboxSize` (landscape preference, minimum 600x400), `applyLightboxCanvasSize` and `buildLightboxChartConfig`. If the container has no size yet it retries after 100 ms.
 
