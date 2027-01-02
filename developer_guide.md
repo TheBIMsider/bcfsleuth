@@ -265,13 +265,16 @@ A missing priority is never replaced with "Normal": per-topic values stay blank,
 
 ### FilterUtils (`js/utils/filter-utils.js`)
 
-**Purpose**: The filters shared by the BCF Viewer and Analytics tabs, so both list the same choices and match the same way.
+**Purpose**: The filters shared by the BCF Viewer, Analytics and Advanced Preview tabs, so they list the same choices and match the same way, and the "Sort by" rules of the BCF Viewer and Advanced Preview.
 
 ```javascript
 const lists = FilterUtils.getOptionLists(items); // project, status, priority, assignee, author
 FilterUtils.updateSelectOptions('image-status-filter', lists.status);
 FilterUtils.matchesExact(item, filters); // every chosen dropdown matches
 FilterUtils.matchesSearch(item, filters.search); // title, description, author, project
+FilterUtils.getItem(bcfFile, topic, numberOffset); // values filtered and sorted
+FilterUtils.compareItems(a, b, 'title', true); // "Sort by" choice, ascending
+FilterUtils.showSortDirection('image-sort-direction', true); // arrow button
 ```
 
 Items need `projectName`, `status`, `priority`, `assignedTo`, `author`, `title` and `description`. Statuses follow `STATUS_ORDER`, then alphabetically; priorities use `PriorityUtils`. Created and Due Date matching is in `DateUtils`.
@@ -394,6 +397,8 @@ function generateAndDownloadZip(blob, filename) { /* download handling */ }
 **Paging** (`groupByTopic`): pages count topics, not rows. `renderAdvancedTable`, `updatePaginationInfo`, `getTotalPages` and `focusExpandButton` all use the groups, so a topic's comment and viewpoint rows stay on its page.
 
 **Pinned columns** (CSS only): the `#` and Title cells are sticky at the left, except on phones. `--pin-index-width` sets the `#` width and the Title offset, and body cells inherit the row background, so give every new row type an opaque background.
+
+**Filters and "Sort by"**: each topic row carries a `filterItem` (`FilterUtils.getItem`, which the BCF Viewer uses too) with the same values and fallbacks as the BCF Viewer, so `FilterUtils` and `DateUtils` give both tabs the same results. The sort state is `sortField` and `sortDirection`. Columns listed in `HEADER_SORT_KEYS` sort by the matching "Sort by" choice (the `sortBy` getter); other columns compare cell values (`compareRows`). Search keeps its own rule, across all of a topic's rows.
 
 **Truncated cells** (`setupTooltips`): runs after every table render. `createTooltip` builds the one shared tooltip and its page-level listeners (Escape, scroll, resize) once; `bindTooltipCell` makes each `[data-full-text]` cell focusable and shows the tooltip on hover, focus or tap. `positionTooltip` keeps it in the window, flips it above the cell when there is no room, and hides it once the cell is scrolled out of view (`isInView`).
 

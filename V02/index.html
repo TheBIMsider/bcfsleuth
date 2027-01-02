@@ -342,6 +342,13 @@
 
                 <div class="advanced-filters">
                   <div class="control-group">
+                    <label for="project-filter">Project:</label>
+                    <select id="project-filter" class="control-input">
+                      <option value="">All Projects</option>
+                    </select>
+                  </div>
+
+                  <div class="control-group">
                     <label for="status-filter">Status:</label>
                     <select id="status-filter" class="control-input">
                       <option value="">All Statuses</option>
@@ -366,6 +373,28 @@
                   </div>
 
                   <div class="control-group">
+                    <label for="author-filter">Author:</label>
+                    <select id="author-filter" class="control-input">
+                      <option value="">All Authors</option>
+                    </select>
+                  </div>
+
+                  <div class="control-group">
+                    <label for="created-filter">Created:</label>
+                    <select id="created-filter" class="control-input">
+                      <option value="">All Dates</option>
+                      <option value="today">Today</option>
+                      <option value="this-week">This Week</option>
+                      <option value="this-month">This Month</option>
+                      <option value="last-30-days">Last 30 Days</option>
+                      <option value="last-month">Last Month</option>
+                      <option value="last-year">Last Year</option>
+                      <option value="two-years-ago">2 Years Ago</option>
+                      <option value="three-years-ago">3 Years Ago</option>
+                    </select>
+                  </div>
+
+                  <div class="control-group">
                     <label for="due-date-filter">Due Date:</label>
                     <select id="due-date-filter" class="control-input">
                       <option value="">All Dates</option>
@@ -379,6 +408,31 @@
                       <option value="three-years-ago">3 Years Ago</option>
                       <option value="no-due-date">No Due Date</option>
                     </select>
+                  </div>
+
+                  <div class="control-group">
+                    <label for="advanced-sort">Sort by:</label>
+                    <div class="sort-row">
+                      <select id="advanced-sort" class="control-input">
+                        <option value="number">Number</option>
+                        <option value="title">Title</option>
+                        <option value="project">Project</option>
+                        <option value="status">Status</option>
+                        <option value="priority">Priority</option>
+                        <option value="assignee">Assigned To</option>
+                        <option value="author">Author</option>
+                        <option value="date" selected>Creation Date</option>
+                        <option value="due">Due Date</option>
+                        <option value="" hidden>Table column</option>
+                      </select>
+                      <button
+                        type="button"
+                        id="advanced-sort-direction"
+                        class="btn btn-secondary btn-sm"
+                        title="Ascending (click for descending)"
+                        aria-label="Sort order: Ascending. Switch to descending"
+                      >↑</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1561,8 +1615,9 @@
                 <div class="feature-group">
                   <h5>Advanced Filtering & Search</h5>
                   <p>
-                    Filter data by status, priority, assignee, and due dates.
-                    Search across all fields instantly with real-time results.
+                    Filter by project, status, priority, assignee, author, created date
+                    and due date, and choose how to sort. Search across all fields
+                    instantly with real-time results.
                   </p>
                 </div>
 

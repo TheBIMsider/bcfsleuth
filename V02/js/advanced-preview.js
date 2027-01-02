@@ -1,24 +1,30 @@
 // BCFSleuth Advanced Preview - sortable, filterable topic table with comment and viewpoint expansion
 // Columns sorted as numbers (non-numeric values fall back to string order)
-const NUMERIC_SORT_FIELDS = [
-  'type',
-  'topicIndex',
-  'serverAssignedId',
-  'index',
-  'dueDate',
-  'createdDate',
-  'modifiedDate',
-];
+const NUMERIC_SORT_FIELDS = ['type', 'topicIndex', 'serverAssignedId'];
 
-// Columns sorted as dates (invalid dates sort to the end)
-const DATE_SORT_FIELDS = ['dueDate', 'createdDate', 'modifiedDate'];
+// Sort column -> the "Sort by" choice with the same order. No column is called
+// "number", so that choice shows no header arrow.
+const HEADER_SORT_KEYS = {
+  number: 'number',
+  title: 'title',
+  projectName: 'project',
+  status: 'status',
+  priority: 'priority',
+  assignee: 'assignee',
+  author: 'author',
+  created: 'date',
+  due: 'due',
+};
 
 // Form control behind each entry of AdvancedPreview.filters
 const FILTER_ELEMENT_IDS = {
   search: 'search-input',
+  project: 'project-filter',
   status: 'status-filter',
   priority: 'priority-filter',
   assignee: 'assignee-filter',
+  author: 'author-filter',
+  created: 'created-filter',
   dueDate: 'due-date-filter',
 };
 
@@ -28,13 +34,15 @@ class AdvancedPreview {
     this.currentTab = 'simple';
     this.currentPage = 1;
     this.pageSize = 25;
-    this.sortField = null; // No sort until a column header is used
-    this.sortDirection = 'asc';
+    this.setDefaultSort();
     this.filters = {
       search: '',
+      project: '',
       status: '',
       priority: '',
       assignee: '',
+      author: '',
+      created: '',
       dueDate: '',
     };
 
@@ -74,21 +82,16 @@ class AdvancedPreview {
       });
     }
 
-    // Filter dropdowns: [key in this.filters, element id]
-    [
-      ['status', 'status-filter'],
-      ['priority', 'priority-filter'],
-      ['assignee', 'assignee-filter'],
-      ['dueDate', 'due-date-filter'],
-    ].forEach(([filterKey, elementId]) => {
-      const element = document.getElementById(elementId);
-      if (element) {
-        element.addEventListener('change', (e) => {
-          this.filters[filterKey] = e.target.value;
-          this.applyFilters();
-        });
-      }
+    // Filter dropdowns
+    Object.entries(FILTER_ELEMENT_IDS).forEach(([filterKey, elementId]) => {
+      if (filterKey === 'search') return;
+      document.getElementById(elementId)?.addEventListener('change', (e) => {
+        this.filters[filterKey] = e.target.value;
+        this.applyFilters();
+      });
     });
+
+    this.setupSortControlListeners();
 
     // Page size change
     const pageSizeSelect = document.getElementById('page-size');
@@ -123,6 +126,44 @@ class AdvancedPreview {
     this.setupExpandCollapseListeners();
     this.setupFilterRemoveListener();
     this.setupTopicExpandListener();
+  }
+
+  /** Binds the "Sort by" dropdown and its direction button */
+  setupSortControlListeners() {
+    document.getElementById('advanced-sort')?.addEventListener('change', (e) => {
+      const sortBy = e.target.value;
+      this.sortField = this.getSortColumn(sortBy);
+      this.sortDirection = FilterUtils.startsAscending(sortBy) ? 'asc' : 'desc';
+      this.resort();
+    });
+
+    document
+      .getElementById('advanced-sort-direction')
+      ?.addEventListener('click', () => {
+        this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+        this.resort();
+      });
+  }
+
+  /**
+   * @param {string} sortBy - A "Sort by" choice
+   * @returns {string} Its entry in HEADER_SORT_KEYS
+   */
+  getSortColumn(sortBy) {
+    return Object.keys(HEADER_SORT_KEYS).find(
+      (field) => HEADER_SORT_KEYS[field] === sortBy
+    );
+  }
+
+  /** The "Sort by" choice for the sort column; '' for a column without one */
+  get sortBy() {
+    return HEADER_SORT_KEYS[this.sortField] || '';
+  }
+
+  /** Creation date, oldest first, as on the BCF Viewer */
+  setDefaultSort() {
+    this.sortField = 'created';
+    this.sortDirection = 'asc';
   }
 
   /**
@@ -177,8 +218,8 @@ class AdvancedPreview {
   reset() {
     this.allTableData = [];
     this.expandedTopics.clear();
-    this.sortField = null;
-    this.sortDirection = 'asc';
+    this.setDefaultSort();
+    this.updateSortIndicators();
     this.currentTab = 'simple';
     this.hideTooltip();
     this.clearFilters();
@@ -206,12 +247,18 @@ class AdvancedPreview {
     let topicNumber = 1;
 
     parsedData.forEach((bcfFile) => {
+      const numberOffset = FilterUtils.getNumberOffset(bcfFile.topics);
       bcfFile.topics.forEach((topic) => {
         const coordinateData = this.getTopicCoordinateData(topic, bcfFile);
 
-        tableData.push(
-          this.createTopicRow(bcfFile, topic, topicNumber, coordinateData)
+        const topicRow = this.createTopicRow(
+          bcfFile,
+          topic,
+          topicNumber,
+          coordinateData
         );
+        topicRow.filterItem = FilterUtils.getItem(bcfFile, topic, numberOffset);
+        tableData.push(topicRow);
         tableData.push(...this.createCommentRows(bcfFile, topic, topicNumber));
         tableData.push(
           ...this.createViewpointRows(bcfFile, topic, topicNumber)
@@ -400,56 +447,15 @@ class AdvancedPreview {
 
   // Populate filter dropdowns with actual data
   populateFilterOptions() {
-    const statusValues = new Set();
-    const priorityValues = new Set();
-    const assigneeValues = new Set();
+    const items = this.allTableData
+      .filter((row) => row.rowType === 'topic')
+      .map((row) => row.filterItem);
+    const lists = FilterUtils.getOptionLists(items);
+    lists.created = DateUtils.listMonths(items.map((item) => item.creationDate));
 
-    this.allTableData.forEach((row) => {
-      if (row.rowType === 'topic') {
-        if (row.status) statusValues.add(row.status);
-        if (row.priority) priorityValues.add(row.priority);
-        if (row.assignee) assigneeValues.add(row.assignee);
-      }
+    Object.entries(lists).forEach(([filter, values]) => {
+      FilterUtils.updateSelectOptions(FILTER_ELEMENT_IDS[filter], values);
     });
-
-    // Update status filter
-    this.updateSelectOptions('status-filter', Array.from(statusValues).sort());
-
-    // Update priority filter (with logical order)
-    const sortedPriorities = Array.from(priorityValues).sort((a, b) =>
-      PriorityUtils.compare(a, b)
-    );
-    this.updateSelectOptions('priority-filter', sortedPriorities);
-
-    // Update assignee filter
-    this.updateSelectOptions(
-      'assignee-filter',
-      Array.from(assigneeValues).sort()
-    );
-  }
-
-  updateSelectOptions(selectId, options) {
-    const select = document.getElementById(selectId);
-    if (!select) return;
-
-    // Keep the "All" option and current selection
-    const currentValue = select.value;
-    const firstOption = select.querySelector('option');
-
-    select.innerHTML = '';
-    select.appendChild(firstOption); // Re-add "All" option
-
-    options.forEach((option) => {
-      const optionElement = document.createElement('option');
-      optionElement.value = option;
-      optionElement.textContent = option;
-      select.appendChild(optionElement);
-    });
-
-    // Restore selection if it still exists
-    if (options.includes(currentValue)) {
-      select.value = currentValue;
-    }
   }
 
   switchTab(tabName) {
@@ -673,7 +679,7 @@ class AdvancedPreview {
    * @returns {Set<number>} Topic numbers that pass every active filter
    */
   findMatchingTopics() {
-    const { search, dueDate } = this.filters;
+    const { search, created, dueDate } = this.filters;
     const searchHits = new Set(
       search
         ? this.allTableData
@@ -688,7 +694,11 @@ class AdvancedPreview {
           (row) =>
             row.rowType === 'topic' &&
             (!search || searchHits.has(row.topicNumber)) &&
-            this.matchesTopicDropdowns(row) &&
+            FilterUtils.matchesExact(row.filterItem, this.filters) &&
+            DateUtils.matchesCreatedFilter(
+              row.filterItem.creationDate,
+              created
+            ) &&
             (!dueDate || this.matchesDueDateFilter(row))
         )
         .map((row) => row.topicNumber)
@@ -733,19 +743,6 @@ class AdvancedPreview {
       row.projectName,
       row.sourceFile,
     ];
-  }
-
-  /**
-   * Apply the status, priority and assignee filters (topic rows only).
-   * @param {Object} row - Topic row
-   * @returns {boolean}
-   */
-  matchesTopicDropdowns(row) {
-    const { status, priority, assignee } = this.filters;
-    if (status && row.status !== status) return false;
-    if (priority && row.priority !== priority) return false;
-    if (assignee && row.assignee !== assignee) return false;
-    return true;
   }
 
   /**
@@ -800,13 +797,19 @@ class AdvancedPreview {
       'three-years-ago': 'Due 3 Years Ago',
       'no-due-date': 'No Due Date',
     };
-    const { search, status, priority, assignee, dueDate } = this.filters;
+    const { search, project, status, priority, assignee } = this.filters;
+    const { author, created, dueDate } = this.filters;
+    const createdSelect = document.getElementById(FILTER_ELEMENT_IDS.created);
+    const createdLabel = createdSelect?.selectedOptions[0]?.textContent;
 
     return [
       { type: 'search', value: search, label: `Search: "${search}"` },
+      { type: 'project', value: project, label: `Project: ${project}` },
       { type: 'status', value: status, label: `Status: ${status}` },
       { type: 'priority', value: priority, label: `Priority: ${priority}` },
       { type: 'assignee', value: assignee, label: `Assigned to: ${assignee}` },
+      { type: 'author', value: author, label: `Author: ${author}` },
+      { type: 'created', value: created, label: `Created: ${createdLabel}` },
       { type: 'dueDate', value: dueDate, label: `Due: ${dueDateLabels[dueDate]}` },
     ].filter((filter) => filter.value);
   }
@@ -865,21 +868,23 @@ class AdvancedPreview {
       this.sortDirection = 'asc';
     }
 
-    this.filteredData = this.sortRows(this.filteredData);
+    this.resort();
+  }
 
+  /** Sort again and redraw, keeping the current page */
+  resort() {
+    this.filteredData = this.sortRows(this.filteredData);
     this.updateSortIndicators();
     this.renderAdvancedTable();
   }
 
   /**
-   * Order rows by the active sort column. Only topic rows are compared; each
+   * Order rows by the active "Sort by" choice or sort column. Only topic rows are compared; each
    * topic's comment and viewpoint rows stay under it in their own order.
    * @param {Array<Object>} rows - Topic rows and their visible child rows
    * @returns {Array<Object>} The rows in display order
    */
   sortRows(rows) {
-    if (!this.sortField) return rows;
-
     const childRows = new Map();
     rows
       .filter((row) => row.rowType !== 'topic')
@@ -890,8 +895,21 @@ class AdvancedPreview {
 
     return rows
       .filter((row) => row.rowType === 'topic')
-      .sort((a, b) => this.compareRows(a[this.sortField], b[this.sortField]))
+      .sort((a, b) => this.compareTopicRows(a, b))
       .flatMap((topic) => [topic, ...(childRows.get(topic.topicNumber) || [])]);
+  }
+
+  /** Order of two topic rows for the active sort */
+  compareTopicRows(a, b) {
+    if (!this.sortBy) {
+      return this.compareRows(a[this.sortField], b[this.sortField]);
+    }
+    return FilterUtils.compareItems(
+      a.filterItem,
+      b.filterItem,
+      this.sortBy,
+      this.sortDirection === 'asc'
+    );
   }
 
   /**
@@ -907,14 +925,6 @@ class AdvancedPreview {
     if (aVal == null && bVal == null) return 0;
     if (aVal == null) return asc ? 1 : -1;
     if (bVal == null) return asc ? -1 : 1;
-
-    if (this.sortField === 'priority') {
-      return PriorityUtils.compare(aVal, bVal, asc);
-    }
-
-    if (DATE_SORT_FIELDS.includes(this.sortField)) {
-      return DateUtils.compareDates(aVal, bVal, asc);
-    }
 
     if (NUMERIC_SORT_FIELDS.includes(this.sortField)) {
       const result = this.compareNumbers(aVal, bVal, asc);
@@ -961,6 +971,13 @@ class AdvancedPreview {
   }
 
   updateSortIndicators() {
+    const select = document.getElementById('advanced-sort');
+    if (select) select.value = this.sortBy;
+    FilterUtils.showSortDirection(
+      'advanced-sort-direction',
+      this.sortDirection === 'asc'
+    );
+
     // Scoped to this table: the Simple Preview has sortable headers too
     const table = document.getElementById('advanced-table');
     if (!table) return;

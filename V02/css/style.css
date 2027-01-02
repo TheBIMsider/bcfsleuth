@@ -720,6 +720,12 @@ tr:last-child td {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-md);
+  align-items: end;
+}
+
+.advanced-filters .control-input {
+  min-width: 0;
+  min-height: 36px; /* level with the sort direction button */
 }
 
 .control-group {
@@ -3183,6 +3189,8 @@ a:focus-visible,
 }
 
 .sort-row .btn {
+  flex: none;
+  width: auto; /* buttons are full width on phones; the dropdown needs the room */
   min-width: 36px;
   min-height: 36px;
   justify-content: center;
