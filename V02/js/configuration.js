@@ -408,7 +408,7 @@ class ConfigurationManager {
       ),
     };
 
-    this.preferences = { ...this.defaultPreferences, ...preferences };
+    this.preferences = this.buildPreferences(preferences);
     this.saveToStorage();
     this.applyStoredPreferences();
 
@@ -423,12 +423,29 @@ class ConfigurationManager {
       danger: true,
     });
     if (confirmed) {
-      this.preferences = { ...this.defaultPreferences };
+      this.preferences = this.buildPreferences();
       this.saveToStorage();
       this.loadPreferencesIntoUI();
       this.applyStoredPreferences();
       this.app.showUserFeedback('Preferences reset to defaults', 'success');
     }
+  }
+
+  /**
+   * Builds a preferences object from the defaults and the given choices. The
+   * filename pattern is carried over because it is set by applying a template,
+   * not by the preferences form.
+   * @param {Object} [choices] - Values from the preferences form
+   * @returns {Object} The new preferences
+   */
+  buildPreferences(choices = {}) {
+    const { customFilename } = this.preferences;
+
+    return {
+      ...this.defaultPreferences,
+      ...(customFilename && { customFilename }),
+      ...choices,
+    };
   }
 
   applyStoredPreferences() {
