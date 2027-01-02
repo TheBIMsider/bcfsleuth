@@ -43,7 +43,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 - **Chart Images**: Save charts as PNG files or one ZIP
 
 ### 🔍 **Advanced Data Preview**
-- **Smart Table**: Sortable columns with multi-criteria filtering (search, status, priority, assignee, dates)
+- **Smart Table**: Sortable columns with multi-criteria filtering (search, project, status, priority, assignee, author, dates)
 - **Comment Expansion**: Click to view full comment threads without losing context
 - **Viewpoint Coordinates**: Display complete camera data with expandable viewpoint rows
 - **Real-time Search**: Instant filtering across all BCF fields

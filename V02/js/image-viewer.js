@@ -29,20 +29,6 @@ const SUMMARY_FIELD_LABELS = [
   'Author:',
 ];
 
-// "Sort by" value -> image property, for the alphabetical sorts
-// Topic property compared for each "Sort by" choice
-const SORT_KEYS = {
-  number: 'topicNumber',
-  title: 'title',
-  project: 'projectName',
-  status: 'status',
-  priority: 'priority',
-  assignee: 'assignedTo',
-  author: 'author',
-  date: 'creationDate',
-  due: 'dueDate',
-};
-
 // Detailed report fields beyond the card fields, and the order of them all
 const DETAIL_ONLY_LABELS = {
   topicType: 'Type:',
@@ -146,8 +132,7 @@ class ImageViewer {
     if (sortSelect) {
       sortSelect.addEventListener('change', (e) => {
         this.sortBy = e.target.value;
-        // Priority starts with the most urgent; everything else counts upwards
-        this.setSortDirection(this.sortBy !== 'priority');
+        this.setSortDirection(FilterUtils.startsAscending(this.sortBy));
         this.resort();
       });
     }
@@ -453,10 +438,9 @@ class ImageViewer {
    */
   buildTopicEntries(parsedData) {
     return parsedData.flatMap((bcfFile) => {
-      const offset = this.getNumberOffset(bcfFile.topics);
+      const offset = FilterUtils.getNumberOffset(bcfFile.topics);
       return bcfFile.topics.map((topic) => {
-        const fields = this.getTopicFields(bcfFile, topic);
-        fields.topicNumber = this.shiftTopicNumber(fields.topicNumber, offset);
+        const fields = this.getTopicFields(bcfFile, topic, offset);
         fields.details = this.getDetailFields(topic);
         return { ...fields, images: this.getTopicImages(topic, fields) };
       });
@@ -464,49 +448,22 @@ class ImageViewer {
   }
 
   /**
-   * Some tools number a file's topics from 0, but people count from 1
-   * @param {Array} topics - All parsed topics of one file
-   * @returns {number} 1 when the file has a topic 0, otherwise 0
-   */
-  getNumberOffset(topics) {
-    const startsAtZero = topics.some((topic) =>
-      /^0+$/.test(String(topic.topicIndex ?? '').trim())
-    );
-    return startsAtZero ? 1 : 0;
-  }
-
-  /** The number plus the offset; IDs that are not plain numbers are kept */
-  shiftTopicNumber(number, offset) {
-    const text = String(number).trim();
-    return offset && /^\d+$/.test(text) ? String(Number(text) + offset) : number;
-  }
-
-  /**
    * The topic values shown on cards, in the lightbox and in reports
    * @param {Object} bcfFile - The parsed file holding the topic
    * @param {Object} topic - The parsed topic
+   * @param {number} numberOffset - Result of FilterUtils.getNumberOffset
    * @returns {Object} Display values, with defaults for missing ones
    */
-  getTopicFields(bcfFile, topic) {
+  getTopicFields(bcfFile, topic, numberOffset) {
     return {
+      // Values shared with the Advanced Preview filters and sort
+      ...FilterUtils.getItem(bcfFile, topic, numberOffset),
+
       // Topic data for display
       topicGuid: topic.guid,
-      // BCF 3.0 files may only carry a server-assigned ID
-      topicNumber: topic.topicIndex || topic.serverAssignedId || '',
-      title: topic.title || 'Untitled Topic',
       description: topic.description || '',
-      status: topic.topicStatus || 'Unknown',
-      priority: topic.priority || '', // Never invent a priority
-      author: topic.creationAuthor || 'Unknown',
-      creationDate: topic.creationDate || '',
-      assignedTo: topic.assignedTo || '',
-      dueDate: DateUtils.formatDate(topic.dueDate, {
-        style: 'local',
-        emptyValue: '',
-      }),
 
       // Project data
-      projectName: bcfFile.project.name || 'Unknown Project',
       sourceFile: bcfFile.filename || 'Unknown File',
       bcfVersion: bcfFile.version || 'Unknown',
 
@@ -627,37 +584,10 @@ class ImageViewer {
    * Sort the shown topics, and list their images in the same order
    */
   sortTopics() {
-    this.filteredTopics.sort((a, b) => this.compareTopics(a, b));
+    this.filteredTopics.sort((a, b) =>
+      FilterUtils.compareItems(a, b, this.sortBy, this.sortAscending)
+    );
     this.filteredImages = this.filteredTopics.flatMap((topic) => topic.images);
-  }
-
-  /** Order of two topics for the current "Sort by" choice and direction */
-  compareTopics(a, b) {
-    const key = SORT_KEYS[this.sortBy] || SORT_KEYS.date;
-    const order = this.compareValues(a[key], b[key]);
-    if (order !== 0) return order;
-
-    // Topic numbers repeat between projects, so each breaks the other's ties
-    const tieKey = { number: 'projectName', project: 'topicNumber' }[this.sortBy];
-    return tieKey
-      ? String(a[tieKey]).localeCompare(String(b[tieKey]), undefined, {
-          numeric: true,
-        })
-      : 0;
-  }
-
-  /** Order of two sort values; missing ones go last in both directions */
-  compareValues(a, b) {
-    if (this.sortBy === 'priority') {
-      return PriorityUtils.compare(a, b, this.sortAscending);
-    }
-    if (!a || !b) return !a - !b;
-
-    const order =
-      this.sortBy === 'date' || this.sortBy === 'due'
-        ? DateUtils.compareDates(a, b, true)
-        : String(a).localeCompare(String(b), undefined, { numeric: true });
-    return this.sortAscending ? order : -order;
   }
 
   /**
@@ -666,14 +596,7 @@ class ImageViewer {
    */
   setSortDirection(ascending) {
     this.sortAscending = ascending;
-
-    const button = document.getElementById('image-sort-direction');
-    if (!button) return;
-    const now = ascending ? 'Ascending' : 'Descending';
-    const next = ascending ? 'descending' : 'ascending';
-    button.textContent = ascending ? '↑' : '↓';
-    button.title = `${now} (click for ${next})`;
-    button.setAttribute('aria-label', `Sort order: ${now}. Switch to ${next}`);
+    FilterUtils.showSortDirection('image-sort-direction', ascending);
   }
 
   /** Sort again and redraw from the first page */

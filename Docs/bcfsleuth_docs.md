@@ -36,7 +36,7 @@ No installation required - runs entirely in your browser with complete data priv
 
 ### 🔍 Advanced Data Explorer
 - **Sortable Tables**: Click column headers (or use the keyboard) to sort by any field
-- **Multi-Criteria Filtering**: Search, status, priority, assignee, and date filters
+- **Multi-Criteria Filtering**: Search, project, status, priority, assignee, author, and date filters
 - **Comment Expansion**: View full comment threads with expandable interface
 - **Viewpoint Data**: Display complete camera coordinates and viewpoint information
 - **Multiple Viewpoints**: Expandable rows showing all viewpoints per topic
@@ -110,7 +110,7 @@ To work with different files, click **Load Other Files** beside the results head
 1. **Browse All Data**: View complete topic information in a sortable table
 2. **Sort Columns**: Click any column header to sort (click again to reverse), or Tab to it and press Enter or Space. The order is kept while you search, filter and expand topics, and comments and viewpoints stay under their topic
 3. **Search Everything**: Use the search box to find topics across all fields
-4. **Apply Filters**: Use dropdown filters for Status, Priority, Assigned To, and Due Date
+4. **Apply Filters**: Use the dropdown filters for Project, Status, Priority, Assigned To, Author, Created and Due Date. They work like those on the BCF Viewer tab. **Sort by** offers the same choices as the BCF Viewer, with an arrow button for ascending or descending; the table opens sorted by Creation Date. Filters and sorting change the table on screen; exports under Export Options still include every topic
 5. **Expand Comments**: Click blue ▶ arrows to read full comment threads. **Download Markdown**, under Export Options, saves every topic with the checked fields (see [Markdown Export](#markdown-export))
 6. **View Viewpoints**: Click blue ▶ arrows next to topics with multiple viewpoints to see:
    - **Primary Viewpoint**: Coordinate data displayed in main topic row

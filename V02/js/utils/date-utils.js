@@ -207,16 +207,19 @@ class DateUtils {
     }
   }
 
+  /** Built once: the "Created" filter labels every topic's month */
+  static MONTH_FORMAT = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'long',
+  });
+
   /**
    * "January 2024" style label used by the "Created" filter
    * @param {Date} date - A valid date
    * @returns {string}
    */
   static toMonthLabel(date) {
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-    });
+    return DateUtils.MONTH_FORMAT.format(date);
   }
 
   /**
