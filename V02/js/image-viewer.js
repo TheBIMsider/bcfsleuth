@@ -43,6 +43,24 @@ const SORT_KEYS = {
   due: 'dueDate',
 };
 
+// Detailed report fields beyond the card fields, and the order of them all
+const DETAIL_ONLY_LABELS = {
+  topicType: 'Type:',
+  stage: 'Stage:',
+  labels: 'Labels:',
+  modifiedDate: 'Modified:',
+  modifiedAuthor: 'Modified By:',
+  commentsCount: 'Comments Count:',
+  serverAssignedId: 'Server Assigned ID:',
+  headerFiles: 'Header Files:',
+};
+const DETAIL_FIELD_ORDER = [
+  'status', 'topicType', 'priority', 'stage', 'labels', 'assignedTo',
+  'creationDate', 'creationAuthor', 'modifiedDate', 'modifiedAuthor',
+  'dueDate', 'projectName', 'commentsCount', 'serverAssignedId',
+  'headerFiles', 'description',
+];
+
 class ImageViewer {
   constructor(bcfApp) {
     this.app = bcfApp; // Reference to main BCFSleuthApp
@@ -439,6 +457,7 @@ class ImageViewer {
       return bcfFile.topics.map((topic) => {
         const fields = this.getTopicFields(bcfFile, topic);
         fields.topicNumber = this.shiftTopicNumber(fields.topicNumber, offset);
+        fields.details = this.getDetailFields(topic);
         return { ...fields, images: this.getTopicImages(topic, fields) };
       });
     });
@@ -496,6 +515,26 @@ class ImageViewer {
       hasComments: topic.comments && topic.comments.length > 0,
       commentsCount: topic.comments ? topic.comments.length : 0,
       comments: topic.comments || [],
+    };
+  }
+
+  /**
+   * Values only the Detailed report prints; empty ones are left out of it
+   * @param {Object} topic - The parsed topic
+   * @returns {Object} Text values keyed by export field name
+   */
+  getDetailFields(topic) {
+    return {
+      topicType: topic.topicType || '',
+      stage: topic.stage || '',
+      labels: (topic.labels || []).join(', '),
+      modifiedDate: topic.modifiedDate
+        ? ImageViewer.formatDisplayDate(topic.modifiedDate)
+        : '',
+      modifiedAuthor: topic.modifiedAuthor || '',
+      commentsCount: String((topic.comments || []).length),
+      serverAssignedId: topic.serverAssignedId || '',
+      headerFiles: CSVExporter.formatHeaderFiles(topic.headerFiles),
     };
   }
 
@@ -713,9 +752,10 @@ class ImageViewer {
 
     if (!bulkActions || !bulkCount) return;
 
-    if (this.filteredImages.length > 0) {
+    // Reports cover topics without images too, so they keep the bar open
+    if (this.filteredTopics.length > 0) {
       bulkActions.style.display = 'block';
-      bulkCount.textContent = `${this.filteredImages.length} images available`;
+      bulkCount.textContent = `${this.getReportCountText()} shown`;
       const label = document.getElementById('bulk-download-label');
       if (label) label.textContent = this.getBulkDownloadLabel();
     } else {
@@ -936,10 +976,10 @@ class ImageViewer {
   renderPaginationControls() {
     // Simplified pagination for now - full implementation in next step
     const totalPages = this.getTotalPages();
-    const pageNumbers = document.getElementById('images-page-numbers');
+    const labels = document.getElementById('images-page-numbers');
 
-    if (pageNumbers) {
-      pageNumbers.innerHTML = `Page ${this.currentPage} of ${totalPages}`;
+    if (labels) {
+      labels.innerHTML = `Page ${this.currentPage} of ${totalPages}`;
     }
 
     this.updatePaginationButtons(totalPages);
@@ -1480,6 +1520,37 @@ class ImageViewer {
   // This method is now implemented above in the complete lightbox section
   // Remove this placeholder method entirely
 
+  /** A topic's images, or one placeholder entry so a report still shows it */
+  getTopicEntries(topic) {
+    return topic.images.length
+      ? topic.images
+      : [{ ...topic, ...PLACEHOLDER_IMAGE }];
+  }
+
+  /** Each topic's card image or placeholder, for the Grid and Summary layouts */
+  getReportEntries() {
+    return this.filteredTopics.map((topic) => this.getTopicEntries(topic)[0]);
+  }
+
+  /**
+   * @param {string} layout - 'grid', 'detailed' or 'summary'
+   * @returns {number} Images the layout prints, placeholders not counted
+   */
+  getReportImageCount(layout) {
+    return layout === 'detailed'
+      ? this.filteredImages.length
+      : this.filteredTopics.filter((topic) => topic.images.length).length;
+  }
+
+  /** "3 topics and 1 image", for the topics now shown */
+  getReportCountText(imageCount = this.filteredImages.length) {
+    const count = (total, noun) => `${total} ${noun}${total === 1 ? '' : 's'}`;
+    return `${count(this.filteredTopics.length, 'topic')} and ${count(
+      imageCount,
+      'image'
+    )}`;
+  }
+
   /**
    * Download individual image with intelligent filename
    * @param {number} imageIndex - Index of image in filteredImages array
@@ -1595,7 +1666,7 @@ class ImageViewer {
   async downloadAllImages() {
 
     if (this.filteredImages.length === 0) {
-      this.app.showUserFeedback('No images to download. Please check your filters.', 'warning');
+      this.app.showUserFeedback('No images to download. None of the topics shown has one.', 'warning');
       return;
     }
 
@@ -1676,7 +1747,7 @@ class ImageViewer {
    */
   async validateZipDownload() {
     if (this.filteredImages.length === 0) {
-      this.app.showUserFeedback('No images to download. Please check your filters.', 'warning');
+      this.app.showUserFeedback('No images to download. None of the topics shown has one.', 'warning');
       return false;
     }
 
@@ -1763,7 +1834,7 @@ class ImageViewer {
     });
 
     // Generate ZIP filename
-    const projectName = this.getCommonProjectName();
+    const projectName = this.getCommonProjectName(this.filteredImages);
     const date = DateUtils.getDateStamp();
     const zipFilename = `${projectName}_BCF_Images_${date}.zip`;
 
@@ -1828,12 +1899,12 @@ class ImageViewer {
   }
 
   /**
-   * Download a text-only Markdown report of the images now shown
+   * Download a text-only Markdown report of the topics now shown
    */
   generateMarkdownReport() {
-    if (this.filteredImages.length === 0) {
+    if (this.filteredTopics.length === 0) {
       this.app.showUserFeedback(
-        'No images to report. Please check your filters.', 'warning'
+        'No topics to report. Please check your filters.', 'warning'
       );
       return;
     }
@@ -1841,10 +1912,7 @@ class ImageViewer {
     try {
       const topics = this.getMarkdownTopics();
       const content = MarkdownReport.build({
-        note:
-          'Images are not included in this file. To get them, use ' +
-          '"Download as ZIP" with the same filters and sort order. The image ' +
-          'names listed below match a ZIP downloaded on the same day.',
+        note: this.getMarkdownNote(),
         header: this.getMarkdownHeader(topics.length),
         filters: this.getActiveFilters(),
         topics,
@@ -1864,22 +1932,38 @@ class ImageViewer {
     }
   }
 
+  /** How to get the pictures, or nothing when there are none */
+  getMarkdownNote() {
+    if (!this.filteredImages.length) return '';
+
+    return (
+      'Images are not included in this file. To get them, use ' +
+      '"Download as ZIP" with the same filters and sort order. The image ' +
+      'names listed below match a ZIP downloaded on the same day.'
+    );
+  }
+
   /**
-   * The images now shown, grouped by topic in the current sort order
+   * The topics now shown, in the current sort order
    * @returns {Array<Object>} - Topics as MarkdownReport.buildTopic takes them
    */
   getMarkdownTopics() {
+    // filteredImages lists each topic's images in this same order
     const names = this.getImageFilenames(this.filteredImages);
-    const topics = new Map();
+    let next = 0;
 
-    this.filteredImages.forEach((image, index) => {
-      // The same GUID can appear in two loaded files
-      const key = JSON.stringify([image.sourceFile, image.topicGuid]);
-      if (!topics.has(key)) topics.set(key, TopicMarkdown.fromData(image));
-      topics.get(key).imageNames.push(names[index]);
+    return this.filteredTopics.map((topic) => {
+      const report = TopicMarkdown.fromData(topic);
+      if (topic.topicNumber) {
+        report.fields.unshift({
+          key: 'topicNumber',
+          label: 'Number',
+          value: String(topic.topicNumber),
+        });
+      }
+      report.imageNames = names.slice(next, (next += topic.images.length));
+      return report;
     });
-
-    return [...topics.values()];
   }
 
   /**
@@ -1887,7 +1971,7 @@ class ImageViewer {
    * @returns {Array<{label: string, value: string}>} - Report summary lines
    */
   getMarkdownHeader(topicCount) {
-    const versions = new Set(this.filteredImages.map((img) => img.bcfVersion));
+    const versions = new Set(this.filteredTopics.map((t) => t.bcfVersion));
 
     return [
       { label: 'Project', value: this.getProjectDisplayName() },
@@ -1919,20 +2003,19 @@ class ImageViewer {
    */
   getProjectDisplayName() {
     const projectNames = [
-      ...new Set(this.filteredImages.map((img) => img.projectName)),
+      ...new Set(this.filteredTopics.map((topic) => topic.projectName)),
     ];
 
     return projectNames.length === 1 ? projectNames[0] : 'Mixed Projects';
   }
 
   /**
-   * Get common project name for ZIP filename
+   * Get common project name for a filename
+   * @param {Array<Object>} [items] - Topics or images the file holds
    * @returns {string} - Project name or 'Mixed_Projects'
    */
-  getCommonProjectName() {
-    const projectNames = [
-      ...new Set(this.filteredImages.map((img) => img.projectName)),
-    ];
+  getCommonProjectName(items = this.filteredTopics) {
+    const projectNames = [...new Set(items.map((item) => item.projectName))];
 
     if (projectNames.length === 1) {
       return PDFUtils.sanitizeFilename(projectNames[0]);
@@ -2070,8 +2153,8 @@ class ImageViewer {
    */
   async generatePDFReport() {
 
-    if (this.filteredImages.length === 0) {
-      this.app.showUserFeedback('No images to include in PDF report. Please check your filters.', 'warning');
+    if (this.filteredTopics.length === 0) {
+      this.app.showUserFeedback('No topics to include in PDF report. Please check your filters.', 'warning');
       return;
     }
 
@@ -2099,7 +2182,7 @@ class ImageViewer {
       // Show progress
       this.showDownloadProgress(
         0,
-        this.filteredImages.length,
+        this.getReportEntries().length,
         'Generating PDF report...'
       );
 
@@ -2171,8 +2254,8 @@ class ImageViewer {
    */
   async generateWordReport() {
 
-    if (this.filteredImages.length === 0) {
-      this.app.showUserFeedback('No images to include in Word report. Please check your filters.', 'warning');
+    if (this.filteredTopics.length === 0) {
+      this.app.showUserFeedback('No topics to include in Word report. Please check your filters.', 'warning');
       return;
     }
 
@@ -2192,7 +2275,7 @@ class ImageViewer {
       // Show progress
       this.showDownloadProgress(
         0,
-        this.filteredImages.length,
+        this.getReportEntries().length,
         'Generating Word document...'
       );
 
@@ -2274,21 +2357,21 @@ class ImageViewer {
             <div class="pdf-layout-option" data-layout="grid">
               <div class="pdf-option-icon" aria-hidden="true">📋</div>
               <h3>Image Grid Table</h3>
-              <p>Editable table, 4 images per page, captioned with title, status, priority, assignee and due date.</p>
+              <p>Editable table, 4 topics per page, captioned with title, status, priority, assignee and due date.</p>
               <div class="pdf-option-details">Best for: Editable project documentation</div>
             </div>
             
             <div class="pdf-layout-option" data-layout="detailed">
               <div class="pdf-option-icon" aria-hidden="true">📖</div>
               <h3>Detailed Report</h3>
-              <p>1 image per page with all topic details and comments.</p>
+              <p>1 topic per page: main image, all details and comments, then any other images.</p>
               <div class="pdf-option-details">Best for: Detailed analysis and editing</div>
             </div>
             
             <div class="pdf-layout-option" data-layout="summary">
               <div class="pdf-option-icon" aria-hidden="true">📊</div>
               <h3>Executive Summary</h3>
-              <p>Cover page with statistics, then 2 images per page with key fields.</p>
+              <p>Cover page with statistics, then 2 topics per page with key fields.</p>
               <div class="pdf-option-details">Best for: Management presentations</div>
             </div>
             <div class="pdf-layout-option" data-layout="all">
@@ -2300,7 +2383,7 @@ class ImageViewer {
           </div>
 
           <div class="pdf-dialog-footer">
-            <div class="pdf-image-count">${this.filteredImages.length} images will be included</div>
+            <div class="pdf-image-count">${this.getReportCountText()}. Grid and Summary show each topic's first image; Detailed shows them all.</div>
             <button class="btn btn-secondary" data-dialog-cancel>Cancel</button>
           </div>
         </div>
@@ -2431,7 +2514,7 @@ class ImageViewer {
     // Create document with enhanced metadata for docx 9
     const doc = new Document({
       title: `BCF Image Grid Report - ${this.getCommonProjectName()}`,
-      description: `Generated by BCFSleuth - ${this.filteredImages.length} images`,
+      description: `Generated by BCFSleuth - ${this.getReportCountText(this.getReportImageCount('grid'))}`,
       creator: 'BCFSleuth',
       sections: [
         WordUtils.createNumberedSection(await this.createWordGridContent(run)),
@@ -2460,7 +2543,7 @@ class ImageViewer {
 
     const doc = new Document({
       title: `BCF Detailed Image Report - ${this.getCommonProjectName()}`,
-      description: `Generated by BCFSleuth - ${this.filteredImages.length} images`,
+      description: `Generated by BCFSleuth - ${this.getReportCountText()}`,
       creator: 'BCFSleuth',
       sections: [
         WordUtils.createNumberedSection(await this.createWordDetailedContent(run)),
@@ -2492,7 +2575,7 @@ class ImageViewer {
 
     const doc = new Document({
       title: `BCF Executive Summary - ${this.getCommonProjectName()}`,
-      description: `Generated by BCFSleuth - ${this.filteredImages.length} images`,
+      description: `Generated by BCFSleuth - ${this.getReportCountText(this.getReportImageCount('summary'))}`,
       creator: 'BCFSleuth',
       sections: [
         WordUtils.createNumberedSection(await this.createWordSummaryContent(run)),
@@ -2530,13 +2613,14 @@ class ImageViewer {
 
     // Create table with images (2 columns)
     const tableRows = [];
+    const entries = this.getReportEntries();
 
-    for (let i = 0; i < this.filteredImages.length; i += 2) {
+    for (let i = 0; i < entries.length; i += 2) {
       await this.checkpoint(run);
 
       const [leftCell, rightCell] = await this.createWordImagePairCells(
-        this.filteredImages[i],
-        this.filteredImages[i + 1]
+        entries[i],
+        entries[i + 1]
       );
 
       // Half a page each (in twips), so two rows and no more fit on a page
@@ -2560,7 +2644,7 @@ class ImageViewer {
       // Update progress
       this.updateDownloadProgress(
         i + 1,
-        this.filteredImages.length,
+        entries.length,
         'Creating Word table...'
       );
     }
@@ -2593,13 +2677,15 @@ class ImageViewer {
   }
 
   /**
-   * Grid caption line: status, priority, assignee and due date, values only.
-   * No due value for a BCF 2.0 topic without one.
+   * Grid caption line: status, priority, assignee, due date and, with more
+   * than one project loaded, the project; values only. No due value for a
+   * BCF 2.0 topic without one.
    * @param {Object} image - Image data
    * @returns {Array<{text: string, color?: string}>} - Text runs in print order
    */
   getGridCaption(image) {
     const labels = ['Status:', 'Priority:', 'Assigned To:', 'Due:'];
+    if (this.hasMultipleProjects) labels.push('Project:');
 
     return this.getReportFields(image)
       .filter((field) => labels.includes(field.label))
@@ -2633,7 +2719,7 @@ class ImageViewer {
       ),
       // Add image metadata with enhanced styling
       WordUtils.createTextParagraph(
-        image.title || 'Untitled',
+        this.getCardHeading(image),
         { bold: true, size: 18, color: '2563eb' }, // Primary blue color
         {
           alignment: AlignmentType.CENTER,
@@ -2650,91 +2736,124 @@ class ImageViewer {
 
   /**
    * Create Word document content for detailed layout
-   * Updated for docx 9 with enhanced formatting
-   * @returns {Array} - Array of Word document elements
+   * @returns {Promise<Array>} - Cover, then one section per topic
    */
   async createWordDetailedContent(run) {
     const elements = this.buildWordCover('detailed');
+    const total = this.filteredTopics.length;
 
-    // Add each image as a separate section
-    for (let i = 0; i < this.filteredImages.length; i++) {
+    for (const [i, topic] of this.filteredTopics.entries()) {
       await this.checkpoint(run);
-
-      // Update progress
-      this.updateDownloadProgress(
-        i + 1,
-        this.filteredImages.length,
-        'Creating detailed sections...'
-      );
-
-      elements.push(...this.buildDetailedImageSection(this.filteredImages[i], i));
+      this.updateDownloadProgress(i + 1, total, 'Creating detailed sections...');
+      elements.push(...(await this.buildDetailedTopicSection(topic)));
     }
 
     return elements;
   }
 
   /**
-   * Build one image's section for the detailed layout: page break, numbered title, image, and topic details
-   * @param {Object} image - Image data
-   * @param {number} index - Zero-based position of the image in the report
-   * @returns {Array} - Word document elements for this image
+   * One topic's section: page break, title, every image, details and comments
+   * @param {Object} topic - Entry from buildTopicEntries
+   * @returns {Promise<Array>} - Word document elements
    */
-  buildDetailedImageSection(image, index) {
+  async buildDetailedTopicSection(topic) {
     const { Paragraph, PageBreak, HeadingLevel } = window.docx;
-    const elements = [];
 
-    // Each image starts its own page, after the cover
-    elements.push(
-      new Paragraph({
-        children: [new PageBreak()],
-      })
-    );
-
-    // Add image title
-    elements.push(
+    return [
+      // Each topic starts its own page, after the cover
+      new Paragraph({ children: [new PageBreak()] }),
       WordUtils.createTextParagraph(
-        `${index + 1}. ${image.title || 'Untitled'}`,
+        this.getCardHeading(topic),
         { bold: true, size: 24, color: '2563eb' },
         { heading: HeadingLevel.HEADING_1, spacing: { before: 200, after: 300 } }
-      )
-    );
-
-    // Add image
-    elements.push(
-      WordUtils.createImageParagraphWithFallback(
-        image,
-        { width: 400, height: 300 },
-        { before: 200, after: 300 },
-        'Word document'
-      )
-    );
-
-    // Add metadata section
-    elements.push(
+      ),
+      await this.buildDetailedWordMainImage(topic),
       WordUtils.createTextParagraph(
         'Topic Details',
         { bold: true, size: 20, color: '374151' },
         { heading: HeadingLevel.HEADING_2, spacing: { before: 300, after: 200 } }
-      )
-    );
-    elements.push(...this.buildDetailedMetadataParagraphs(image));
-    elements.push(...this.buildWordCommentParagraphs(image));
+      ),
+      ...this.buildDetailedMetadataParagraphs(topic),
+      ...this.buildWordCommentParagraphs(topic),
+      ...(await this.buildAdditionalWordImages(topic)),
+      WordUtils.createTextParagraph('', {}, { spacing: { after: 300 } }),
+    ];
+  }
 
-    // Add spacing before next section
-    elements.push(
-      WordUtils.createTextParagraph('', {}, { spacing: { after: 300 } })
+  /** A picture paragraph scaled to fit the given bounds */
+  async buildWordPicture(entry, maxWidth, maxHeight) {
+    const { width, height } = await this.loadPDFImageDimensions(
+      entry.imageType,
+      entry.imageData,
+      maxWidth,
+      maxHeight
     );
 
-    return elements;
+    return WordUtils.createImageParagraphWithFallback(
+      entry,
+      { width: Math.round(width), height: Math.round(height) },
+      { before: 120, after: 120 },
+      'Word document'
+    );
+  }
+
+  /** The card image, or the placeholder, above a topic's details */
+  buildDetailedWordMainImage(topic) {
+    return this.buildWordPicture(this.getTopicEntries(topic)[0], 400, 300);
   }
 
   /**
-   * Build one Word paragraph per detail field for an image
-   * @param {Object} image - Image data
+   * The images after the first, two across
+   * @param {Object} topic - Entry from buildTopicEntries
+   * @returns {Promise<Array>} - Heading and table; empty with one image or none
+   */
+  async buildAdditionalWordImages(topic) {
+    const images = topic.images.slice(1);
+    if (!images.length) return [];
+
+    const { HeadingLevel, Table, TableRow, TableCell, TableBorders } = window.docx;
+    const { WidthType, TableLayoutType, Paragraph } = window.docx;
+    const rows = [];
+
+    for (let i = 0; i < images.length; i += 2) {
+      const cells = [];
+      for (const image of [images[i], images[i + 1]]) {
+        cells.push(
+          new TableCell({
+            children: [
+              image
+                ? await this.buildWordPicture(image, 280, 210)
+                : new Paragraph({ text: '' }),
+            ],
+          })
+        );
+      }
+      rows.push(new TableRow({ cantSplit: true, children: cells }));
+    }
+
+    return [
+      WordUtils.createTextParagraph(
+        'Additional Images',
+        { bold: true, size: 20, color: '374151' },
+        { heading: HeadingLevel.HEADING_2, keepNext: true, spacing: { before: 300 } }
+      ),
+      new Table({
+        rows,
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        columnWidths: [4513, 4513],
+        layout: TableLayoutType.FIXED,
+        borders: TableBorders.NONE,
+      }),
+    ];
+  }
+
+  /**
+   * Build one Word paragraph per detail field of a topic
+   * @param {Object} topic - Entry from buildTopicEntries
    * @returns {Array} - One paragraph per detail line
    */
-  buildDetailedMetadataParagraphs(image) {
-    return this.getReportFields(image).map(({ label, value, color }) =>
+  buildDetailedMetadataParagraphs(topic) {
+    return this.getDetailedMetadataItems(topic).map(({ label, value, color }) =>
       WordUtils.createSegmentParagraph(
         [{ text: `${label} ` }, { text: value, color }],
         { size: 20, color: '1f2937' },
@@ -2750,7 +2869,8 @@ class ImageViewer {
    */
   async createWordSummaryContent(run) {
     const elements = this.buildWordCover('summary');
-    const total = this.filteredImages.length;
+    const entries = this.getReportEntries();
+    const total = entries.length;
 
     for (let i = 0; i < total; i++) {
       await this.checkpoint(run);
@@ -2760,7 +2880,7 @@ class ImageViewer {
         elements.push(this.buildSummaryWordPageHeader(i, total));
       }
       elements.push(
-        ...(await this.buildSummaryWordImageSection(this.filteredImages[i]))
+        ...(await this.buildSummaryWordImageSection(entries[i]))
       );
     }
 
@@ -2768,7 +2888,7 @@ class ImageViewer {
   }
 
   /**
-   * "Images 1-2" heading that starts each summary page
+   * "Entries 1-2" heading that starts each summary page
    * @param {number} index - Index of the first image on the page
    * @param {number} total - Number of images in the report
    * @returns {Paragraph} - docx Paragraph
@@ -2777,7 +2897,9 @@ class ImageViewer {
     const { HeadingLevel } = window.docx;
 
     return WordUtils.createTextParagraph(
-      index + 1 < total ? `Images ${index + 1}-${index + 2}` : `Image ${index + 1}`,
+      index + 1 < total
+        ? `Entries ${index + 1}-${index + 2}`
+        : `Entry ${index + 1}`,
       { bold: true, size: 24 },
       { heading: HeadingLevel.HEADING_1, pageBreakBefore: true, keepNext: true }
     );
@@ -2803,7 +2925,7 @@ class ImageViewer {
     };
     return [
       WordUtils.createTextParagraph(
-        image.title || 'Untitled',
+        this.getCardHeading(image),
         { bold: true, size: 22, color: '2563eb' },
         {
           heading: HeadingLevel.HEADING_2,
@@ -2840,22 +2962,30 @@ class ImageViewer {
         { bold: true, size: 18 },
         { keepNext: true, spacing: { after: 40 } }
       ),
-      ...DateUtils.sortCommentsByDate([...image.comments]).map((comment) =>
-        this.buildWordCommentParagraph(comment)
+      ...DateUtils.sortCommentsByDate([...image.comments]).map(
+        (comment, index) => this.buildWordCommentParagraph(comment, index + 1)
       ),
     ];
   }
 
-  /**
-   * One comment: author and date, then the text with its line breaks
-   * @param {Object} comment - Parsed comment
-   * @returns {Paragraph} - docx Paragraph
-   */
-  buildWordCommentParagraph(comment) {
-    const { Paragraph, TextRun } = window.docx;
-    const heading = `${comment.author || 'Unknown'} (${this.formatDisplayDate(
+  /** "Comment 2 | Author (date) | Status: Open", status only if it has one */
+  getCommentHeading(comment, number) {
+    const heading = `Comment ${number} | ${comment.author || 'Unknown'} (${this.formatDisplayDate(
       comment.date
     )})`;
+
+    return comment.status ? `${heading} | Status: ${comment.status}` : heading;
+  }
+
+  /**
+   * One comment: its heading, then the text with its line breaks
+   * @param {Object} comment - Parsed comment
+   * @param {number} number - 1 for the oldest
+   * @returns {Paragraph} - docx Paragraph
+   */
+  buildWordCommentParagraph(comment, number) {
+    const { Paragraph, TextRun } = window.docx;
+    const heading = this.getCommentHeading(comment, number);
     const lines = String(comment.comment || '')
       .split(/\r?\n/)
       .map((line) => new TextRun({ text: line, break: 1, size: 18 }));
@@ -2902,7 +3032,10 @@ class ImageViewer {
       ),
       line(`Project: ${this.getProjectDisplayName()}`, 32, { after: 400 }),
       line(`Generated: ${new Date().toLocaleDateString()}`),
-      line(`Total Images: ${this.filteredImages.length}`, 24, { after: 800 }),
+      line(`Total Topics: ${this.filteredTopics.length}`),
+      line(`Total Images: ${this.getReportImageCount(layout)}`, 24, {
+        after: 800,
+      }),
       ...statistics,
       line('Generated by BCFSleuth', 20, { before: 1200 }, { italics: true }),
     ];
@@ -2911,10 +3044,10 @@ class ImageViewer {
   /**
    * Statistics printed on a layout's cover; the grid cover has none
    * @param {string} layout - 'grid', 'detailed' or 'summary'
-   * @returns {Object|null} - Statistics from calculateImageStatistics()
+   * @returns {Object|null} - Statistics from calculateReportStatistics()
    */
   getCoverStatistics(layout) {
-    return layout === 'grid' ? null : this.calculateImageStatistics();
+    return layout === 'grid' ? null : this.calculateReportStatistics();
   }
 
   /**
@@ -2949,21 +3082,21 @@ class ImageViewer {
             <div class="pdf-layout-option" data-layout="grid">
               <div class="pdf-option-icon" aria-hidden="true">📋</div>
               <h3>Image Grid</h3>
-              <p>4 images per page, captioned with title, status, priority, assignee and due date.</p>
+              <p>4 topics per page, captioned with title, status, priority, assignee and due date.</p>
               <div class="pdf-option-details">Best for: Quick visual reference</div>
             </div>
             
             <div class="pdf-layout-option" data-layout="detailed">
               <div class="pdf-option-icon" aria-hidden="true">📖</div>
               <h3>Detailed Report</h3>
-              <p>1 image per page with all topic details and comments.</p>
+              <p>1 topic per page: main image, all details and comments, then any other images.</p>
               <div class="pdf-option-details">Best for: Professional documentation</div>
             </div>
             
             <div class="pdf-layout-option" data-layout="summary">
               <div class="pdf-option-icon" aria-hidden="true">📊</div>
               <h3>Executive Summary</h3>
-              <p>Cover page with statistics, then 2 images per page with key fields.</p>
+              <p>Cover page with statistics, then 2 topics per page with key fields.</p>
               <div class="pdf-option-details">Best for: Management reporting</div>
             </div>
             <div class="pdf-layout-option" data-layout="all">
@@ -2975,7 +3108,7 @@ class ImageViewer {
           </div>
 
           <div class="pdf-dialog-footer">
-            <div class="pdf-image-count">${this.filteredImages.length} images will be included</div>
+            <div class="pdf-image-count">${this.getReportCountText()}. Grid and Summary show each topic's first image; Detailed shows them all.</div>
             <button class="btn btn-secondary" data-dialog-cancel>Cancel</button>
           </div>
         </div>
@@ -3015,7 +3148,7 @@ class ImageViewer {
   async generateGridPDFReport(run) {
     const jsPDF = window.jspdf.jsPDF;
     const pdf = new jsPDF('portrait', 'mm', 'a4');
-    const images = this.filteredImages;
+    const images = this.getReportEntries();
     const imagesPerPage = 4; // 2 x 2 grid
 
     this.addPDFCoverPage(pdf, COVER_TITLES.grid);
@@ -3092,7 +3225,7 @@ class ImageViewer {
    */
   async drawPDFImageCard(pdf, image, box, style) {
     const title = this.measurePDFText(
-      pdf, image.title || 'Untitled', box.width, style.titleSize, 'bold'
+      pdf, this.getCardHeading(image), box.width, style.titleSize, 'bold'
     );
     const caption = this.measurePDFText(
       pdf, style.caption, box.width, style.captionSize, 'normal'
@@ -3174,11 +3307,11 @@ class ImageViewer {
    * @param {Object} [stats] - Statistics to print on the cover page
    * @returns {Object} - Initialized jsPDF object
    */
-  initializePDFDocument(reportType, stats = null) {
+  initializePDFDocument(reportType, stats = null, imageCount) {
     const jsPDF = window.jspdf.jsPDF;
     const pdf = new jsPDF('portrait', 'mm', 'a4');
 
-    this.addPDFCoverPage(pdf, reportType, stats);
+    this.addPDFCoverPage(pdf, reportType, stats, imageCount);
 
     return pdf;
   }
@@ -3187,37 +3320,35 @@ class ImageViewer {
    * Add the cover page for the images currently shown
    * @param {Object} pdf - jsPDF document object
    * @param {string} reportType - Type of report for the title
-   * @param {Object} [stats] - Statistics to print below the image count
+   * @param {Object} [stats] - Statistics to print below the counts
    */
-  addPDFCoverPage(pdf, reportType, stats = null) {
+  addPDFCoverPage(
+    pdf,
+    reportType,
+    stats = null,
+    imageCount = this.getReportImageCount('grid')
+  ) {
     PDFUtils.addStandardizedCoverPage(
       pdf,
       reportType,
-      this.filteredImages.length,
+      imageCount,
       this.getProjectDisplayName(),
-      stats
+      stats,
+      this.filteredTopics.length
     );
   }
 
   /**
-   * Add detailed pages to PDF with progress tracking
+   * Add each topic's pages to the PDF with progress tracking
    * @param {Object} pdf - jsPDF document object
-   * @param {Array} imagesToUse - Array of images to process
+   * @param {Array} topics - Topics in report order
    */
-  async addDetailedPagesWithProgress(pdf, imagesToUse, run) {
-    for (let i = 0; i < imagesToUse.length; i++) {
+  async addDetailedPagesWithProgress(pdf, topics, run) {
+    for (const [i, topic] of topics.entries()) {
       await this.checkpoint(run);
       pdf.addPage();
-
-      // Update progress
-      this.updateDownloadProgress(
-        i + 1,
-        imagesToUse.length,
-        'Adding detailed pages...'
-      );
-
-      const image = imagesToUse[i];
-      await this.addDetailedImagePage(pdf, image, i + 1);
+      this.updateDownloadProgress(i + 1, topics.length, 'Adding detailed pages...');
+      await this.addDetailedTopicPage(pdf, topic);
     }
   }
 
@@ -3237,7 +3368,7 @@ class ImageViewer {
       pdf.setFontSize(14);
       pdf.setFont('helvetica', 'bold');
       pdf.text(
-        i + 1 < total ? `Images ${i + 1}-${i + 2}` : `Image ${i + 1}`,
+        i + 1 < total ? `Entries ${i + 1}-${i + 2}` : `Entry ${i + 1}`,
         15,
         15
       );
@@ -3280,7 +3411,11 @@ class ImageViewer {
    */
   getSummaryFieldLine(image) {
     return this.getReportFields(image)
-      .filter(({ label }) => SUMMARY_FIELD_LABELS.includes(label))
+      .filter(
+        ({ label }) =>
+          SUMMARY_FIELD_LABELS.includes(label) ||
+          (label === 'Project:' && this.hasMultipleProjects)
+      )
       .flatMap(({ label, value, color }, index) => [
         { text: `${index ? '  |  ' : ''}${label} ` },
         { text: value, color },
@@ -3290,19 +3425,21 @@ class ImageViewer {
   /**
    * Add header section to detailed PDF page
    * @param {Object} pdf - jsPDF document object
-   * @param {Object} image - Image data object
-   * @param {number} pageNumber - Current page number
+   * @param {Object} topic - Entry from buildTopicEntries
    * @param {number} margin - Page margin
    * @param {number} maxLineWidth - Maximum line width for text
    * @returns {number} - Current Y position after header
    */
-  addDetailedPageHeader(pdf, image, pageNumber, margin, maxLineWidth) {
+  addDetailedPageHeader(pdf, topic, margin, maxLineWidth) {
     // Page header with text wrapping for long titles
     pdf.setFontSize(16);
     pdf.setFont('helvetica', 'bold');
 
-    const titleText = `Image ${pageNumber}: ${image.title}`;
-    const wrappedTitle = PDFUtils.wrapTextForPDF(pdf, titleText, maxLineWidth);
+    const wrappedTitle = PDFUtils.wrapTextForPDF(
+      pdf,
+      this.getCardHeading(topic),
+      maxLineWidth
+    );
     let currentY = margin;
 
     wrappedTitle.forEach((line, index) => {
@@ -3320,11 +3457,11 @@ class ImageViewer {
    * @param {number} startY - Starting Y position
    * @param {number} margin - Page margin
    * @param {number} maxLineWidth - Maximum line width for text
-   * @param {number} pageNumber - Image number, for the continuation header
+   * @param {string} label - Topic named on a continuation page
    * @returns {number} - Y position below the last item
    */
-  addDetailedPageMetadata(pdf, image, startY, margin, maxLineWidth, pageNumber) {
-    let currentY = this.fitPDFLine(pdf, startY, margin, pageNumber);
+  addDetailedPageMetadata(pdf, image, startY, margin, maxLineWidth, label) {
+    let currentY = this.fitPDFLine(pdf, startY, margin, label);
 
     // Metadata section header
     pdf.setFontSize(12);
@@ -3342,7 +3479,7 @@ class ImageViewer {
         currentY,
         margin,
         maxLineWidth,
-        pageNumber
+        label
       );
     });
 
@@ -3350,60 +3487,74 @@ class ImageViewer {
   }
 
   /**
-   * Comments of one topic, oldest first: author and date, then the text
+   * Comments of one topic, oldest first: heading, then the text
    * @param {Object} pdf - jsPDF document object
    * @param {Object} image - Image data
    * @param {number} startY - Starting Y position
    * @param {number} margin - Page margin
    * @param {number} maxLineWidth - Maximum line width for text
-   * @param {number} pageNumber - Image number, for the continuation header
+   * @param {string} label - Topic named on a continuation page
+   * @returns {number} - Y position below the last comment
    */
-  addDetailedPageComments(pdf, image, startY, margin, maxLineWidth, pageNumber) {
-    if (!image.comments.length) return;
+  addDetailedPageComments(pdf, image, startY, margin, maxLineWidth, label) {
+    if (!image.comments.length) return startY;
 
-    let y = this.fitPDFLine(pdf, startY + 4, margin, pageNumber);
+    let y = this.fitPDFLine(pdf, startY + 4, margin, label);
     pdf.setFont('helvetica', 'bold');
     pdf.text('Comments', margin, y);
     y += 6;
 
-    DateUtils.sortCommentsByDate([...image.comments]).forEach((comment) => {
-      y = this.addPDFComment(pdf, comment, y, margin, maxLineWidth, pageNumber);
+    DateUtils.sortCommentsByDate([...image.comments]).forEach((comment, i) => {
+      const heading = this.getCommentHeading(comment, i + 1);
+      y = this.addPDFComment(
+        pdf, { ...comment, heading }, y, margin, maxLineWidth, label
+      );
     });
+
+    return y;
   }
 
   /**
    * Add one comment, continuing on a new page if needed
    * @returns {number} - Y position for the next comment
    */
-  addPDFComment(pdf, comment, startY, margin, maxLineWidth, pageNumber) {
+  addPDFComment(pdf, comment, startY, margin, maxLineWidth, label) {
     const indent = 5;
     const lineHeight = 5;
-    const heading = `${comment.author || 'Unknown'} (${this.formatDisplayDate(
-      comment.date
-    )})`;
     const write = (text, weight, y) => {
       pdf.setFont('helvetica', weight);
       return PDFUtils.wrapTextForPDF(pdf, text, maxLineWidth - indent, {
         preserveLineBreaks: true,
       }).reduce((lineY, line) => {
-        const fittedY = this.fitPDFLine(pdf, lineY, margin, pageNumber);
+        const fittedY = this.fitPDFLine(pdf, lineY, margin, label);
         pdf.setFont('helvetica', weight); // a new page resets the weight
         pdf.text(line, margin + indent, fittedY);
         return fittedY + lineHeight;
       }, y);
     };
-    const textY = write(heading, 'bold', startY);
+    const textY = write(comment.heading, 'bold', startY);
 
     return write(String(comment.comment || ''), 'normal', textY) + 2;
   }
 
   /**
-   * List the label and value pairs shown on a detailed PDF page
-   * @param {Object} image - Image data object
-   * @returns {Array<{label: string, value: string}>} - Items in print order
+   * Fields of the Detailed layout, PDF and Word, in print order; ones the
+   * file has no value for are left out
+   * @param {Object} topic - Entry from buildTopicEntries
+   * @returns {Array<{label: string, value: string, color?: string}>} - Items in
+   *   print order
    */
-  getDetailedMetadataItems(image) {
-    return this.getReportFields(image);
+  getDetailedMetadataItems(topic) {
+    const items = new Map(
+      this.getReportFields(topic).map((item) => [item.key, item])
+    );
+    Object.entries(DETAIL_ONLY_LABELS).forEach(([key, label]) => {
+      items.set(key, { key, label, value: topic.details[key] });
+    });
+
+    return DETAIL_FIELD_ORDER.map((key) => items.get(key)).filter(
+      (item) => item?.value
+    );
   }
 
   /**
@@ -3413,8 +3564,9 @@ class ImageViewer {
    * @returns {string} - Hex color
    */
   getStatusColor(status) {
-    const images = this.allImages?.length ? this.allImages : this.filteredImages;
-    const statuses = new Set(images.map((image) => image.status || 'Unknown'));
+    const statuses = new Set(
+      this.allTopics.map((topic) => topic.status || 'Unknown')
+    );
 
     return ColorManager.getStatusColors([...statuses])[status];
   }
@@ -3431,8 +3583,7 @@ class ImageViewer {
   }
 
   /**
-   * Fields printed for one image in the Detailed layout. PDF and Word both use
-   * this list, so the order and wording match.
+   * The card fields with their report colors, used by every layout
    * @param {Object} image - Image data
    * @returns {Array<{label: string, value: string, color?: string}>} - Labels
    *   end with a colon; status, priority and a past due date carry a color
@@ -3526,11 +3677,11 @@ class ImageViewer {
    * @param {number} currentY - Current Y position
    * @param {number} margin - Page margin
    * @param {number} maxLineWidth - Maximum line width
-   * @param {number} pageNumber - Image number, for the continuation header
+   * @param {string} label - Topic named on a continuation page
    * @returns {number} - Y position for the next item
    */
-  addMetadataItem(pdf, item, currentY, margin, maxLineWidth, pageNumber) {
-    const lineHeight = 6;
+  addMetadataItem(pdf, item, currentY, margin, maxLineWidth, label) {
+    const lineHeight = 5; // tight, so a topic's fields fit under its image
     // The description starts under its label; other values sit beside theirs
     const isDescription = item.label === 'Description:';
     pdf.setFont('helvetica', 'bold');
@@ -3545,14 +3696,14 @@ class ImageViewer {
       preserveLineBreaks: true,
     });
 
-    let y = this.fitPDFLine(pdf, currentY, margin, pageNumber);
+    let y = this.fitPDFLine(pdf, currentY, margin, label);
     pdf.setFont('helvetica', 'bold');
     pdf.text(item.label, margin, y);
     pdf.setFont('helvetica', 'normal');
 
     lines.forEach((line, index) => {
       if (isDescription || index > 0) {
-        y = this.fitPDFLine(pdf, y + lineHeight, margin, pageNumber);
+        y = this.fitPDFLine(pdf, y + lineHeight, margin, label);
       }
       if (item.color) {
         PDFUtils.drawSegmentLine(
@@ -3563,7 +3714,7 @@ class ImageViewer {
       }
     });
 
-    return y + lineHeight + 1;
+    return y + lineHeight + 0.5;
   }
 
   /**
@@ -3571,10 +3722,10 @@ class ImageViewer {
    * @param {Object} pdf - jsPDF document object
    * @param {number} y - Wanted Y position
    * @param {number} margin - Page margin
-   * @param {number} pageNumber - Image number, for the continuation header
+   * @param {string} label - Topic named on a continuation page
    * @returns {number} - Y position to draw at
    */
-  fitPDFLine(pdf, y, margin, pageNumber) {
+  fitPDFLine(pdf, y, margin, label) {
     if (y <= pdf.internal.pageSize.getHeight() - margin) {
       return y;
     }
@@ -3582,7 +3733,7 @@ class ImageViewer {
     pdf.addPage();
     pdf.setFontSize(12);
     pdf.setFont('helvetica', 'bold');
-    pdf.text(`Image ${pageNumber} Details (continued)`, margin, margin + 10);
+    pdf.text(`${label} (continued)`, margin, margin + 10);
     pdf.setFontSize(10);
     pdf.setFont('helvetica', 'normal');
 
@@ -3590,22 +3741,20 @@ class ImageViewer {
   }
 
   /**
-   * Generate detailed layout PDF (1 image per page) - Simplified Version
+   * Generate detailed layout PDF (each topic starts its own page)
    * @returns {jsPDF} - PDF document
    */
   async generateDetailedPDFReport(run) {
 
-    // Use filtered images directly
-    const imagesToUse = this.filteredImages;
-
     // Initialize PDF document with cover page
     const pdf = this.initializePDFDocument(
       COVER_TITLES.detailed,
-      this.getCoverStatistics('detailed')
+      this.getCoverStatistics('detailed'),
+      this.getReportImageCount('detailed')
     );
 
     // Add detailed pages with progress tracking
-    await this.addDetailedPagesWithProgress(pdf, imagesToUse, run);
+    await this.addDetailedPagesWithProgress(pdf, this.filteredTopics, run);
 
     return pdf;
   }
@@ -3616,8 +3765,7 @@ class ImageViewer {
    */
   async generateSummaryPDFReport(run) {
 
-    // Use filtered images directly
-    const imagesToUse = this.filteredImages;
+    const entries = this.getReportEntries();
 
     // Initialize PDF document with cover page
     const pdf = this.initializePDFDocument(
@@ -3626,57 +3774,76 @@ class ImageViewer {
     );
 
     // Add summary pages with progress tracking
-    await this.addSummaryPagesWithProgress(pdf, imagesToUse, run);
+    await this.addSummaryPagesWithProgress(pdf, entries, run);
 
     return pdf;
   }
 
   /**
-   * Add detailed image page with full metadata and proper text wrapping
-   * @param {jsPDF} pdf - PDF document
-   * @param {Object} image - Image data
-   * @param {number} pageNumber - Page number
+   * One topic: title, card image, details, comments, then any other images
+   * @param {jsPDF} pdf - PDF document, on a new page
+   * @param {Object} topic - Entry from buildTopicEntries
    */
-  async addDetailedImagePage(pdf, image, pageNumber) {
+  async addDetailedTopicPage(pdf, topic) {
     const margin = 20;
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    const maxLineWidth = pageWidth - 2 * margin;
+    const maxLineWidth = pdf.internal.pageSize.getWidth() - 2 * margin;
+    // Heads any continuation page
+    const label = topic.topicNumber ? `Topic #${topic.topicNumber}` : 'Topic';
 
-    // Add page header
-    let currentY = this.addDetailedPageHeader(
-      pdf,
-      image,
-      pageNumber,
-      margin,
-      maxLineWidth
-    );
-
-    // The title and details are printed around the image, so it needs no caption
+    const headerEnd = this.addDetailedPageHeader(pdf, topic, margin, maxLineWidth);
+    // The title and details are printed around the images, so no captions
     const imageHeight = await this.drawPDFImage(
-      pdf,
-      image,
-      margin,
-      currentY,
-      maxLineWidth,
-      Math.min(90, pageHeight / 2),
+      pdf, this.getTopicEntries(topic)[0], margin, headerEnd, maxLineWidth, 90,
       { alignTop: true }
     );
 
-    currentY += imageHeight + 12;
-
-    // Add metadata section, then the comments below it
     const detailsEnd = this.addDetailedPageMetadata(
-      pdf,
-      image,
-      currentY,
-      margin,
-      maxLineWidth,
-      pageNumber
+      pdf, topic, headerEnd + imageHeight + 12, margin, maxLineWidth, label
     );
-    this.addDetailedPageComments(
-      pdf, image, detailsEnd, margin, maxLineWidth, pageNumber
+    const commentsEnd = this.addDetailedPageComments(
+      pdf, topic, detailsEnd, margin, maxLineWidth, label
     );
+    await this.addAdditionalPDFImages(
+      pdf, topic.images.slice(1), commentsEnd, margin, maxLineWidth, label
+    );
+  }
+
+  /** The images after the first, in rows of two */
+  async addAdditionalPDFImages(pdf, images, startY, margin, maxLineWidth, label) {
+    if (!images.length) return;
+
+    const gap = 6;
+    const width = (maxLineWidth - gap) / 2;
+    const height = 65;
+    // Keeps the heading with the first row
+    let y = this.fitPDFBlock(pdf, startY + 6, height + 8, margin, label);
+    pdf.setFontSize(12);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text('Additional Images', margin, y);
+    y += 5;
+
+    for (let i = 0; i < images.length; i += 2) {
+      y = this.fitPDFBlock(pdf, y, height, margin, label);
+      const used = [];
+      for (const [j, image] of images.slice(i, i + 2).entries()) {
+        used.push(
+          await this.drawPDFImage(
+            pdf, image, margin + j * (width + gap), y, width, height,
+            { alignTop: true }
+          )
+        );
+      }
+      y += Math.max(...used) + gap;
+    }
+  }
+
+  /** Y position for a block, on a continuation page if it would not fit */
+  fitPDFBlock(pdf, y, height, margin, label) {
+    const bottom = pdf.internal.pageSize.getHeight() - margin;
+
+    return y + height <= bottom
+      ? y
+      : this.fitPDFLine(pdf, bottom + 1, margin, label);
   }
 
   /**
@@ -3795,35 +3962,28 @@ class ImageViewer {
   }
 
   /**
-   * Calculate statistics for summary report
+   * Cover statistics, counted by topic
    * @returns {Object} - Statistics object
    */
-  calculateImageStatistics() {
+  calculateReportStatistics() {
+    const topics = this.filteredTopics;
     const stats = {
-      projects: [...new Set(this.filteredImages.map((img) => img.projectName))],
+      projects: [...new Set(topics.map((topic) => topic.projectName))],
       statusCount: {},
       priorityCount: {},
       assigneeCount: {},
-      overdueCount: this.filteredImages.filter((img) => img.isOverdue).length,
+      overdueCount: topics.filter((topic) => topic.isOverdue).length,
       authorCount: {},
     };
+    const add = (counts, name) => {
+      counts[name] = (counts[name] || 0) + 1;
+    };
 
-    this.filteredImages.forEach((image) => {
-      // Count statuses
-      const status = image.status || 'Unknown';
-      stats.statusCount[status] = (stats.statusCount[status] || 0) + 1;
-
-      // Count priorities
-      const priority = image.priority || PriorityUtils.NOT_SET;
-      stats.priorityCount[priority] = (stats.priorityCount[priority] || 0) + 1;
-
-      // Count assignees
-      const assignee = image.assignedTo || PriorityUtils.NOT_SET;
-      stats.assigneeCount[assignee] = (stats.assigneeCount[assignee] || 0) + 1;
-
-      // Count authors
-      const author = image.author || 'Unknown';
-      stats.authorCount[author] = (stats.authorCount[author] || 0) + 1;
+    topics.forEach((topic) => {
+      add(stats.statusCount, topic.status || 'Unknown');
+      add(stats.priorityCount, topic.priority || PriorityUtils.NOT_SET);
+      add(stats.assigneeCount, topic.assignedTo || PriorityUtils.NOT_SET);
+      add(stats.authorCount, topic.author || 'Unknown');
     });
 
     return stats;

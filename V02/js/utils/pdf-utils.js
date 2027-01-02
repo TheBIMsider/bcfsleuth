@@ -22,13 +22,15 @@ class PDFUtils {
    * @param {number} imageCount - Total number of images in report
    * @param {string} projectName - Project name for the report
    * @param {Object} stats - Optional statistics object for additional details
+   * @param {number} [topicCount] - Total number of topics, printed when given
    */
   static addStandardizedCoverPage(
     pdf,
     reportType,
     imageCount,
     projectName,
-    stats = null
+    stats = null,
+    topicCount = null
   ) {
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
@@ -48,8 +50,13 @@ class PDFUtils {
     const today = new Date().toLocaleDateString();
     pdf.text(`Generated: ${today}`, pageWidth / 2, 105, { align: 'center' });
 
-    // Image count - consistent across all reports
-    pdf.text(`Total Images: ${imageCount}`, pageWidth / 2, 125, {
+    // Counts - consistent across all reports
+    if (topicCount !== null) {
+      pdf.text(`Total Topics: ${topicCount}`, pageWidth / 2, 120, {
+        align: 'center',
+      });
+    }
+    pdf.text(`Total Images: ${imageCount}`, pageWidth / 2, 128, {
       align: 'center',
     });
 
