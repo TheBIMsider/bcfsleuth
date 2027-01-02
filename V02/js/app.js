@@ -69,7 +69,7 @@ class BCFSleuthApp {
     this.parsedData = [];
     this.selectedFields = new Set();
     this.advancedPreview = null;
-    this.imageViewer = null; // Add Image Viewer reference
+    this.imageViewer = null; // Add BCF Viewer reference
     this.analyticsDashboard = null; // Add Analytics Dashboard reference
     this.init();
   }
@@ -81,7 +81,7 @@ class BCFSleuthApp {
     this.advancedPreview = new AdvancedPreview(this);
     this.simplePreview = new SimplePreview(this);
     this.configManager = new ConfigurationManager(this);
-    this.imageViewer = new ImageViewer(this); // Initialize Image Viewer
+    this.imageViewer = new ImageViewer(this); // Initialize BCF Viewer
     this.analyticsDashboard = new AnalyticsDashboard(this); // Initialize Analytics Dashboard
     window.bcfApp = this; // Make globally accessible for onclick handlers
 
@@ -1499,7 +1499,7 @@ class BCFSleuthApp {
   }
 
   /**
-   * Passes the parsed data to the preview, image viewer and analytics
+   * Passes the parsed data to the preview, BCF Viewer and analytics
    * @returns {Promise<void>}
    */
   async updateResultViews() {
@@ -1509,7 +1509,7 @@ class BCFSleuthApp {
       this.advancedPreview.updateData(this.parsedData);
     }
 
-    // Images are not extracted until the Image Viewer tab is opened
+    // Images are not extracted until the BCF Viewer tab is opened
     if (this.imageViewer) {
       this.imageViewer.initialize();
       this.imageViewer.parsedData = this.parsedData;
@@ -1816,7 +1816,7 @@ class BCFSleuthApp {
   }
 
   /**
-   * Enhanced tab switching with Image Viewer support
+   * Enhanced tab switching with BCF Viewer support
    * This method handles the logic for switching between tabs
    */
   switchToTab(tabName) {
@@ -1842,9 +1842,9 @@ class BCFSleuthApp {
       this.advancedPreview.buildAdvancedTableHeaders();
       this.advancedPreview.renderAdvancedTable();
     } else if (tabName === 'image-viewer') {
-      // Initialize image viewer when tab is first opened (async for lazy loading)
+      // Initialize BCF Viewer when tab is first opened (async for lazy loading)
       this.initializeImageViewer().catch((error) => {
-        console.error('Error initializing Image Viewer:', error);
+        console.error('Error initializing BCF Viewer:', error);
       });
     } else if (tabName === 'analytics') {
       // Initialize analytics dashboard when tab is opened
@@ -1857,7 +1857,7 @@ class BCFSleuthApp {
   }
 
   /**
-   * Initialize the Image Viewer tab
+   * Initialize the BCF Viewer tab
    * This will be enhanced in the next step to show actual BCF images
    */
   async initializeImageViewer() {

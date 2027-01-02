@@ -240,7 +240,7 @@ Before submitting a pull request, test:
 
 - [ ] Upload and process BCF 2.0, 2.1, and 3.0 files
 - [ ] All export formats (CSV, Excel, PDF, Word)
-- [ ] Image viewer functionality
+- [ ] BCF Viewer functionality
 - [ ] Analytics charts display correctly
 - [ ] Mobile responsiveness
 - [ ] Keyboard navigation

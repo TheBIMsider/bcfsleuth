@@ -133,7 +133,7 @@ class DateUtils {
 
   /**
    * Whether a due date matches a "Due Date" filter choice, shared by the
-   * Advanced Preview and Image Viewer filters.
+   * Advanced Preview and BCF Viewer filters.
    * @param {string} due - Due date as YYYY-MM-DD, or '' if the topic has none
    * @param {string} choice - 'overdue', 'this-week', 'next-week',
    *   'no-due-date', a calendar period (see matchesCalendarPeriod), or
@@ -157,7 +157,7 @@ class DateUtils {
 
   /**
    * Whether a creation date matches a "Created" filter choice, shared by the
-   * Image Viewer and Analytics filters.
+   * BCF Viewer and Analytics filters.
    * @param {string} [dateString] - Creation date from BCF XML
    * @param {string} choice - '' (all), 'today', 'this-week', 'this-month',
    *   'last-30-days', 'last-90-days', 'this-year', a calendar period (see

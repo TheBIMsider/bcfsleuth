@@ -279,7 +279,7 @@ function initializeBCFCarousel() {
       src: 'BCFSleuth_V02_Phase1_Image_Viewer.png',
       title: 'Image Management',
       description:
-        'Professional image viewer with bulk download, PDF reports, and lightbox functionality',
+        'BCF Viewer with bulk download, PDF reports, and lightbox functionality',
     },
     {
       src: 'BCFSleuth_V02_Phase2_Analytics.png',

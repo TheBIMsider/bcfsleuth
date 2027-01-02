@@ -1,4 +1,4 @@
-// BCFSleuth Image Viewer - Version 2.3.0
+// BCFSleuth BCF Viewer - Version 2.3.0
 // Layouts built, in this order, by the "All 3 Reports" choice
 const REPORT_LAYOUTS = ['grid', 'detailed', 'summary'];
 // Cover page titles ("BCF ..."), shared by PDF and Word
@@ -91,7 +91,7 @@ class ImageViewer {
   }
 
   /**
-   * Initialize the Image Viewer with event listeners
+   * Initialize the BCF Viewer with event listeners
    */
   initialize() {
     if (this.isInitialized) return;
@@ -263,7 +263,7 @@ class ImageViewer {
   }
 
   /**
-   * Update Image Viewer with parsed BCF data
+   * Update BCF Viewer with parsed BCF data
    * Now includes lazy image extraction
    */
   async updateData(parsedData) {
@@ -282,7 +282,7 @@ class ImageViewer {
       this.applyFilters();
 
       this.app.debugLog(
-        `📊 Image Viewer updated: ${this.allImages.length} total images found`
+        `📊 BCF Viewer updated: ${this.allImages.length} total images found`
       );
     } catch (error) {
       console.error('Error during image extraction:', error);
@@ -1033,7 +1033,7 @@ class ImageViewer {
                 <span class="lightbox-field" id="lightbox-date">Created</span>
               </div>
             </div>
-            <button class="lightbox-close" data-action="close" aria-label="Close image viewer" title="Close (Esc)">
+            <button class="lightbox-close" data-action="close" aria-label="Close viewer" title="Close (Esc)">
               ✕
             </button>
           </div>

@@ -190,8 +190,8 @@ class TopicMarkdown {
   }
 
   /**
-   * The part shared with the Image Viewer report, so both word fields alike
-   * @param {Object} data - Topic values named as on an Image Viewer image
+   * The part shared with the BCF Viewer report, so both word fields alike
+   * @param {Object} data - Topic values named as on an BCF Viewer image
    * @param {{withStatus?: boolean}} [options] - Add each comment's status
    * @returns {Object} The topic, with no image names
    */
