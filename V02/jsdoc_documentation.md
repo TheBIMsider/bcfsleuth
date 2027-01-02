@@ -139,12 +139,13 @@ const PDFUtils = {
      * Adds a standardized cover page to PDF document
      * @param {Object} pdf - jsPDF document instance
      * @param {string} reportType - Type of report (Grid, Detailed, Summary)
-     * @param {number} imageCount - Total number of images in report
+     * @param {number} imageCount - Images the report prints
      * @param {string} projectName - Name of the project
      * @param {Object} stats - Project statistics object
+     * @param {number} [topicCount] - Topics in the report
      * @returns {Object} Modified PDF document with cover page
      */
-    addStandardizedCoverPage(pdf, reportType, imageCount, projectName, stats) {
+    addStandardizedCoverPage(pdf, reportType, imageCount, projectName, stats, topicCount) {
         // Implementation...
     },
 
@@ -508,12 +509,12 @@ function initializePDFDocument(reportType, projectStats) {
 /**
  * Adds detailed pages to PDF with progress tracking
  * @param {Object} pdf - jsPDF document instance
- * @param {Array} imagesToExport - Array of images for detailed pages
- * @param {Function} progressCallback - Progress update callback
+ * @param {Array} topics - Topics in report order
+ * @param {Object} run - Cancellable download run
  * @returns {Promise<Object>} Updated PDF document
  * @private
  */
-async function addDetailedPagesWithProgress(pdf, imagesToExport, progressCallback) {
+async function addDetailedPagesWithProgress(pdf, topics, run) {
     // Implementation...
 }
 
@@ -545,11 +546,11 @@ function addSummaryImagesToPage(pdf, pageImages, imagesPerPage) {
 /**
  * Adds header section to detailed PDF page
  * @param {Object} pdf - jsPDF document instance
- * @param {Object} image - Image object with metadata
+ * @param {Object} topic - Topic entry
  * @returns {number} Y position after header addition
  * @private
  */
-function addDetailedPageHeader(pdf, image) {
+function addDetailedPageHeader(pdf, topic, margin, maxLineWidth) {
     // Implementation...
 }
 
@@ -908,7 +909,7 @@ loadPDFImageDimensions(imageType, imageData, maxWidth, maxHeight) {
 }
 ```
 
-The other new helpers (`buildWordCover`, `buildWordGridTable`, `createWordImagePairCells`, `buildDetailedImageSection`, `buildDetailedMetadataParagraphs`, `buildSummaryWordPageHeader`, `getReportFields`, `getImageFilenames`, `generateWordDocumentForLayout`, `addPDFImagePlaceholder`, `drawPDFImageCard`, `calculateLightboxSize`, `applyLightboxCanvasSize`, `buildLightboxChartConfig`) have JSDoc in the source.
+The other new helpers (`buildWordCover`, `buildWordGridTable`, `createWordImagePairCells`, `buildDetailedTopicSection`, `buildDetailedMetadataParagraphs`, `buildSummaryWordPageHeader`, `getReportFields`, `getImageFilenames`, `generateWordDocumentForLayout`, `addPDFImagePlaceholder`, `drawPDFImageCard`, `calculateLightboxSize`, `applyLightboxCanvasSize`, `buildLightboxChartConfig`) have JSDoc in the source.
 
 ## js/analytics-data.js
 

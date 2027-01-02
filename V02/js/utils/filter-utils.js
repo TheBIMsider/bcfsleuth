@@ -1,6 +1,6 @@
 /**
  * BCFSleuth Filter Utilities
- * The dropdown filters shared by the Image Viewer and Analytics tabs: which
+ * The dropdown filters shared by the BCF Viewer and Analytics tabs: which
  * values are listed, in what order, and how a topic matches them.
  *
  * Usage:

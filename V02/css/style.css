@@ -3159,6 +3159,35 @@ a:focus-visible,
   overflow-wrap: anywhere; /* assignee names can be long email addresses */
 }
 
+/* Number and title, then project, then status and priority, each on a line */
+.card-project,
+.card-badges {
+  flex-basis: 100%;
+}
+
+.card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+/* Sort field with its direction button */
+.sort-row {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.sort-row .control-input {
+  flex: 1;
+}
+
+.sort-row .btn {
+  min-width: 36px;
+  min-height: 36px;
+  justify-content: center;
+}
+
 /* Image Card Image Section */
 .card-image-section {
   position: relative;
@@ -3200,6 +3229,11 @@ a:focus-visible,
   font-size: 0.875rem;
   text-align: center;
   padding: var(--space-md);
+}
+
+/* A topic with no image: the placeholder is not clickable */
+.image-card-empty .card-image {
+  object-fit: contain;
 }
 
 .image-count-badge {
@@ -3662,6 +3696,20 @@ a:focus-visible,
   font-weight: 500;
 }
 
+.lightbox-topic-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+}
+
+.lightbox-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 /* Mobile Responsive Lightbox */
 @media (max-width: 768px) {
   .lightbox-content {
@@ -3752,6 +3800,18 @@ a:focus-visible,
     width: 30px;
     height: 30px;
     font-size: 0.7rem;
+  }
+
+  /* Counter on its own line, with the topic buttons at either end below it */
+  .lightbox-topic-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .lightbox-topic-nav .lightbox-counter {
+    order: -1;
+    width: 100%;
+    text-align: center;
   }
 }
 

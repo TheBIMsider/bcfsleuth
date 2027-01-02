@@ -131,7 +131,7 @@
               aria-controls="image-viewer-tab"
               tabindex="-1"
             >
-              Image Viewer
+              BCF Viewer
             </button>
             <button
               class="tab-button"
@@ -494,7 +494,7 @@
           </div>
         </div>
 
-        <!-- Image Viewer Tab -->
+        <!-- BCF Viewer Tab -->
         <div
             class="tab-content"
             id="image-viewer-tab"
@@ -503,9 +503,9 @@
           >
           <div class="image-viewer-content">
             <div class="simple-preview image-gallery-panel">
-              <h3>BCF Image Gallery</h3>
+              <h3>BCF Viewer</h3>
 
-              <!-- Image Viewer Controls -->
+              <!-- BCF Viewer Controls -->
               <div class="image-viewer-controls">
                 <div class="control-group">
                   <label for="image-project-filter">Project:</label>
@@ -579,7 +579,16 @@
                   </select>
                 </div>
 
-                <div class="control-group image-search-group">
+                <div class="control-group">
+                  <label for="image-images-filter">Images:</label>
+                  <select id="image-images-filter" class="control-input">
+                    <option value="">All Topics</option>
+                    <option value="with">With Images</option>
+                    <option value="without">Without Images</option>
+                  </select>
+                </div>
+
+                <div class="control-group">
                   <label for="image-search">Search:</label>
                   <input
                     type="text"
@@ -591,7 +600,9 @@
 
                 <div class="control-group">
                   <label for="image-sort">Sort by:</label>
+                  <div class="sort-row">
                   <select id="image-sort" class="control-input">
+                    <option value="number">Number</option>
                     <option value="title">Title</option>
                     <option value="project">Project</option>
                     <option value="status">Status</option>
@@ -601,6 +612,14 @@
                     <option value="date" selected>Creation Date</option>
                     <option value="due">Due Date</option>
                   </select>
+                  <button
+                    type="button"
+                    id="image-sort-direction"
+                    class="btn btn-secondary btn-sm"
+                    title="Ascending (click for descending)"
+                    aria-label="Sort order: Ascending. Switch to descending"
+                  >↑</button>
+                  </div>
                 </div>
               </div>
 
@@ -610,8 +629,8 @@
                   <span class="summary-label">Images</span>
                 </div>
                 <div class="summary-item">
-                  <span class="summary-value" id="total-topics-with-images">0</span>
-                  <span class="summary-label">Topics with Images</span>
+                  <span class="summary-value" id="total-gallery-topics">0</span>
+                  <span class="summary-label">Topics</span>
                 </div>
                 <div class="summary-item">
                   <span class="summary-value" id="unique-projects-images">0</span>
@@ -670,15 +689,15 @@
             <div class="no-images-message" id="no-images-message">
               <div class="no-images-content">
                 <div class="no-images-icon" aria-hidden="true">🖼️</div>
-                <h4>No Images Available</h4>
+                <h4>No Topics Available</h4>
                 <p>
-                  Process some BCF files first to view their images and
-                  viewpoints here.
+                  Process some BCF files first to view their topics and
+                  images here.
                 </p>
                 <p>
                   <em
-                    >Images will appear as cards with topic information and
-                    image thumbnails.</em
+                    >Each topic will appear as a card with its information and
+                    first image.</em
                   >
                 </p>
               </div>
@@ -703,7 +722,7 @@
               <!-- Cards will be populated by JavaScript -->
             </div>
 
-            <!-- Image Viewer Pagination -->
+            <!-- BCF Viewer Pagination -->
             <div
               class="image-pagination-container"
               id="image-pagination"
@@ -712,7 +731,7 @@
               <div class="pagination-info" role="status">
                 Showing <span id="images-showing-start">0</span> to
                 <span id="images-showing-end">0</span> of
-                <span id="images-total-filtered">0</span> images
+                <span id="images-total-filtered">0</span> topics
               </div>
               <div class="pagination-controls">
                 <button
@@ -1450,11 +1469,12 @@
                   </p>
                 </div>
                 <div class="tab-explanation">
-                  <h5><span aria-hidden="true">🖼️</span> Image Viewer</h5>
+                  <h5><span aria-hidden="true">🖼️</span> BCF Viewer</h5>
                   <p>
-                    Browse all images and viewpoints from your BCF files in a
-                    visual gallery. Filter images, view them full-screen, and
-                    download individual images or create reports.
+                    One card per topic, with its first image or a placeholder.
+                    Filter, search and sort the topics, open one full-screen to
+                    see all its images, details and comments, and download
+                    images or create reports.
                   </p>
                 </div>
                 <div class="tab-explanation">
@@ -1564,13 +1584,13 @@
                 </div>
 
                 <div class="feature-group">
-                  <h5>Professional Image Reports</h5>
+                  <h5>BCF Viewer Reports</h5>
                   <p>
-                    Create PDF or Word image reports (Grid, Detailed,
-                    Executive Summary, or all three), or a text-only Markdown
-                    report grouped by topic. Reports use the images currently
-                    shown. You can also download images individually or as a
-                    ZIP file.
+                    Create PDF or Word reports (Grid, Detailed, Executive
+                    Summary, or all three), or a text-only Markdown report.
+                    Reports include every topic shown. Grid and Executive
+                    Summary use each topic's first image; Detailed has them all.
+                    You can also download images individually or as a ZIP file.
                   </p>
                 </div>
 
@@ -1633,11 +1653,11 @@
                 </div>
 
                 <div class="faq-item">
-                  <h5><span aria-hidden="true">❓</span> I don't see any images in the Image Viewer</h5>
+                  <h5><span aria-hidden="true">❓</span> I don't see any images in the BCF Viewer</h5>
                   <p>
-                    Not all BCF files contain images. Ensure your BCF file was
-                    exported with viewpoints/screenshots included from your BIM
-                    software.
+                    Not all BCF files contain images. Topics without one show a
+                    placeholder. Ensure your BCF file was exported with
+                    viewpoints/screenshots included from your BIM software.
                   </p>
                 </div>
 
@@ -1883,6 +1903,7 @@
     <script src="js/utils/priority-utils.js"></script>
     <script src="js/utils/filter-utils.js"></script>
     <script src="js/utils/word-utils.js"></script>
+    <script src="js/utils/placeholder-image.js"></script>
 
     <!-- Main application scripts (AFTER utilities) -->
     <script src="js/bcf-parser.js"></script>

@@ -163,7 +163,7 @@ To work with different files, click **Load Other Files** beside the results head
    - Choose **Export PNG** to save the chart, with its title, on a white background
    - Choose **Chart Info** to show details about the chart, and again to hide them
 
-   Filter above the charts by project, status, priority, assignee, author, created date or due date, or search topic titles, descriptions, authors and project names. The filters work like those on the Image Viewer tab, and apply to the counts, every chart, the chart images and the reports. The chart details, the PDF and Word report covers and the full-screen chart's PNG list the filters in use. Choose **Clear all** to reset them, or **Clear filters** if no topics match.
+   Filter above the charts by project, status, priority, assignee, author, created date or due date, or search topic titles, descriptions, authors and project names. The filters work like those on the BCF Viewer tab, and apply to the counts, every chart, the chart images and the reports. The chart details, the PDF and Word report covers and the full-screen chart's PNG list the filters in use. Choose **Clear all** to reset them, or **Clear filters** if no topics match.
 
    A topic with no priority is left blank in tables, cards and exports. Charts and summaries count it as **Not set**.
 
@@ -172,20 +172,20 @@ To work with different files, click **Load Other Files** beside the results head
    - **PDF Report** and **Word Report** ask for a layout (see Report Formats)
    - **Markdown Report** saves a table for each chart, without the charts
 
-#### Image Management (Image Viewer Tab)
-1. **Browse Images**: View all extracted images in a grid layout. Each card shows status, priority, assignee, due date and created date (BCF 2.0 has no due date)
-   - Filter by project, status, priority, assignee, author, created date or due date, or search
-   - Sort by title, project, status, priority, assignee, author, creation date or due date
-2. **Full-Screen Viewing**: Click any image to open in lightbox
-   - Use arrow keys or click arrows to navigate
+#### BCF Viewer Tab
+1. **Browse Topics**: One card per topic, with its first image and image count, or a "No image" placeholder. Each card shows the topic number and title, the project when more than one is loaded, status, priority, assignee, due date and created date (BCF 2.0 has no due date). When a file numbers its topics from 0, they are shown counting from 1
+   - Filter by project, status, priority, assignee, author, created date, due date or images (with or without), or search
+   - Sort by number, title, project, status, priority, assignee, author, creation date or due date, and use the arrow button to switch between ascending and descending
+2. **Full-Screen Viewing**: Open any card
+   - Use the arrow keys or arrows to step through the topic's images, and **Previous topic** / **Next topic** to change topic
    - Mouse wheel or +/- keys to zoom, then drag to move around
-   - Choose **Details** to show the topic information, and again to hide it. On phones it covers the image until closed
+   - Choose **Details** to show the topic information and comments, and again to hide it. On phones it covers the image until closed
    - ESC to close
 3. **Download Images**:
-   - **Single**: Click download icon on any image
+   - **Single**: Use the download button on a card or in the full-screen view
    - **All**: Use "Download All" for every image, or "Download as ZIP" for one ZIP file
-   - **Some**: Filter or search first. The button then reads "Download Selected", and it, the ZIP and the reports use only the images shown
-4. **Generate Reports**: Create PDF or Word documents with embedded images, or a text-only Markdown report
+   - **Some**: Filter or search first. The button then reads "Download Selected", and it, the ZIP and the reports use only the topics shown
+4. **Generate Reports**: Create PDF or Word documents, or a text-only Markdown report
 
 ### Configuring Viewpoint Coordinate Data
 
@@ -243,14 +243,14 @@ The field checkboxes are under **Export Options**, shown below the Advanced Prev
    - Download automatically starts with coordinate data included
 
 #### Professional Reports
-The Image Viewer reports use the images currently shown, in the current sort order.
+The BCF Viewer reports include every topic currently shown, in the current sort order. A topic with no image gets a placeholder picture in PDF and Word.
 
 1. **PDF Reports**: Every layout has a cover page and page numbers
-   - **Grid Layout**: 4 images per page, captioned with title, status, priority, assignee and due date
-   - **Detailed Report**: One image per page with all topic fields, the description and comments (oldest first)
-   - **Executive Summary**: 2 images per page with key fields, no comments
+   - **Grid Layout**: 4 topics per page, each with its first image, title, status, priority, assignee and due date
+   - **Detailed Report**: Each topic starts a page: first image, topic fields, description and comments (oldest first), then any other images
+   - **Executive Summary**: 2 topics per page with the first image and key fields, no comments
    - **All 3 Reports**: Downloads the three layouts as three files
-   - The Detailed and Executive Summary covers count statuses, priorities, assignees, overdue images and top authors
+   - Covers count topics and images. The Detailed and Executive Summary covers also count statuses, priorities, assignees, overdue topics and top authors
    - A past due date is shown in bold red
 
 2. **Word Documents**: The same layouts and fields as PDF, fully editable
@@ -360,8 +360,8 @@ With the keyboard, Tab moves to the selected tab; the Left, Right, Home and End 
 - Visual distinction between topic, comment, and viewpoint rows
 - Export preview integration with coordinate data
 
-**Image Viewer**
-- Gallery view of all extracted images
+**BCF Viewer**
+- One card for every topic, with or without images
 - Professional lightbox with navigation
 - Bulk download and ZIP creation
 - Report generation with embedded images
@@ -609,7 +609,7 @@ BCFSleuth operates with complete client-side processing:
 - Each topic needs its own folder at the top level of the ZIP, containing a `markup.bcf` file. BCF expects the folder name to be a GUID, but BCFSleuth also loads folders with other names
 - A warning that topics were skipped gives the file name and the number of topics left out, because `markup.bcf` is missing, is not valid XML or could not be read. Check the source file before relying on the report
 - A "no topics found" warning means the file held no readable topics. A common cause is a ZIP with all the topic folders inside one parent folder: zip the folders themselves instead
-- A warning about viewpoint files, snapshot images or comments files gives the file name and a count. The topics still load, but those coordinates, images or comments are missing from reports. Snapshot files that are present but damaged are reported when you open the Image Viewer
+- A warning about viewpoint files, snapshot images or comments files gives the file name and a count. The topics still load, but those coordinates, images or comments are missing from reports. Snapshot files that are present but damaged are reported when you open the BCF Viewer
 
 **Large Files**
 - BCFSleuth asks before loading a file that is over 500 MB, or whose contents unpack to more than 1 GB. The whole file and its snapshots are held in browser memory, so it may be slow, or the tab may freeze or crash

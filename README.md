@@ -57,14 +57,14 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 - **Visual Organization**: Clearly distinguish viewpoint rows with distinctive styling
 
 ### 🖼️ **Professional Image Management**
-- **Gallery View**: All BCF images with metadata in organized layout
+- **Topic Cards**: One card per topic with its first image, or a placeholder
 - **Lightbox Viewer**: Full-screen viewing with zoom controls and navigation
 - **Bulk Operations**: Download individual images or create ZIP archives with smart naming
 - **Report Integration**: Embed images in professional PDF and Word documents
 
 ### 📄 **Multi-Format Reports**
 - **PDF Reports**: Three layout options with project statistics and embedded images
-- **Markdown Reports**: Text-only report grouped by topic, as the Markdown version of the Simple Preview and Export Options CSV/Excel exports and the Image Viewer (topics with images)
+- **Markdown Reports**: Text-only report grouped by topic, as the Markdown version of the Simple Preview and Export Options CSV/Excel exports and the BCF Viewer (every topic shown)
 - **Word Documents**: Fully editable reports perfect for stakeholder collaboration
 - **Excel Export**: Formatted spreadsheets with headers, styling, and coordinate data
 - **CSV Export**: Clean data format with complete coordinate fields for further analysis
@@ -97,11 +97,11 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
   </tr>
   <tr>
     <td colspan="2">
-      <h3>🖼️ Professional Image Viewer</h3>
+      <h3>🖼️ BCF Viewer</h3>
       <a href="https://github.com/user-attachments/assets/f520fac0-43ee-4a7f-b247-643b4fcee656">
         <img src="https://github.com/user-attachments/assets/f520fac0-43ee-4a7f-b247-643b4fcee656" alt="BCFSleuth V2.3 Image Lightbox" width="100%"/>
       </a>
-      <p><em>Professional image gallery with lightbox viewing and bulk operations</em></p>
+      <p><em>Topic cards with full-screen viewing and bulk downloads</em></p>
     </td>
   </tr>
 </table>
@@ -114,7 +114,7 @@ BCFSleuth is a modern, web-based evolution of BCF management tools like the orig
 4. **Explore Your Data**:
    - **Analytics tab**: View interactive charts and export dashboard reports
    - **Advanced Preview**: Sort, filter, and expand comments and viewpoints in your BCF data
-   - **Image Viewer**: Browse all images with professional lightbox viewing
+   - **BCF Viewer**: Browse every topic with its images, details and comments
    - **Configuration**: Set up templates and preferences for your workflow
 5. **Generate Reports**: Export as CSV, Excel, PDF, or Word with embedded charts, images, and coordinate data. The Simple Preview also exports its topic table, as shown, to CSV or Excel
 6. **Start Over**: Click "Load Other Files" to work with different files without reloading the page

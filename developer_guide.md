@@ -144,8 +144,8 @@ const pick = await DialogUtils.choose({ title, message, choices: [{ value: 'new'
 DateUtils.formatDate(topic.creationDate, { style: 'iso', emptyValue: '' });
 DateUtils.formatDate(topic.creationDate, { style: 'local' }); // on-screen YYYY-MM-DD, local day
 DateUtils.isOverdue(topic.dueDate); // true when due before the start of today
-DateUtils.matchesDueFilter(due, 'this-week'); // Due Date filter, Advanced Preview, Image Viewer and Analytics
-DateUtils.matchesCreatedFilter(topic.creationDate, 'last-90-days'); // Created filter, Image Viewer and Analytics
+DateUtils.matchesDueFilter(due, 'this-week'); // Due Date filter, Advanced Preview, BCF Viewer and Analytics
+DateUtils.matchesCreatedFilter(topic.creationDate, 'last-90-days'); // Created filter, BCF Viewer and Analytics
 DateUtils.listMonths(dates); // "January 2024" labels, most recent first
 DateUtils.matchesCalendarPeriod(day, 'last-year'); // whole month or year; null for other choices
 DateUtils.isDueWithinDays(due, 0, 7); // days counted from today, inclusive
@@ -265,7 +265,7 @@ A missing priority is never replaced with "Normal": per-topic values stay blank,
 
 ### FilterUtils (`js/utils/filter-utils.js`)
 
-**Purpose**: The filters shared by the Image Viewer and Analytics tabs, so both list the same choices and match the same way.
+**Purpose**: The filters shared by the BCF Viewer and Analytics tabs, so both list the same choices and match the same way.
 
 ```javascript
 const lists = FilterUtils.getOptionLists(items); // project, status, priority, assignee, author
@@ -337,7 +337,7 @@ function processTopicCustomFields(topicData, topic) { /* 10 lines → custom fie
 - **Debugging**: Easier to isolate and fix issues
 - **Performance**: Optimized execution paths
 
-### Image Viewer Optimization
+### BCF Viewer Optimization
 
 Similar transformation applied to image processing:
 
@@ -420,13 +420,13 @@ The Word and PDF report methods in `js/image-viewer.js` and `js/analytics-report
 
 **`ImageViewer` Word reports**
 - `generateWordReport`: `WordUtils.loadDocxForExport` (loads docx if needed and checks its components), the layout dialog, then `generateWordDocumentForLayout(layout)` which dispatches to the grid, detailed or summary builder.
-- Every layout starts with `buildWordCover(layout)`; PDF and Word share `COVER_TITLES` and `getCoverStatistics` (none for Grid). Grid (`createWordGridContent`): the cover, then `buildWordGridTable` (captions from `getGridCaption`). Detailed (`createWordDetailedContent`): the cover, then one `buildDetailedImageSection` per image (which uses `buildDetailedMetadataParagraphs` and `buildWordCommentParagraphs`). Summary (`createWordSummaryContent`): the cover, then two images per page: `buildSummaryWordPageHeader` and one `buildSummaryWordImageSection` per image (which uses `getReportFields`). The "All 3 Reports" choice runs `saveWordReport` (or `savePDFReport` for PDF) once per entry in `REPORT_LAYOUTS`.
-- The Grid table has two fixed columns and half-page rows (4 images per page), filled by `createWordImagePairCells` and `createWordImageCell`.
+- Every layout starts with `buildWordCover(layout)`; PDF and Word share `COVER_TITLES` and `getCoverStatistics` (none for Grid). Grid (`createWordGridContent`): the cover, then `buildWordGridTable` (captions from `getGridCaption`). Detailed (`createWordDetailedContent`): the cover, then one `buildDetailedTopicSection` per topic (card image, `buildDetailedMetadataParagraphs`, `buildWordCommentParagraphs`, then `buildAdditionalWordImages`). Summary (`createWordSummaryContent`): the cover, then two topics per page: `buildSummaryWordPageHeader` and one `buildSummaryWordImageSection` per topic (which uses `getReportFields`). Grid and Summary take one entry per topic from `getReportEntries` (the card image, or `PLACEHOLDER_IMAGE` from `js/utils/placeholder-image.js`, a base64 copy of `no-image-placeholder.png` because a page opened from disk cannot read the file). The Detailed field list and its order are `DETAIL_ONLY_LABELS` and `DETAIL_FIELD_ORDER`. The "All 3 Reports" choice runs `saveWordReport` (or `savePDFReport` for PDF) once per entry in `REPORT_LAYOUTS`.
+- The Grid table has two fixed columns and half-page rows (4 topics per page), filled by `createWordImagePairCells` and `createWordImageCell`.
 - Status and priority values are colored in both formats: `getReportFields` adds a `color` (`getStatusColor`, `getPriorityColor`, both from `ColorManager`), and to a past due date (`ColorManager.OVERDUE_COLOR`); colored runs are bold, drawn with `WordUtils.createSegmentParagraph` or `PDFUtils.wrapSegmentsForPDF` / `drawSegmentLine`.
 
-**Markdown report** (`js/markdown-report.js`): `ImageViewer.generateMarkdownReport` groups the shown images by topic (`getMarkdownTopics`) and passes plain data to `MarkdownReport.build`, which escapes all BCF text for Markdown and HTML. Image names come from `getImageFilenames`, which the ZIP download also uses. The caller passes the note under the heading; topics without `imageNames` get no Images section, optional `viewpoints` add a Viewpoints section, and a comment may carry a `status`. The builder does not depend on the Image Viewer, and `index.html` loads it before `image-viewer.js`.
+**Markdown report** (`js/markdown-report.js`): `ImageViewer.generateMarkdownReport` takes every topic shown (`getMarkdownTopics`) and passes plain data to `MarkdownReport.build`, which escapes all BCF text for Markdown and HTML. Image names come from `getImageFilenames`, which the ZIP download also uses. The caller passes the note under the heading; topics without `imageNames` get no Images section, optional `viewpoints` add a Viewpoints section, and a comment may carry a `status`. The builder does not depend on the BCF Viewer, and `index.html` loads it before `image-viewer.js`.
 
-**Preview Markdown export** (`js/topic-markdown.js`, `TopicMarkdown`): each file is the Markdown form of that tab's CSV/Excel export. The Export Options button (`setupExportButtonListeners` in `app.js`) calls `download` with every loaded topic and `getSelectedFieldNames()`, so `keepSelected` drops the unchecked fields, comment parts and coordinates. `SimplePreview.exportMarkdown` calls `downloadTable` with `buildExportTable`, the same table as Simple CSV, which `MarkdownReport.buildTable` renders. `generateExportFilename(extension, view)` adds `_Simple` or `_Advanced`, and the Markdown and Excel headings name the view too. `TopicMarkdown.fromData` is shared with the Image Viewer report, and field wording comes from `ImageViewer.getReportValues`. `index.html` loads it after `markdown-report.js`.
+**Preview Markdown export** (`js/topic-markdown.js`, `TopicMarkdown`): each file is the Markdown form of that tab's CSV/Excel export. The Export Options button (`setupExportButtonListeners` in `app.js`) calls `download` with every loaded topic and `getSelectedFieldNames()`, so `keepSelected` drops the unchecked fields, comment parts and coordinates. `SimplePreview.exportMarkdown` calls `downloadTable` with `buildExportTable`, the same table as Simple CSV, which `MarkdownReport.buildTable` renders. `generateExportFilename(extension, view)` adds `_Simple` or `_Advanced`, and the Markdown and Excel headings name the view too. `TopicMarkdown.fromData` is shared with the BCF Viewer report, and field wording comes from `ImageViewer.getReportValues`. `index.html` loads it after `markdown-report.js`.
 
 **`ImageViewer` PDF images** (`drawPDFImage`): `PDFUtils.preparePDFImage` supplies the data and natural size, `calculateImageDimensions` fits it, and `addPDFImagePlaceholder` is the failure fallback. The Grid and Summary layouts use `drawPDFImageCard`, which wraps the title and caption first and gives the image the height that is left. `PDFUtils.addPageNumbers` numbers every page after the cover.
 
@@ -450,13 +450,13 @@ The three largest `app.js` methods are short orchestrators over focused helpers.
 
 **Note:** the old BCF 3.0 discovery added `serverAssignedId` twice; it is now added once, with the same output.
 
-### Parser, Preview and Image Viewer Structure (Phase 5)
+### Parser, Preview and BCF Viewer Structure (Phase 5)
 
 No method in `V02/js` is over 100 lines. Each original method stays as a short orchestrator, so add new steps as helpers.
 
 **`BCFParser.parseComments`**: `collectComments(doc, topic, existingGuids, trackNewGuids)` walks the comment elements of a document and `buildComment(commentEl, commentGuid)` builds one comment object (field aliases, custom fields). It runs once for `markup.bcf` and once for `comments.bcf`. Duplicate comments are skipped by GUID, and GUIDs from `comments.bcf` are deliberately not added to the seen set, as before.
 
-**Parse issues**: parts of a loaded topic that cannot be read are recorded with `BCFParser.addParseIssue(topic, type, path)` (path inside the ZIP only, never content) on the topic (`topic._parseIssues`). Types: `viewpoint` (missing or unreadable `.bcfv`), `snapshot` (named image not found, checked at load by `checkReferencedFiles`), `comments` (unreadable `comments.bcf`) and `image-read` (found later by the Image Viewer, which extracts images lazily). `BCFSleuthApp.reportPartialData` shows counts only.
+**Parse issues**: parts of a loaded topic that cannot be read are recorded with `BCFParser.addParseIssue(topic, type, path)` (path inside the ZIP only, never content) on the topic (`topic._parseIssues`). Types: `viewpoint` (missing or unreadable `.bcfv`), `snapshot` (named image not found, checked at load by `checkReferencedFiles`), `comments` (unreadable `comments.bcf`) and `image-read` (found later by the BCF Viewer, which extracts images lazily). `BCFSleuthApp.reportPartialData` shows counts only.
 
 **`BCFParser.parseExtensions`**: `extractEnumerationValues(doc, keyword)` replaces four copies of the same loop, one each for status, type, priority and label.
 
