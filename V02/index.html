@@ -546,7 +546,6 @@
               </div>
             </div>
           </div>
-        </div>
 
         <!-- BCF Viewer Tab -->
         <div
@@ -1066,7 +1065,7 @@
           </div>
         </div>
 
-        <!-- ADD THIS NEW CONFIGURATION TAB -->
+        <!-- Configuration Tab -->
         <div
             class="tab-content"
             id="configuration-tab"
@@ -1075,111 +1074,104 @@
           >
           <div class="configuration-content">
             <!-- Export Templates Section -->
-            <div class="config-section">
+            <div class="simple-preview config-section">
               <h3>Export Templates</h3>
               <p class="section-description">
                 Save and manage field selection combinations for quick reuse.
                 Templates use the fields checked under Export Options, below.
               </p>
 
-              <div class="template-management">
-                <!-- Template Import/Export Actions (moved to top) -->
-                <div class="template-import-export">
-                  <h4>Template Management</h4>
-                  <div class="template-file-actions">
-                    <button
-                      id="export-templates-btn"
-                      class="btn btn-secondary"
-                      title="Download all templates as JSON file"
-                    >
-                      <span><span aria-hidden="true">📁</span> Export Templates</span>
-                    </button>
-                    <button
-                      id="import-templates-btn"
-                      class="btn btn-secondary"
-                      title="Import templates from JSON file"
-                    >
-                      <span><span aria-hidden="true">📥</span> Import Templates</span>
-                    </button>
-                    <input
-                      type="file"
-                      id="import-file-input"
-                      accept=".json"
-                      style="display: none"
-                    />
-                  </div>
-                  <div class="template-file-info">
-                    <small
-                      >Export templates to backup or share with your team.
-                      Import templates from other devices or team
-                      members.</small
-                    >
+              <div class="template-file-actions">
+                <button
+                  type="button"
+                  id="export-templates-btn"
+                  class="btn btn-secondary"
+                  title="Download all templates as JSON file"
+                >
+                  <span><span aria-hidden="true">📁</span> Export Templates</span>
+                </button>
+                <button
+                  type="button"
+                  id="import-templates-btn"
+                  class="btn btn-secondary"
+                  title="Import templates from JSON file"
+                >
+                  <span><span aria-hidden="true">📥</span> Import Templates</span>
+                </button>
+                <input
+                  type="file"
+                  id="import-file-input"
+                  class="hidden"
+                  accept=".json"
+                />
+              </div>
+              <p class="section-description">
+                Export templates to back up or share with your team. Import
+                templates from other devices or team members.
+              </p>
+
+              <div class="template-main-grid">
+                <div class="saved-templates">
+                  <h4>Saved Templates</h4>
+                  <div id="templates-list" class="templates-list">
+                    <div class="empty-state">
+                      <p>
+                        No templates saved yet. Create your first template below.
+                      </p>
+                    </div>
                   </div>
                 </div>
 
-                <!-- Main Template Management Grid (NEW) -->
-                <div class="template-main-grid">
-                  <!-- Saved Templates (Left Side) -->
-                  <div class="saved-templates">
-                    <h4>Saved Templates</h4>
-                    <div id="templates-list" class="templates-list">
-                      <div class="empty-state">
-                        <p>
-                          No templates saved yet. Create your first template
-                          below.
-                        </p>
-                      </div>
+                <div class="template-creation">
+                  <h4>Create New Template</h4>
+                  <div class="template-form">
+                    <div class="form-group">
+                      <label for="template-name">Template Name:</label>
+                      <input
+                        type="text"
+                        id="template-name"
+                        class="control-input"
+                        placeholder="e.g., Essential BCF Export"
+                      />
                     </div>
-                  </div>
-
-                  <!-- Template Creation (Right Side) -->
-                  <div class="template-creation">
-                    <h4>Create New Template</h4>
-                    <div class="template-form">
-                      <div class="form-group">
-                        <label for="template-name">Template Name:</label>
-                        <input
-                          type="text"
-                          id="template-name"
-                          placeholder="e.g., Essential BCF Export"
-                        />
-                      </div>
-                      <div class="form-group">
-                        <label for="template-description"
-                          >Description (optional):</label
-                        >
-                        <input
-                          type="text"
-                          id="template-description"
-                          placeholder="e.g., Essential fields for BCF analysis and reporting"
-                        />
-                      </div>
-                      <div class="form-group">
-                        <label for="template-filename"
-                          >Custom Filename Template:</label
-                        >
-                        <input
-                          type="text"
-                          id="template-filename"
-                          value="{project_name}_BCF_Export_{date}"
-                          placeholder="e.g., {project_name}_BCF_Export_{date}"
-                        />
-                        <small
-                          >Available variables: {project_name}, {date}, {time},
-                          {template_name}</small
-                        >
-                      </div>
-                      <div class="form-actions">
-                        <button id="save-template-btn" class="btn btn-primary">
-                          Save Template
-                        </button>
-                        <button
-                          id="save-from-current-btn"
-                          class="btn btn-secondary"
-                        >
-                          Save From Current Selection
-                        </button>
-                      </div>
+                    <div class="form-group">
+                      <label for="template-description"
+                        >Description (optional):</label
+                      >
+                      <input
+                        type="text"
+                        id="template-description"
+                        class="control-input"
+                        placeholder="e.g., Essential fields for BCF analysis and reporting"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label for="template-filename"
+                        >Custom Filename Template:</label
+                      >
+                      <input
+                        type="text"
+                        id="template-filename"
+                        class="control-input"
+                        value="{project_name}_BCF_Export_{date}"
+                        placeholder="e.g., {project_name}_BCF_Export_{date}"
+                      />
+                      <small
+                        >Available variables: {project_name}, {date}, {time},
+                        {template_name}</small
+                      >
+                    </div>
+                    <div class="form-actions">
+                      <button type="button" id="save-template-btn" class="btn btn-primary">
+                        Save Template
+                      </button>
+                      <button
+                        type="button"
+                        id="save-from-current-btn"
+                        class="btn btn-secondary"
+                      >
+                        Save From Current Selection
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -1187,69 +1179,65 @@
             </div>
 
             <!-- Session Preferences Section -->
-            <div class="config-section">
+            <div class="simple-preview config-section">
               <h3>User Preferences</h3>
               <p class="section-description">
                 Customize your BCFSleuth experience
               </p>
 
-              <div class="preferences-grid">
-                <div class="pref-group">
-                  <label for="default-page-size"
-                    >Default Table Page Size:</label
-                  >
-                  <select id="default-page-size">
-                    <option value="25">25 rows</option>
-                    <option value="50" selected>50 rows</option>
-                    <option value="100">100 rows</option>
-                  </select>
-                </div>
+              <div class="control-group">
+                <label for="default-page-size">Default Table Page Size:</label>
+                <select id="default-page-size" class="control-input">
+                  <option value="25" selected>25 rows</option>
+                  <option value="50">50 rows</option>
+                  <option value="100">100 rows</option>
+                </select>
               </div>
 
               <div class="form-actions">
-                <button id="save-preferences-btn" class="btn btn-primary">
+                <button type="button" id="save-preferences-btn" class="btn btn-primary">
                   Save Preferences
                 </button>
-                <button id="reset-preferences-btn" class="btn btn-secondary">
+                <button type="button" id="reset-preferences-btn" class="btn btn-secondary">
                   Reset to Defaults
                 </button>
               </div>
             </div>
 
             <!-- Processing History Section -->
-            <div class="config-section">
+            <div class="simple-preview config-section">
               <h3>Processing History</h3>
               <p class="section-description">
                 View and manage your recent BCF analysis sessions
               </p>
 
-              <div class="history-container">
-                <div id="processing-history" class="history-list">
-                  <div class="empty-state">
-                    <p>
-                      No processing history yet. Export to CSV or Excel to record
-                      history.
-                    </p>
-                  </div>
+              <div id="processing-history" class="history-list">
+                <div class="empty-state">
+                  <p>
+                    No processing history yet. Export to CSV or Excel to record
+                    history.
+                  </p>
                 </div>
+              </div>
 
-                <p class="section-description">
-                  History is stored only in this browser: file names, project
-                  names and counts from your CSV and Excel exports. Clear
-                  History removes it.
-                </p>
+              <p class="section-description">
+                History is stored only in this browser: file names, project
+                names and counts from your CSV and Excel exports. Clear History
+                removes it.
+              </p>
 
-                <div class="history-actions">
-                  <button id="clear-history-btn" class="btn btn-secondary">
-                    Clear History
-                  </button>
-                  <button id="export-history-btn" class="btn btn-secondary">
-                    Export History
-                  </button>
-                </div>
+              <div class="history-actions">
+                <button type="button" id="clear-history-btn" class="btn btn-secondary">
+                  Clear History
+                </button>
+                <button type="button" id="export-history-btn" class="btn btn-secondary">
+                  Export History
+                </button>
               </div>
             </div>
           </div>
+        </div>
+
         </div>
 
         <!-- Export Controls -->

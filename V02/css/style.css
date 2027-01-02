@@ -1936,97 +1936,38 @@ tr.row-type-viewpoint:hover {
 
 /* 
 ==================================================
-  16. CONFIGURATION MANAGEMENT (PHASE 3D)
+  16. CONFIGURATION MANAGEMENT
 ==================================================
 */
 
-/* Configuration Tab Content */
-.configuration-content {
-  max-width: 1000px;
-  margin: 0 auto;
-}
-
+/* Configuration Tab Content: the same filled, full width panels as the other tabs */
 .config-section {
-  margin-bottom: var(--space-2xl);
-  padding: var(--space-xl);
-  background: var(--bg-primary);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--space-xl);
 }
 
 .config-section h3 {
-  color: var(--primary-text);
-  font-size: 1.25rem;
-  font-weight: 600;
   margin-bottom: var(--space-sm);
-  border-bottom: 2px solid var(--primary);
-  padding-bottom: var(--space-sm);
 }
 
 .section-description {
   color: var(--text-muted);
   font-size: 0.875rem;
-  margin-bottom: var(--space-lg);
-  line-height: 1.5;
-}
-
-/* Template Management Layout */
-.template-management {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xl);
-}
-
-.template-import-export {
-  padding: var(--space-lg);
-  background: var(--bg-primary);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-}
-
-.template-import-export h4 {
-  color: var(--primary-text);
-  font-size: 1rem;
-  font-weight: 600;
   margin-bottom: var(--space-md);
-  padding-bottom: var(--space-xs);
-  border-bottom: 1px solid var(--border);
+  line-height: 1.5;
 }
 
 .template-file-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
-  margin-bottom: var(--space-md);
-}
-
-.template-file-info {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  font-style: italic;
-}
-
-.template-file-actions .btn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font-size: 0.875rem;
+  margin-bottom: var(--space-sm);
 }
 
 /* Main Template Grid - Side by Side */
 .template-main-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-xl);
-}
-
-.saved-templates,
-.template-creation {
-  background: var(--bg-primary);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  padding: var(--space-lg);
 }
 
 .saved-templates h4,
@@ -2035,17 +1976,16 @@ tr.row-type-viewpoint:hover {
   font-size: 1rem;
   font-weight: 600;
   margin-bottom: var(--space-md);
-  padding-bottom: var(--space-xs);
-  border-bottom: 1px solid var(--border);
 }
 
 /* Template Lists */
-.templates-list {
+.templates-list,
+.history-list {
   max-height: 400px;
   overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--bg-tertiary);
+  background: var(--bg-primary);
 }
 
 .template-item {
@@ -2058,7 +1998,7 @@ tr.row-type-viewpoint:hover {
 }
 
 .template-item:hover {
-  background: var(--bg-primary);
+  background: var(--surface-subtle);
 }
 
 .template-item:last-child {
@@ -2115,26 +2055,14 @@ tr.row-type-viewpoint:hover {
 .form-group label {
   display: block;
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   margin-bottom: var(--space-xs);
   font-size: 0.875rem;
 }
 
-.form-group input {
+.form-group .control-input {
   width: 100%;
-  padding: var(--space-sm);
-  border: 1px solid var(--gray-300);
-  border-radius: var(--radius-md);
-  font-size: 0.875rem;
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.form-group input:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  min-height: 36px;
 }
 
 .form-group small {
@@ -2147,6 +2075,7 @@ tr.row-type-viewpoint:hover {
 
 .form-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
   margin-top: var(--space-lg);
 }
@@ -2183,68 +2112,21 @@ tr.row-type-viewpoint:hover {
   content: '✏️ ';
 }
 
-/* Cancel Edit Button */
-#cancel-edit-btn {
-  background-color: var(--gray-500);
-  color: white;
-  border-color: var(--gray-500);
-}
-
-#cancel-edit-btn:hover {
-  background-color: var(--gray-600);
-  border-color: var(--gray-600);
-}
-
-/* User Preferences */
-.preferences-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
-  gap: var(--space-md);
-  margin-bottom: var(--space-lg);
-}
-
-.pref-group {
-  display: flex;
+/* User Preferences: the label sits above its select */
+.config-section .control-group {
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-xs);
 }
 
-.pref-group label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  font-size: 0.875rem;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.pref-group input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--primary);
-}
-
-.pref-group select {
-  padding: var(--space-sm);
-  border: 1px solid var(--gray-300);
-  border-radius: var(--radius-md);
-  font-size: 0.875rem;
-  background: var(--bg-primary);
-  color: var(--text-primary);
+.config-section .control-group .control-input {
+  flex: none;
+  min-height: 36px;
 }
 
 /* Processing History */
-.history-container {
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  padding: var(--space-lg);
-}
-
-.history-list {
-  max-height: 400px;
-  overflow-y: auto;
-  margin-bottom: var(--space-lg);
+.history-list + .section-description {
+  margin-top: var(--space-md);
 }
 
 .history-item {
@@ -2257,7 +2139,7 @@ tr.row-type-viewpoint:hover {
 }
 
 .history-item:hover {
-  background: var(--bg-primary);
+  background: var(--surface-subtle);
 }
 
 .history-item:last-child {
@@ -2289,7 +2171,8 @@ tr.row-type-viewpoint:hover {
 
 .history-actions {
   display: flex;
-  gap: var(--space-xs);
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }
 
 /* Scrollbar for Lists */
@@ -2446,15 +2329,6 @@ footer a:hover {
     gap: var(--space-lg);
   }
 
-  .template-file-actions {
-    flex-direction: column;
-  }
-
-  .template-file-actions .btn {
-    width: 100%;
-    justify-content: center;
-  }
-
   .advanced-table th:nth-child(2) {
     min-width: 180px;
   }
@@ -2569,15 +2443,6 @@ footer a:hover {
   }
 
   /* Configuration Mobile */
-  .template-management {
-    gap: var(--space-lg);
-  }
-
-  .saved-templates,
-  .template-creation {
-    padding: var(--space-md);
-  }
-
   .template-item {
     flex-direction: column;
     align-items: stretch;
@@ -2998,11 +2863,6 @@ a:focus-visible,
 */
 
 /* Image Viewer Layout */
-.image-viewer-content {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
 .image-gallery-panel {
   margin-bottom: var(--space-xl);
 }

@@ -273,7 +273,7 @@ The BCF Viewer reports include every topic currently shown, in the current sort 
 #### Template Management (Configuration Tab)
 1. **Create Templates**:
    - Select desired export fields including coordinates
-   - Click "Save as Template"
+   - Click "Save Template"
    - Name your template for easy identification
 
 2. **Coordinate Templates**:
